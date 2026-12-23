@@ -5,6 +5,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.models  # noqa: F401  (registers every table for autogenerate)
 from app.config import settings
 from app.db.base import Base
 
@@ -22,6 +23,8 @@ def run_migrations_offline() -> None:
         url=settings.database_url,
         target_metadata=target_metadata,
         literal_binds=True,
+        # SQLite cannot ALTER most things; batch mode rebuilds the table instead
+        render_as_batch=settings.database_url.startswith("sqlite"),
         dialect_opts={"paramstyle": "named"},
     )
 
@@ -34,7 +37,11 @@ def run_migrations_online() -> None:
     connectable = create_engine(settings.database_url, poolclass=pool.NullPool)
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            render_as_batch=connection.dialect.name == "sqlite",
+        )
 
         with context.begin_transaction():
             context.run_migrations()

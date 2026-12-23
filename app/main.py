@@ -9,8 +9,6 @@ import logging
 import os
 
 from app.config import settings
-from app.db.database import engine
-from app.db.base import Base
 from app.exceptions import BaseAPIException
 from app.auth.routes import router as auth_router
 from app.api.v1.patients import router as patients_router
@@ -33,8 +31,6 @@ def create_app() -> FastAPI:
         description="Healthcare Handoff Management Backend",
         debug=settings.debug,
     )
-
-    Base.metadata.create_all(bind=engine)
 
     # CORS middleware
     app.add_middleware(
