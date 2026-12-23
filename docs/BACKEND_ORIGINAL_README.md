@@ -1,6 +1,6 @@
 # Healthcare Handoff Backend
 
-Production-grade backend for managing patient handoffs in healthcare workflows.
+Backend for managing patient handoffs in healthcare workflows.
 
 ## Setup
 

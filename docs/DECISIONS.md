@@ -1,0 +1,15 @@
+# Decisions
+
+Choices made overnight without asking, newest last. "IST" is the machine's local time.
+
+| # | Decision | Why |
+|---|---|---|
+| 1 | **Nothing is pushed**, even after testing. | The brief says commit locally only. A later message said "don't push without proper testing", which could be read as allowing it, so the stricter reading wins. Push commands are in the morning report. |
+| 2 | "One main file, not frontend and backend separate" is read as **one project with one entry point**: `python main.py` serves the API and the web app on one port. The backend moved to the repo root, the React source to `web/`. | Merging all code into one literal source file would break the tests and make review impossible. |
+| 3 | The test-coverage branch was fetched by URL from the fork's parent and no `upstream` remote was added. | It is not on `origin`. Without the remote, nothing can be pushed there by accident. |
+| 4 | Lane worktrees and the Python environment live outside OneDrive. | Avoids file locks and syncing thousands of files. |
+| 5 | Self-registration allows `intern` and `nurse` only. An admin grants `doctor` or `admin`. | Doctors can create patients and handoffs, so that role is privileged too. |
+| 6 | Accepting is for the named receiver only. An admin can no longer accept for someone else. | Accepting on someone's behalf would defeat any check of what the receiver understood. |
+| 7 | An explicit `submit` step was added, and accepting no longer submits a draft automatically. | The sender-side gate needs a moment to run before the receiver is involved. |
+| 8 | ESCALATED can no longer jump straight to ACCEPTED. It returns to PENDING_REVIEW first. | Every path to ACCEPTED must pass the same checks. |
+| 9 | No licence file was added. | The README claims MIT but the original repo has no LICENSE file. Only its author can grant one. |
