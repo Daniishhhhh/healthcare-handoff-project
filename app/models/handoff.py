@@ -4,6 +4,7 @@ from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Integer, T
 from datetime import datetime
 import enum
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class HandoffStatusEnum(str, enum.Enum):
@@ -69,13 +70,13 @@ class Handoff(Base):
             "diagnosis_summary": self.diagnosis_summary,
             "pending_tests": self.pending_tests,
             "medication_changes": self.medication_changes,
-            "follow_up_deadline": self.follow_up_deadline.isoformat() if self.follow_up_deadline else None,
+            "follow_up_deadline": utc_iso(self.follow_up_deadline),
             "additional_notes": self.additional_notes,
             "is_ready": self.is_ready,
-            "last_readiness_check_at": self.last_readiness_check_at.isoformat() if self.last_readiness_check_at else None,
+            "last_readiness_check_at": utc_iso(self.last_readiness_check_at),
             "readiness_check_result": self.readiness_check_result,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "accepted_at": self.accepted_at.isoformat() if self.accepted_at else None,
-            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "accepted_at": utc_iso(self.accepted_at),
+            "completed_at": utc_iso(self.completed_at),
         }

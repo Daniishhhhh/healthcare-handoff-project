@@ -4,6 +4,7 @@ from sqlalchemy import Column, String, DateTime, ForeignKey, Text, JSON, Enum as
 from datetime import datetime
 import enum
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class AuditActionEnum(str, enum.Enum):
@@ -45,5 +46,5 @@ class AuditLog(Base):
             "old_values": self.old_values,
             "new_values": self.new_values,
             "reason": self.reason,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }

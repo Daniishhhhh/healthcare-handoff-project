@@ -14,6 +14,7 @@ from app.exceptions import EmailAlreadyExists, InvalidCredentials, ValidationErr
 from app.config import settings
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
+from app.times import utc_iso
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -60,7 +61,7 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
         email=user.email,
         role=user.role.value,
         is_active=user.is_active,
-        created_at=user.created_at.isoformat(),
+        created_at=utc_iso(user.created_at),
     )
 
 
@@ -94,7 +95,7 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
             email=user.email,
             role=user.role.value,
             is_active=user.is_active,
-            created_at=user.created_at.isoformat(),
+            created_at=utc_iso(user.created_at),
         ),
     )
 

@@ -4,6 +4,7 @@ from sqlalchemy import Column, String, DateTime, ForeignKey, Integer, Text, Enum
 from datetime import datetime
 import enum
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class ItemTypeEnum(str, enum.Enum):
@@ -55,10 +56,10 @@ class HandoffItem(Base):
             "description": self.description,
             "item_type": self.item_type.value,
             "assigned_to": self.assigned_to,
-            "due_date": self.due_date.isoformat() if self.due_date else None,
+            "due_date": utc_iso(self.due_date),
             "status": self.status.value,
             "version": self.version,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "completed_at": utc_iso(self.completed_at),
         }

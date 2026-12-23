@@ -9,6 +9,7 @@ from app.models.handoff_item import HandoffItem, ItemTypeEnum, ItemStatusEnum
 from app.repositories.handoff_repo import HandoffRepository
 from app.repositories.item_repo import HandoffItemRepository
 from app.exceptions import HandoffNotReady
+from app.times import utc_iso
 
 
 class ReadinessService:
@@ -146,7 +147,7 @@ class ReadinessService:
             },
             "failures": result["failures"],
             "warnings": result["warnings"],
-            "checked_at": datetime.utcnow().isoformat(),
+            "checked_at": utc_iso(datetime.utcnow()),
         }
 
     def assert_ready(self, handoff: Handoff) -> None:

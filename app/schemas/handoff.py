@@ -3,6 +3,7 @@
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional, List
 from datetime import datetime
+from app.times import UtcDatetime
 from app.models.handoff import HandoffStatusEnum, HandoffPriorityEnum
 
 
@@ -35,7 +36,7 @@ class HandoffCreate(BaseModel):
     diagnosis_summary: str = Field(..., min_length=1, max_length=500, description="Diagnosis summary")
     pending_tests: Optional[str] = Field(None, max_length=1000, description="Pending tests/investigations")
     medication_changes: Optional[str] = Field(None, max_length=1000, description="Medication changes and rationale")
-    follow_up_deadline: datetime = Field(..., description="When follow-up must occur")
+    follow_up_deadline: UtcDatetime = Field(..., description="When follow-up must occur")
     additional_notes: Optional[str] = Field(None, max_length=2000, description="Additional clinical notes")
 
     @field_validator("follow_up_deadline")
@@ -67,7 +68,7 @@ class HandoffUpdate(BaseModel):
     diagnosis_summary: Optional[str] = Field(None, min_length=1, max_length=500)
     pending_tests: Optional[str] = Field(None, max_length=1000)
     medication_changes: Optional[str] = Field(None, max_length=1000)
-    follow_up_deadline: Optional[datetime] = None
+    follow_up_deadline: Optional[UtcDatetime] = None
     additional_notes: Optional[str] = Field(None, max_length=2000)
     expected_version: Optional[int] = None
 

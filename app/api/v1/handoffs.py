@@ -23,6 +23,7 @@ from app.services.escalation_service import EscalationService
 from app.exceptions import ResourceNotFound, Forbidden
 from datetime import datetime
 from typing import Optional
+from app.times import utc_iso
 
 router = APIRouter(prefix="/handoffs", tags=["handoffs"])
 
@@ -204,7 +205,7 @@ async def escalate_handoff(
             "triggered_by": event.triggered_by,
             "reason": event.reason,
             "action_taken": event.action_taken,
-            "created_at": event.created_at.isoformat(),
+            "created_at": utc_iso(event.created_at),
         },
         "handoff_status": handoff.status.value,
     }

@@ -12,6 +12,7 @@ from app.models.patient import Patient
 from app.repositories.patient_repo import PatientRepository
 from app.exceptions import ResourceNotFound, MRNAlreadyExists
 from app.services.audit_service import AuditService
+from app.times import utc_iso
 
 router = APIRouter(prefix="/patients", tags=["patients"])
 
@@ -57,8 +58,8 @@ async def create_patient(
         name=patient.name,
         date_of_birth=patient.date_of_birth.isoformat() if patient.date_of_birth else None,
         created_by=patient.created_by,
-        created_at=patient.created_at.isoformat(),
-        updated_at=patient.updated_at.isoformat(),
+        created_at=utc_iso(patient.created_at),
+        updated_at=utc_iso(patient.updated_at),
     )
 
 
@@ -82,6 +83,6 @@ async def get_patient(
         name=patient.name,
         date_of_birth=patient.date_of_birth.isoformat() if patient.date_of_birth else None,
         created_by=patient.created_by,
-        created_at=patient.created_at.isoformat(),
-        updated_at=patient.updated_at.isoformat(),
+        created_at=utc_iso(patient.created_at),
+        updated_at=utc_iso(patient.updated_at),
     )
