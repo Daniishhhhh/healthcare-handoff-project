@@ -19,3 +19,6 @@ Choices made overnight without asking, newest last. "IST" is the machine's local
 | 13 | Clinical content is locked once submitted; `return` sends it back to draft. | What the receiver is checked on must be what they accept. |
 | 14 | Medications, allergies and contingency plans share one `handoff_facts` table with a validated JSON payload. | One small migration instead of three tables. The cost is that the database itself does not enforce the payload's shape. |
 | 15 | The evaluation protocol was committed before the gate and the benchmark existed. | It can be checked in the git history. |
+| 16 | Idea A was narrowed and idea B is no longer claimed as new. | `shift-handoff-kit` (December 2026) already blocks acceptance on a checked read-back. See `docs/NOVELTY.md`. |
+| 17 | The evaluation protocol got one amendment before any result existed: a "read-back or tick" comparator. | The closest prior design is a fairer comparison than no check at all. |
+| 18 | The Ambe et al. 2026 paper is kept. | It exists: Emergency Medicine Australasia, doi 10.1111/1742-6723.70247, confirmed with Crossref. It argues against checklist-style handover, so it is cited as criticism of our approach. |

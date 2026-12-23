@@ -52,3 +52,17 @@ Settings: p in {0.05, 0.1, 0.2, 0.3, 0.5, 1.0}; n in {3, 6, 10}; g in {0.25 (eve
 **Metrics.** Undetected misses with and without the check; share of missed facts surfaced; questions asked (mean, 95th percentile); pass rate under the real pass rule; pass rate for three cheating strategies: guess, always "not sure", and copy from the source line; the same over the 3 attempts allowed.
 
 Reported whichever way it comes out: the share of misses that stay undetected because the fact was never asked.
+
+---
+
+# Amendment 1
+
+Added 24 December 2026, 03:45 IST, **before the benchmark, the simulator or any result existed** (see the git history). Reason: the prior-art search found `shift-handoff-kit`, a handoff app that blocks acceptance until each key point is said back or ticked, with the handoff visible. Comparing only with "no check" would flatter our design.
+
+**E3, extra comparator: read-back or tick.** It covers all n facts. A missed fact is highlighted, and the receiver ticks it without taking it in with probability t. Expected undetected misses: p·n·t. Settings: t in {0.1, 0.25, 0.5, 0.75, 0.9}. This models the idea of that design. It is not a test of that software, and t is an assumption that we have no data for.
+
+Setting the two formulas equal gives a break-even point t* = 1 - (b/n)(1 - g). Our check leaves fewer undetected misses only when receivers tick without attention more often than t*. We will report t* for every n and b, and say plainly where read-back is better.
+
+**E1, benchmark interface.** Gates plug in through one function, `gate(case) -> findings`, so gates that are not ours can be scored. The original 7 rules use the same interface.
+
+**Claim B** is reported as an engineering check, not as something new.
