@@ -1,4 +1,4 @@
-# API contract (Phase 1)
+# API contract
 
 Shared by the backend and web lanes. Change it here first, then in code.
 
@@ -61,3 +61,56 @@ Handoff: `id, patient_id, patient_name, created_by, created_by_email, assigned_t
 
 Item: `id, handoff_id, title, description, item_type, assigned_to, assigned_to_email, due_date, status, version, created_at, updated_at, completed_at`.
 `item_type`: LAB_TEST, MEDICATION, FOLLOW_UP, MONITORING, CONSULTATION, OTHER. `status`: OPEN, IN_PROGRESS, COMPLETED.
+
+---
+
+# Phase 4 (replaces the above where they differ)
+
+## Handoff: new fields
+`illness_severity` (STABLE, WATCHER, UNSTABLE or null), `allergy_status` (UNKNOWN, NONE_KNOWN, HAS_ALLERGIES), `facts: [{id, kind, payload}]`, `responsible_id`, `responsible_email`, `content_version`, `acknowledged_warnings: [{code, field, reason, user_id, at}]`,
+`check: {open_check_id | null, passed: bool, failed_count, void_count, attempts_left}` (about the current content),
+`override: {reason, at, skipped: [...]} | null`.
+- `POST /handoffs` and `PATCH /handoffs/{id}` (sender, DRAFT) accept `illness_severity`, `allergy_status` and `facts: [{kind, payload}]`. Sending `facts` replaces the whole list.
+- Access: sender, receiver, `responsible_id`, admin.
+
+Payloads: MEDICATION `{drug, action: START|STOP|INCREASE|DECREASE|HOLD, dose?, route?, frequency?, reason?}`; ALLERGY `{substance, reaction?, severity?: MILD|MODERATE|SEVERE}`; CONTINGENCY `{condition, action}`.
+
+## Gate
+Finding: `{code, level: BLOCK|WARN, field, message, fix}`. `field` looks like `summary`, `facts[<fact id>].dose` or `items[<item id>].due_date`.
+- `POST /handoffs/{id}/readiness-check` -> `{handoff_id, is_ready, blocks: [Finding], warnings: [Finding], checked_at}`. `is_ready` means no blocks.
+- `POST /handoffs/{id}/submit` `{acknowledgements: [{code, field, reason}], expected_version?}`. 409 `HANDOFF_NOT_READY` with `details.blocks`; 409 `WARNINGS_NOT_ACKNOWLEDGED` with `details.warnings`. A reason has at least 5 characters.
+
+## Handoff actions
+| Call | Who, when |
+|---|---|
+| `POST /handoffs/{id}/return` `{reason}` | sender or receiver; PENDING_REVIEW to DRAFT |
+| `POST /handoffs/{id}/accept` `{expected_version?, override?: bool, reason?}` | receiver. Normal: PENDING_REVIEW, all tasks decided, passed check. 409 `CHECK_REQUIRED` or `UNDECIDED_TASKS` (`details.item_ids`). Override: PENDING_REVIEW or ESCALATED, `reason` at least 10 characters |
+| `POST /handoffs/{id}/escalate` `{reason}` | sender, receiver, responsible, admin; PENDING_REVIEW or ACCEPTED only |
+| `POST /handoffs/{id}/reassign` `{to, reason}` | admin; moves responsibility and that person's open tasks |
+
+## Tasks
+Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_email, proposed_to, transfer_state (NONE|PROPOSED|ACCEPTED|DECLINED|QUERIED), pending_decision (ACCEPT|DECLINE|QUERY|null), transfer_note, reply_note`. `POST .../items` no longer takes an assignee: the creator owns the task, and in a draft it is proposed to the receiver.
+| Call | Who, when |
+|---|---|
+| `POST /handoffs/{id}/items/{item_id}/decision` `{decision: ACCEPT|DECLINE|QUERY, note?}` | the person it is proposed to. In PENDING_REVIEW it is recorded and can be changed until accepting; after acceptance it takes effect at once. DECLINE and QUERY need a note |
+| `POST .../reply` `{note}` | the owner, on a QUERIED task; proposes it again |
+| `POST .../propose` | the owner, after acceptance; proposes it to the other party |
+| `POST .../reassign` `{to, reason}` | admin |
+| `PATCH .../items/{item_id}` `{status}` | the owner or an admin; from ACCEPTED on |
+| `GET /me/tasks` | open tasks I own, or that are proposed to me: `{owned: [...], proposed: [...]}`, each with `handoff_id` and `patient_name` |
+
+## Receiver check
+| Call | Answer |
+|---|---|
+| `POST /handoffs/{id}/checks` | receiver, PENDING_REVIEW. Starts a check or returns the open one: **Check**. 409 `CHECK_ATTEMPTS_USED` after 3 failures on this content |
+| `GET /checks/{check_id}` | **Check** |
+| `POST /checks/{check_id}/answers` `{question_id, option_id}` | `{correct: bool, source_line: string or null, check: Check}`; `source_line` only when wrong |
+| `POST /checks/{check_id}/reopen` | **Check** with status VOID |
+| `GET /me/missed-facts` | `{total_checks, by_kind: [{kind, field, asked, missed}]}` for handoffs I sent; first answers only |
+
+**Check**: `{id, handoff_id, status: OPEN|PASSED|FAILED|VOID|CONSUMED, asked, budget, question: {id, prompt, is_follow_up, options: [{id, text}]} | null}`. "I am not sure" is always the last option.
+
+While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`. No other response or error detail may show content of that handoff.
+
+## Users
+`PATCH /users/{id}` deactivating someone who owns open tasks or is responsible for an unfinished handoff: 409 `OWNS_OPEN_WORK`.

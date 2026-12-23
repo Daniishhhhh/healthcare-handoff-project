@@ -11,5 +11,11 @@ Choices made overnight without asking, newest last. "IST" is the machine's local
 | 5 | Self-registration allows `intern` and `nurse` only. An admin grants `doctor` or `admin`. | Doctors can create patients and handoffs, so that role is privileged too. |
 | 6 | Accepting is for the named receiver only. An admin can no longer accept for someone else. | Accepting on someone's behalf would defeat any check of what the receiver understood. |
 | 7 | An explicit `submit` step was added, and accepting no longer submits a draft automatically. | The sender-side gate needs a moment to run before the receiver is involved. |
-| 8 | ESCALATED can no longer jump straight to ACCEPTED. It returns to PENDING_REVIEW first. | Every path to ACCEPTED must pass the same checks. |
+| 8 | ESCALATED can no longer jump straight to ACCEPTED, except by the audited emergency override. Drafts cannot be escalated. | Every path to ACCEPTED must pass the same checks. |
 | 9 | No licence file was added. | The README claims MIT but the original repo has no LICENSE file. Only its author can grant one. |
+| 10 | Passing the check depends on first answers only. The follow-up question after a wrong answer teaches but does not count. | The brief asks for a source line and then another question on the same fact. If that second answer counted, someone who read nothing could always pass by copying from the line. |
+| 11 | After 3 failed checks on the same content the receiver must return the handoff or use the override. | Unlimited retries would let guessing succeed in the end. The override keeps urgent care possible. |
+| 12 | The override also works on ESCALATED handoffs. | Escalated patients are the most urgent, and the brief says the override is always available. |
+| 13 | Clinical content is locked once submitted; `return` sends it back to draft. | What the receiver is checked on must be what they accept. |
+| 14 | Medications, allergies and contingency plans share one `handoff_facts` table with a validated JSON payload. | One small migration instead of three tables. The cost is that the database itself does not enforce the payload's shape. |
+| 15 | The evaluation protocol was committed before the gate and the benchmark existed. | It can be checked in the git history. |
