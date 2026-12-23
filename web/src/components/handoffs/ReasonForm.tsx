@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
@@ -22,6 +23,7 @@ export const ReasonForm: React.FC<ReasonFormProps> = ({
   const [text, setText] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  useBlockClose(isLoading)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -58,7 +60,7 @@ export const ReasonForm: React.FC<ReasonFormProps> = ({
         <Button type="submit" variant={variant} isLoading={isLoading} className="flex-1">
           {submitLabel}
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
       </div>

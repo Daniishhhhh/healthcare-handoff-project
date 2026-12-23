@@ -1,5 +1,6 @@
-import React, { useEffect, useId, useRef } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
+import { BlockCloseContext } from '../../hooks/useBlockClose'
 
 interface ModalProps {
   isOpen: boolean
@@ -24,6 +25,7 @@ const Dialog: React.FC<Omit<ModalProps, 'isOpen'>> = ({
 }) => {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const [blocked, setBlocked] = useState(false)
 
   useEffect(() => {
     const dialog = ref.current!
@@ -45,11 +47,13 @@ const Dialog: React.FC<Omit<ModalProps, 'isOpen'>> = ({
       // Escape
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        if (!blocked) onClose()
       }}
       // Some browsers close on a second Escape regardless.
       onClose={() => {
-        if (!ref.current?.open) onClose()
+        if (ref.current?.open) return
+        if (blocked) ref.current?.showModal()
+        else onClose()
       }}
       className={`m-auto w-[calc(100%-2rem)] ${sizes[size]} max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-lg backdrop:bg-black/50`}
     >
@@ -60,13 +64,16 @@ const Dialog: React.FC<Omit<ModalProps, 'isOpen'>> = ({
         <button
           type="button"
           onClick={onClose}
+          disabled={blocked}
           aria-label="Close"
-          className="text-gray-500 hover:text-gray-700"
+          className="text-gray-500 hover:text-gray-700 disabled:opacity-40"
         >
           <X size={24} aria-hidden="true" />
         </button>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-6">
+        <BlockCloseContext.Provider value={setBlocked}>{children}</BlockCloseContext.Provider>
+      </div>
     </dialog>
   )
 }

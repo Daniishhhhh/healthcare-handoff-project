@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
-import type { CreateItemRequest, ItemType, UserSummary } from '../../types'
+import type { CreateItemRequest, ItemType } from '../../types'
 import { fromLocalInput, ITEM_TYPE_LABELS } from '../../utils/format'
+import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
-import { UserPicker } from '../common/UserPicker'
+import { UserPicker, type PickedUser } from '../common/UserPicker'
 
 interface ItemFormProps {
   /** Resolves to the error to show, or '' when the task was added. */
@@ -16,10 +17,11 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [itemType, setItemType] = useState<ItemType>('FOLLOW_UP')
-  const [assignee, setAssignee] = useState<UserSummary | null>(null)
+  const [assignee, setAssignee] = useState<PickedUser | null>(null)
   const [dueDate, setDueDate] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  useBlockClose(isLoading)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -105,7 +107,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
         <Button type="submit" isLoading={isLoading} className="flex-1">
           Add Task
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
       </div>

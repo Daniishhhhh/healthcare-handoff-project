@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { api } from '../../api/client'
 import { errorMessage } from '../../api/errors'
 import { useToast } from '../../hooks/useToast'
+import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
@@ -17,6 +18,7 @@ export const PatientForm: React.FC<PatientFormProps> = ({ onSuccess, onCancel })
   const [dateOfBirth, setDateOfBirth] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  useBlockClose(isLoading)
   const { addToast } = useToast()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,7 +82,7 @@ export const PatientForm: React.FC<PatientFormProps> = ({ onSuccess, onCancel })
         <Button type="submit" isLoading={isLoading} className="flex-1">
           Create Patient
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
       </div>

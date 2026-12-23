@@ -7,6 +7,9 @@ interface ErrorBody {
   detail?: unknown
 }
 
+export const CONFLICT_MESSAGE =
+  'Someone else changed this handoff. It has been reloaded: check it, then try again.'
+
 function describe(value: unknown): string {
   if (typeof value === 'string') return value
   if (value && typeof value === 'object') {

@@ -4,10 +4,13 @@ import { useResource } from '../../hooks/useResource'
 import type { UserSummary } from '../../types'
 import { Field } from './Field'
 
+// A user already chosen may be known only by id and email.
+export type PickedUser = Pick<UserSummary, 'id' | 'email'> & Partial<UserSummary>
+
 interface UserPickerProps {
   label: string
-  value: UserSummary | null
-  onChange: (user: UserSummary | null) => void
+  value: PickedUser | null
+  onChange: (user: PickedUser | null) => void
   excludeId?: string
 }
 
@@ -18,7 +21,7 @@ export const UserPicker: React.FC<UserPickerProps> = ({ label, value, onChange, 
 
   const found = (data?.items ?? []).filter((user) => user.id !== excludeId)
   // Keep the current choice listed even when the search no longer matches it.
-  const options = value && !found.some((u) => u.id === value.id) ? [value, ...found] : found
+  const options: PickedUser[] = value && !found.some((u) => u.id === value.id) ? [value, ...found] : found
 
   return (
     <div className="space-y-2">
@@ -58,7 +61,8 @@ export const UserPicker: React.FC<UserPickerProps> = ({ label, value, onChange, 
             <option value="">Select a user</option>
             {options.map((user) => (
               <option key={user.id} value={user.id}>
-                {user.email} ({user.role})
+                {user.email}
+                {user.role && ` (${user.role})`}
               </option>
             ))}
           </select>

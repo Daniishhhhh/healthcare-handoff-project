@@ -2,7 +2,7 @@ import React, { useCallback, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api } from '../api/client'
-import { errorMessage, isVersionConflict } from '../api/errors'
+import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../api/errors'
 import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Modal } from '../components/common/Modal'
@@ -18,9 +18,6 @@ import { useToast } from '../hooks/useToast'
 import type { Handoff, User } from '../types'
 import { formatDateTime, PRIORITY_LABELS, STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
-
-const CONFLICT_MESSAGE =
-  'Someone else changed this handoff. It has been reloaded: check it, then try again.'
 
 type Dialog = 'edit' | 'item' | 'escalate' | 'resolve' | 'readiness' | null
 
@@ -269,9 +266,9 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
             addToast('Draft saved', 'success')
             void reload()
           }}
-          onConflict={() => {
+          onStale={(message) => {
             close()
-            setError(CONFLICT_MESSAGE)
+            setError(message)
             void reload()
           }}
         />

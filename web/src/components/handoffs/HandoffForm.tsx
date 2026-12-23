@@ -1,20 +1,22 @@
 import React, { useState } from 'react'
 import { api } from '../../api/client'
-import { errorMessage, isVersionConflict } from '../../api/errors'
+import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../../api/errors'
 import { useAuth } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
-import type { Handoff, Priority, UpdateHandoffRequest, UserSummary } from '../../types'
+import type { Handoff, Priority, UpdateHandoffRequest } from '../../types'
 import { fromLocalInput, PRIORITY_LABELS, toLocalInput } from '../../utils/format'
+import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
-import { UserPicker } from '../common/UserPicker'
+import { UserPicker, type PickedUser } from '../common/UserPicker'
 
 interface HandoffFormProps {
   /** Edit this draft; omit to create a new handoff. */
   draft?: Handoff
   onSaved: () => void
-  onConflict?: () => void
+  /** The draft on screen is out of date: close, reload and show the message. */
+  onStale?: (message: string) => void
   onCancel: () => void
 }
 
@@ -69,7 +71,7 @@ function initialValues(draft?: Handoff) {
 export const HandoffForm: React.FC<HandoffFormProps> = ({
   draft,
   onSaved,
-  onConflict,
+  onStale,
   onCancel,
 }) => {
   const { user } = useAuth()
@@ -77,13 +79,12 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
   const [original] = useState(draft)
   const [values, setValues] = useState(() => initialValues(draft))
   const [patientId, setPatientId] = useState('')
-  const [receiver, setReceiver] = useState<UserSummary | null>(
-    draft
-      ? { id: draft.assigned_to, email: draft.assigned_to_email ?? draft.assigned_to, role: 'nurse' }
-      : null,
+  const [receiver, setReceiver] = useState<PickedUser | null>(
+    draft ? { id: draft.assigned_to, email: draft.assigned_to_email ?? draft.assigned_to } : null,
   )
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  useBlockClose(isLoading)
 
   const set = (name: keyof typeof values, value: string) =>
     setValues((prev) => ({ ...prev, [name]: value }))
@@ -117,12 +118,7 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
     for (const { name } of TEXT_FIELDS) {
       if (values[name] !== before[name]) changes[name] = values[name]
     }
-    return api.updateHandoff(original.id, changes).then((saved) => {
-      if (saved.assigned_to !== receiverId) {
-        throw new ReceiverUnchanged()
-      }
-      return saved
-    })
+    return api.updateHandoff(original.id, changes)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -130,18 +126,18 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
     setIsLoading(true)
     setError('')
     try {
-      await save()
-      onSaved()
+      const saved = await save()
+      if (original && saved.assigned_to !== receiver!.id) {
+        onStale?.('Saved, but the server did not change the receiver.')
+      } else {
+        onSaved()
+      }
     } catch (err) {
-      if (isVersionConflict(err) && onConflict) {
-        onConflict()
+      if (isVersionConflict(err) && onStale) {
+        onStale(CONFLICT_MESSAGE)
         return
       }
-      setError(
-        err instanceof ReceiverUnchanged
-          ? 'Saved, but the server did not change the receiver.'
-          : errorMessage(err),
-      )
+      setError(errorMessage(err))
       setIsLoading(false)
     }
   }
@@ -218,12 +214,10 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
         <Button type="submit" isLoading={isLoading} className="flex-1">
           {original ? 'Save Changes' : 'Create Handoff'}
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
       </div>
     </form>
   )
 }
-
-class ReceiverUnchanged extends Error {}
