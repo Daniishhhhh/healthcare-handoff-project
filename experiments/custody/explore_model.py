@@ -21,8 +21,12 @@ What is bounded
 What counts as one state
 Besides version numbers, two more differences are merged because the rules cannot see them:
 the order and names of the tasks, and the receiver and version of a check that is FAILED,
-VOID or CONSUMED. "states" counts states after merging. tests/custody checks that merged
-states behave the same, and that a search without merging finds nothing else.
+VOID or CONSUMED. "states" counts states after merging.
+Evidence that this loses nothing: a Hypothesis test compares random states of up to 3 tasks
+with the state that stands for them, under every event; another test repeats the search with
+no tasks and without merging. The same comparison was run once by hand with one task: 263,484
+states without merging the checks, 65,664 after, and the two sets were equal. Merging the
+order of tasks rests on the Hypothesis test and on the rules treating all tasks alike.
 """
 
 import argparse

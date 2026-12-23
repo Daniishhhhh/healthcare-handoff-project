@@ -6,7 +6,10 @@ The services, the tests and experiments/custody/explore_model.py all call this f
 How a service uses it
   1. Lock or compare-and-swap the handoff, then build a State from the rows.
      `active` and `admins` only need to be right for the people named in the state and
-     in the event.
+     in the event. The user rows they come from must be in the same lock or swap: accepting,
+     deciding, reassigning and deactivating all touch the row of the user who gains work or
+     is switched off. Otherwise "R accepts" and "admin deactivates R" write different rows,
+     both commit, and an inactive R is responsible.
   2. Call apply. On Rejected, answer with its code, message and details.
   3. Copy new_state back to the rows. It holds the complete new value of every field.
   4. Write the effects: Audit and OwnershipChange are one audit row each, TaskNote is a
