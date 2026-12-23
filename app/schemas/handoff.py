@@ -18,6 +18,7 @@ class HandoffItemResponse(BaseModel):
     assigned_to_name: Optional[str] = None
     due_date: Optional[str]
     status: str
+    version: int
     created_at: str
     updated_at: str
 
@@ -68,6 +69,7 @@ class HandoffUpdate(BaseModel):
     medication_changes: Optional[str] = Field(None, max_length=1000)
     follow_up_deadline: Optional[datetime] = None
     additional_notes: Optional[str] = Field(None, max_length=2000)
+    expected_version: Optional[int] = None
 
     @field_validator("follow_up_deadline")
     @classmethod
@@ -75,6 +77,24 @@ class HandoffUpdate(BaseModel):
         if v and v <= datetime.utcnow():
             raise ValueError("Follow-up deadline must be in the future")
         return v
+
+
+class HandoffPatch(HandoffCreate):
+    """Request body of PATCH /handoffs/{id}."""
+
+    expected_version: Optional[int] = None
+
+
+class VersionedRequest(BaseModel):
+    """Optional body of mutating calls that carry no other data."""
+
+    expected_version: Optional[int] = None
+
+
+class EscalateRequest(VersionedRequest):
+    """Request body for escalating a handoff."""
+
+    reason: str = Field(..., min_length=1, max_length=255)
 
 
 class ReadinessCheckFailure(BaseModel):
@@ -115,6 +135,7 @@ class HandoffResponse(BaseModel):
     medication_changes: Optional[str]
     follow_up_deadline: Optional[str]
     additional_notes: Optional[str]
+    version: int
     items: List[HandoffItemResponse] = []
     created_at: str
     updated_at: str

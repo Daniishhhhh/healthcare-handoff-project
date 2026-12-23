@@ -388,7 +388,8 @@ def test_escalate_handoff(client):
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
 
     resp = client.post(
-        f"/handoffs/{handoff_id}/escalate?reason=Patient+condition+changed",
+        f"/handoffs/{handoff_id}/escalate",
+        json={"reason": "Patient condition changed"},
         headers=creator_headers,
     )
     assert resp.status_code == 200

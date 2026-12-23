@@ -14,6 +14,7 @@ class ItemCreate(BaseModel):
     item_type: ItemTypeEnum = Field(..., description="Type of item")
     assigned_to: str = Field(..., description="User ID to assign item to")
     due_date: Optional[datetime] = Field(None, description="Due date for completion")
+    expected_version: Optional[int] = Field(None, description="Version of the parent handoff")
 
     @field_validator("due_date")
     @classmethod
@@ -42,6 +43,7 @@ class ItemUpdate(BaseModel):
     description: Optional[str] = Field(None, max_length=1000)
     assigned_to: Optional[str] = None
     due_date: Optional[datetime] = None
+    expected_version: Optional[int] = None
 
     @field_validator("due_date")
     @classmethod
@@ -63,6 +65,7 @@ class ItemResponse(BaseModel):
     assigned_to_name: Optional[str] = None
     due_date: Optional[str]
     status: str
+    version: int
     created_at: str
     updated_at: str
     completed_at: Optional[str]

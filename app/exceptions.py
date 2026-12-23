@@ -130,3 +130,15 @@ class MRNAlreadyExists(BaseAPIException):
             detail=f"Medical Record Number {mrn} already exists",
             status_code=status.HTTP_409_CONFLICT,
         )
+
+
+class VersionConflict(BaseAPIException):
+    """409 Conflict: the record changed since the caller read it."""
+
+    def __init__(self, current_version: Optional[int]):
+        super().__init__(
+            error_code="VERSION_CONFLICT",
+            detail="The record was changed by someone else. Reload and try again.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra={"current_version": current_version},
+        )

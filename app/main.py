@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sqlalchemy.exc import OperationalError
 import logging
 import os
 
@@ -77,6 +78,19 @@ def create_app() -> FastAPI:
                 "message": "An unexpected error occurred",
             },
         )
+
+    @app.exception_handler(OperationalError)
+    async def database_error_handler(request, exc: OperationalError):
+        # SQLite gives up this way when another writer holds the file too long
+        if "database is locked" in str(exc.orig):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "error": "DATABASE_BUSY",
+                    "message": "The database is busy. Try again.",
+                },
+            )
+        return await general_exception_handler(request, exc)
 
     # Include routers
     app.include_router(auth_router)

@@ -1,11 +1,12 @@
 """Escalation service for handling handoff escalations."""
 
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 from sqlalchemy.orm import Session
 import uuid
 
 from app.db.unit_of_work import unit_of_work
+from app.db.versioning import check_version, touch
 from app.models.handoff import Handoff, HandoffStatusEnum
 from app.models.escalation_event import EscalationEvent
 from app.repositories.handoff_repo import HandoffRepository
@@ -32,6 +33,7 @@ class EscalationService:
         reason: str,
         user_id: str,
         action_taken: str = None, # type: ignore
+        expected_version: Optional[int] = None,
     ) -> EscalationEvent:
         """
         Escalate a handoff to ESCALATED status.
@@ -47,6 +49,7 @@ class EscalationService:
         handoff = self.handoff_repo.get(handoff_id)
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
+        check_version(handoff, expected_version)
 
         # Record escalation event
         event = EscalationEvent(
@@ -58,11 +61,16 @@ class EscalationService:
         )
         event = self.escalation_repo.create(event)
 
+        # A repeat escalation changes no status but is still a write to the handoff
+        if handoff.status == HandoffStatusEnum.ESCALATED:
+            touch(handoff)
+            self.db.flush()
+
         # Transition handoff to ESCALATED if not already
         if handoff.status != HandoffStatusEnum.ESCALATED:
             old_status = handoff.status.value
             handoff.status = HandoffStatusEnum.ESCALATED
-            handoff.updated_at = datetime.utcnow()
+            touch(handoff)
             handoff = self.handoff_repo.create(handoff)
 
             self.audit_service.log_action(
@@ -106,7 +114,7 @@ class EscalationService:
             if handoff.id in escalated_handoff_ids:
                 continue
 
-            with unit_of_work(self.db):
+            with unit_of_work(self.db, Handoff, handoff.id):
                 event = self.escalate_handoff(
                     handoff_id=handoff.id,
                     triggered_by="AUTO",
@@ -155,7 +163,7 @@ class EscalationService:
 
         old_status = handoff.status.value
         handoff.status = HandoffStatusEnum.PENDING_REVIEW
-        handoff.updated_at = datetime.utcnow()
+        touch(handoff)
         handoff = self.handoff_repo.create(handoff)
 
         self.audit_service.log_action(

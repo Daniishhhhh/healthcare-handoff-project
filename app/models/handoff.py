@@ -1,6 +1,6 @@
 """Handoff model for patient responsibility transfers."""
 
-from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Text, JSON, Enum as SQLEnum
+from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Integer, Text, JSON, Enum as SQLEnum
 from datetime import datetime
 import enum
 from app.db.base import Base
@@ -45,10 +45,14 @@ class Handoff(Base):
     last_readiness_check_at = Column(DateTime, nullable=True)
     readiness_check_result = Column(JSON, nullable=True)
 
+    # Bumped by SQLAlchemy on every UPDATE, which only matches the version it read.
+    version = Column(Integer, nullable=False, server_default="1")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     accepted_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
+
+    __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self):
         return f"<Handoff(id={self.id}, patient_id={self.patient_id}, status={self.status})>"
@@ -60,6 +64,7 @@ class Handoff(Base):
             "created_by": self.created_by,
             "assigned_to": self.assigned_to,
             "status": self.status.value,
+            "version": self.version,
             "priority": self.priority.value,
             "diagnosis_summary": self.diagnosis_summary,
             "pending_tests": self.pending_tests,

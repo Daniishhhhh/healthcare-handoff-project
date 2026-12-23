@@ -5,6 +5,7 @@ from typing import Optional, List
 from sqlalchemy.orm import Session
 import uuid
 
+from app.db.versioning import check_version, touch
 from app.models.handoff import Handoff, HandoffStatusEnum, HandoffPriorityEnum
 from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
 from app.repositories.handoff_repo import HandoffRepository
@@ -100,6 +101,7 @@ class HandoffService:
         self,
         handoff_id: str,
         user_id: str,
+        expected_version: Optional[int] = None,
         **kwargs,
     ) -> Handoff:
         """Update handoff (only allowed in DRAFT status)."""
@@ -111,6 +113,7 @@ class HandoffService:
         # Only creator or admin can update
         if handoff.created_by != user_id:
             raise Forbidden("Only creator can update handoff")
+        check_version(handoff, expected_version)
         
         # Only allow updates in DRAFT status
         if handoff.status != HandoffStatusEnum.DRAFT:
@@ -128,7 +131,7 @@ class HandoffService:
             if field in allowed_fields and value is not None:
                 setattr(handoff, field, value)
         
-        handoff.updated_at = datetime.utcnow()
+        touch(handoff)
         handoff = self.handoff_repo.create(handoff)
 
         self.audit_service.log_action(
@@ -149,12 +152,14 @@ class HandoffService:
         new_status: str,
         user_id: str,
         reason: Optional[str] = None,
+        expected_version: Optional[int] = None,
     ) -> Handoff:
         """Transition handoff to new status (validate state machine)."""
         
         handoff = self.handoff_repo.get(handoff_id)
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
+        check_version(handoff, expected_version)
         
         # Convert string to enum if needed
         if isinstance(new_status, str):
@@ -178,7 +183,7 @@ class HandoffService:
         elif new_status_enum == HandoffStatusEnum.COMPLETED:
             handoff.completed_at = datetime.utcnow()
 
-        handoff.updated_at = datetime.utcnow()
+        touch(handoff)
         handoff = self.handoff_repo.create(handoff)
 
         self.audit_service.log_action(
@@ -202,12 +207,14 @@ class HandoffService:
         user_id: str,
         description: Optional[str] = None,
         due_date: Optional[datetime] = None,
+        expected_version: Optional[int] = None,
     ) -> HandoffItem:
         """Add a task item to a handoff."""
         
         handoff = self.handoff_repo.get(handoff_id)
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
+        check_version(handoff, expected_version)
         
         # Validate assigned_to user exists
         assigned_user = self.user_repo.get(assigned_to)
@@ -226,6 +233,7 @@ class HandoffService:
         )
 
         item = self.item_repo.create(item)
+        self._bump_parent(handoff)
 
         self.audit_service.log_action(
             user_id=user_id,
@@ -244,12 +252,15 @@ class HandoffService:
         new_status: str,
         user_id: str,
         reason: Optional[str] = None,
+        expected_version: Optional[int] = None,
     ) -> HandoffItem:
         """Update item status (OPEN -> IN_PROGRESS -> COMPLETED)."""
         
         item = self.item_repo.get(item_id)
         if not item:
             raise ResourceNotFound("HandoffItem", item_id)
+        check_version(item, expected_version)
+        handoff = self.handoff_repo.get(item.handoff_id)
         
         # Validate new status
         try:
@@ -263,8 +274,9 @@ class HandoffService:
         if status_enum == ItemStatusEnum.COMPLETED:
             item.completed_at = datetime.utcnow()
 
-        item.updated_at = datetime.utcnow()
+        touch(item)
         item = self.item_repo.create(item)
+        self._bump_parent(handoff)
 
         self.audit_service.log_action(
             user_id=user_id,
@@ -277,6 +289,15 @@ class HandoffService:
         )
 
         return item
+
+    def _bump_parent(self, handoff: Handoff) -> None:
+        """A change to an item is a change to its handoff.
+
+        Without this, "complete the handoff" and "add an item" would write
+        different rows and could both succeed.
+        """
+        touch(handoff)
+        self.db.flush()
 
     def get_handoff_with_items(self, handoff_id: str) -> dict:
         """Get handoff with all associated items."""

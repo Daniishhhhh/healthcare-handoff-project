@@ -2,18 +2,27 @@
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.models.handoff import HandoffStatusEnum
+from app.models.handoff import Handoff, HandoffStatusEnum
 import uuid
 
+from app.api.v1.serializers import handoff_response
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
+from app.db.versioning import check_version
 from app.dependencies import get_current_user, require_role, CurrentUser
-from app.schemas.handoff import HandoffCreate, HandoffResponse
+from app.schemas.handoff import (
+    EscalateRequest,
+    HandoffCreate,
+    HandoffPatch,
+    HandoffResponse,
+    VersionedRequest,
+)
 from app.services.handoff_service import HandoffService
 from app.services.readiness_service import ReadinessService
 from app.services.escalation_service import EscalationService
 from app.exceptions import ResourceNotFound, Forbidden
 from datetime import datetime
+from typing import Optional
 
 router = APIRouter(prefix="/handoffs", tags=["handoffs"])
 
@@ -41,24 +50,7 @@ async def create_handoff(
             additional_notes=request.additional_notes,
         )
     
-    return HandoffResponse(
-        id=handoff.id,
-        patient_id=handoff.patient_id,
-        created_by=handoff.created_by,
-        assigned_to=handoff.assigned_to,
-        status=handoff.status.value,
-        priority=handoff.priority.value,
-        is_ready=handoff.is_ready,
-        diagnosis_summary=handoff.diagnosis_summary,
-        pending_tests=handoff.pending_tests,
-        medication_changes=handoff.medication_changes,
-        follow_up_deadline=handoff.follow_up_deadline.isoformat() if handoff.follow_up_deadline else None,
-        additional_notes=handoff.additional_notes,
-        created_at=handoff.created_at.isoformat(),
-        updated_at=handoff.updated_at.isoformat(),
-        accepted_at=handoff.accepted_at.isoformat() if handoff.accepted_at else None,
-        completed_at=handoff.completed_at.isoformat() if handoff.completed_at else None,
-    )
+    return handoff_response(handoff)
 
 
 @router.get("/{handoff_id}", response_model=HandoffResponse)
@@ -77,30 +69,13 @@ async def get_handoff(
     if not (current_user.user_id in [handoff.created_by, handoff.assigned_to] or current_user.is_admin()):
         raise Forbidden("Not authorized to view this handoff")
     
-    return HandoffResponse(
-        id=handoff.id,
-        patient_id=handoff.patient_id,
-        created_by=handoff.created_by,
-        assigned_to=handoff.assigned_to,
-        status=handoff.status.value,
-        priority=handoff.priority.value,
-        is_ready=handoff.is_ready,
-        diagnosis_summary=handoff.diagnosis_summary,
-        pending_tests=handoff.pending_tests,
-        medication_changes=handoff.medication_changes,
-        follow_up_deadline=handoff.follow_up_deadline.isoformat() if handoff.follow_up_deadline else None,
-        additional_notes=handoff.additional_notes,
-        created_at=handoff.created_at.isoformat(),
-        updated_at=handoff.updated_at.isoformat(),
-        accepted_at=handoff.accepted_at.isoformat() if handoff.accepted_at else None,
-        completed_at=handoff.completed_at.isoformat() if handoff.completed_at else None,
-    )
+    return handoff_response(handoff)
 
 
 @router.patch("/{handoff_id}", response_model=HandoffResponse)
 async def update_handoff(
     handoff_id: str,
-    request: HandoffCreate,
+    request: HandoffPatch,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
@@ -108,10 +83,11 @@ async def update_handoff(
     
     service = HandoffService(db)
     
-    with unit_of_work(db):
+    with unit_of_work(db, Handoff, handoff_id):
         handoff = service.update_handoff(
             handoff_id=handoff_id,
             user_id=current_user.user_id,
+            expected_version=request.expected_version,
             diagnosis_summary=request.diagnosis_summary,
             pending_tests=request.pending_tests,
             medication_changes=request.medication_changes,
@@ -121,24 +97,7 @@ async def update_handoff(
             assigned_to=request.assigned_to,
         )
     
-    return HandoffResponse(
-        id=handoff.id,
-        patient_id=handoff.patient_id,
-        created_by=handoff.created_by,
-        assigned_to=handoff.assigned_to,
-        status=handoff.status.value,
-        priority=handoff.priority.value,
-        is_ready=handoff.is_ready,
-        diagnosis_summary=handoff.diagnosis_summary,
-        pending_tests=handoff.pending_tests,
-        medication_changes=handoff.medication_changes,
-        follow_up_deadline=handoff.follow_up_deadline.isoformat() if handoff.follow_up_deadline else None,
-        additional_notes=handoff.additional_notes,
-        created_at=handoff.created_at.isoformat(),
-        updated_at=handoff.updated_at.isoformat(),
-        accepted_at=handoff.accepted_at.isoformat() if handoff.accepted_at else None,
-        completed_at=handoff.completed_at.isoformat() if handoff.completed_at else None,
-    )
+    return handoff_response(handoff)
 
 
 @router.post("/{handoff_id}/readiness-check", status_code=status.HTTP_200_OK)
@@ -166,6 +125,7 @@ async def check_readiness(
 @router.post("/{handoff_id}/accept", response_model=HandoffResponse, status_code=status.HTTP_200_OK)
 async def accept_handoff(
     handoff_id: str,
+    request: Optional[VersionedRequest] = None,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
@@ -174,13 +134,15 @@ async def accept_handoff(
     service = HandoffService(db)
     readiness_service = ReadinessService(db)
     
-    with unit_of_work(db):
+    with unit_of_work(db, Handoff, handoff_id):
         handoff = service.handoff_repo.get(handoff_id)
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
     
         if current_user.user_id != handoff.assigned_to and not current_user.is_admin():
             raise Forbidden("Only assigned user can accept handoff")
+        # checked once here: going from DRAFT bumps the version twice
+        check_version(handoff, request.expected_version if request else None)
     
         # Validate readiness
         readiness_service.assert_ready(handoff)
@@ -208,30 +170,13 @@ async def accept_handoff(
             reason="User accepted handoff after readiness check",
         )
     
-    return HandoffResponse(
-        id=handoff.id,
-        patient_id=handoff.patient_id,
-        created_by=handoff.created_by,
-        assigned_to=handoff.assigned_to,
-        status=handoff.status.value,
-        priority=handoff.priority.value,
-        is_ready=handoff.is_ready,
-        diagnosis_summary=handoff.diagnosis_summary,
-        pending_tests=handoff.pending_tests,
-        medication_changes=handoff.medication_changes,
-        follow_up_deadline=handoff.follow_up_deadline.isoformat() if handoff.follow_up_deadline else None,
-        additional_notes=handoff.additional_notes,
-        created_at=handoff.created_at.isoformat(),
-        updated_at=handoff.updated_at.isoformat(),
-        accepted_at=handoff.accepted_at.isoformat() if handoff.accepted_at else None,
-        completed_at=handoff.completed_at.isoformat() if handoff.completed_at else None,
-    )
+    return handoff_response(handoff)
 
 
 @router.post("/{handoff_id}/escalate", status_code=status.HTTP_200_OK)
 async def escalate_handoff(
     handoff_id: str,
-    reason: str,
+    request: EscalateRequest,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
@@ -240,13 +185,14 @@ async def escalate_handoff(
     service = EscalationService(db)
     handoff_service = HandoffService(db)
     
-    with unit_of_work(db):
+    with unit_of_work(db, Handoff, handoff_id):
         event = service.escalate_handoff(
             handoff_id=handoff_id,
             triggered_by="MANUAL",
-            reason=reason,
+            reason=request.reason,
             user_id=current_user.user_id,
             action_taken=f"Escalated by {current_user.email}",
+            expected_version=request.expected_version,
         )
     
     handoff = handoff_service.handoff_repo.get(handoff_id)
@@ -267,6 +213,7 @@ async def escalate_handoff(
 @router.post("/{handoff_id}/complete", response_model=HandoffResponse)
 async def complete_handoff(
     handoff_id: str,
+    request: Optional[VersionedRequest] = None,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
@@ -274,7 +221,7 @@ async def complete_handoff(
     
     service = HandoffService(db)
     
-    with unit_of_work(db):
+    with unit_of_work(db, Handoff, handoff_id):
         handoff = service.handoff_repo.get(handoff_id)
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
@@ -288,23 +235,7 @@ async def complete_handoff(
             new_status="COMPLETED",
             user_id=current_user.user_id,
             reason="Handoff completed",
+            expected_version=request.expected_version if request else None,
         )
     
-    return HandoffResponse(
-        id=handoff.id,
-        patient_id=handoff.patient_id,
-        created_by=handoff.created_by,
-        assigned_to=handoff.assigned_to,
-        status=handoff.status.value,
-        priority=handoff.priority.value,
-        is_ready=handoff.is_ready,
-        diagnosis_summary=handoff.diagnosis_summary,
-        pending_tests=handoff.pending_tests,
-        medication_changes=handoff.medication_changes,
-        follow_up_deadline=handoff.follow_up_deadline.isoformat() if handoff.follow_up_deadline else None,
-        additional_notes=handoff.additional_notes,
-        created_at=handoff.created_at.isoformat(),
-        updated_at=handoff.updated_at.isoformat(),
-        accepted_at=handoff.accepted_at.isoformat() if handoff.accepted_at else None,
-        completed_at=handoff.completed_at.isoformat() if handoff.completed_at else None,
-    )
+    return handoff_response(handoff)
