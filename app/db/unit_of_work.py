@@ -7,10 +7,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.exceptions import VersionConflict
+from app.models.handoff import Handoff
 
 
 @contextmanager
-def unit_of_work(db: Session, model=None, id: Optional[str] = None) -> Iterator[None]:
+def unit_of_work(
+    db: Session, model=None, id: Optional[str] = None, handoff_id: Optional[str] = None
+) -> Iterator[None]:
     """Commit everything done inside the block, or none of it.
 
     Repositories only flush, so a state change and its audit record stay in the
@@ -18,6 +21,8 @@ def unit_of_work(db: Session, model=None, id: Optional[str] = None) -> Iterator[
 
     Pass the versioned record the request is about: if another transaction
     changed something first, its current version is reported in the 409.
+    For an item also pass handoff_id: the stale row may be the parent, so its
+    version is reported too.
     """
     try:
         yield
@@ -26,7 +31,11 @@ def unit_of_work(db: Session, model=None, id: Optional[str] = None) -> Iterator[
         db.rollback()
         if model is None:
             raise
-        raise VersionConflict(db.query(model.version).filter(model.id == id).scalar())
+        current = db.query(model.version).filter(model.id == id).scalar()
+        parent = None
+        if handoff_id is not None:
+            parent = db.query(Handoff.version).filter(Handoff.id == handoff_id).scalar()
+        raise VersionConflict(current, parent)
     except BaseException:
         db.rollback()
         raise

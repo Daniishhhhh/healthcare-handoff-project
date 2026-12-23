@@ -1,6 +1,7 @@
 """Every write to a handoff or item is compare-and-swap."""
 
 import sqlite3
+from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import text
@@ -10,7 +11,9 @@ from app.db.database import make_engine
 from app.db.unit_of_work import unit_of_work
 from app.models.escalation_event import EscalationEvent
 from app.models.handoff import Handoff, HandoffStatusEnum
-from app.models.handoff_item import HandoffItem
+from app.models.handoff_item import HandoffItem, ItemTypeEnum
+from app.services import handoff_service
+from app.services.escalation_service import EscalationService
 from app.services.handoff_service import HandoffService
 from app.services.readiness_service import ReadinessService
 from tests import helpers
@@ -207,3 +210,101 @@ def test_locked_database_is_a_503(file_sessions, world):
 
     assert response.status_code == 503
     assert response.json()["error"] == "DATABASE_BUSY"
+
+
+def test_lost_race_on_item_patch_reports_both_versions(file_sessions, world, monkeypatch):
+    """The stale row can be the parent, so the item's version alone would mislead."""
+    item = world.add_item()
+    original = handoff_service.touch
+    raced = []
+
+    def touch_after_losing_race(obj):
+        if not raced:
+            raced.append(True)
+            bump_elsewhere(file_sessions, world.handoff_id)
+        original(obj)
+
+    monkeypatch.setattr(handoff_service, "touch", touch_after_losing_race)
+
+    response = world.client.patch(
+        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.sender
+    )
+
+    assert response.status_code == 409
+    assert response.json()["details"] == {"current_version": 1, "handoff_version": 3}
+
+
+def two_overdue_handoffs(file_sessions, world) -> list:
+    second = world.client.post(
+        "/handoffs",
+        json=helpers.handoff_body(world.patient_id, world.receiver_id),
+        headers=world.sender,
+    ).json()["id"]
+    ids = [world.handoff_id, second]
+    with file_sessions() as db:
+        for number, handoff_id in enumerate(ids):
+            db.get(Handoff, handoff_id).status = HandoffStatusEnum.ACCEPTED
+            db.add(
+                HandoffItem(
+                    id=f"overdue-{number}",
+                    handoff_id=handoff_id,
+                    title="Overdue",
+                    item_type=ItemTypeEnum.OTHER,
+                    assigned_to=world.receiver_id,
+                    due_date=datetime.utcnow() - timedelta(hours=1),
+                )
+            )
+        db.commit()
+    return ids
+
+
+def run_overdue_job(file_sessions, during_first_escalation):
+    """Run the job, calling the hook with the first handoff it is about to write."""
+    with file_sessions() as db:
+        service = EscalationService(db)
+        original = service.escalation_repo.create
+        seen = []
+
+        def create(event):
+            if not seen:
+                seen.append(event.handoff_id)
+                during_first_escalation(event.handoff_id)
+            return original(event)
+
+        service.escalation_repo.create = create
+        events = service.check_and_escalate_overdue()
+        return seen[0], [e.handoff_id for e in events]
+
+
+def status_of(file_sessions, handoff_id):
+    with file_sessions() as db:
+        return db.get(Handoff, handoff_id).status
+
+
+def test_overdue_job_leaves_a_handoff_completed_while_it_ran(file_sessions, world):
+    ids = two_overdue_handoffs(file_sessions, world)
+
+    def complete_the_other(first):
+        with file_sessions() as db:
+            other = next(i for i in ids if i != first)
+            db.get(Handoff, other).status = HandoffStatusEnum.COMPLETED
+            db.commit()
+
+    first, escalated = run_overdue_job(file_sessions, complete_the_other)
+
+    other = next(i for i in ids if i != first)
+    assert escalated == [first]
+    assert status_of(file_sessions, other) == HandoffStatusEnum.COMPLETED
+
+
+def test_overdue_job_carries_on_after_a_conflict(file_sessions, world):
+    ids = two_overdue_handoffs(file_sessions, world)
+
+    first, escalated = run_overdue_job(
+        file_sessions, lambda handoff_id: bump_elsewhere(file_sessions, handoff_id)
+    )
+
+    other = next(i for i in ids if i != first)
+    assert escalated == [other]
+    assert status_of(file_sessions, first) == HandoffStatusEnum.ACCEPTED
+    assert status_of(file_sessions, other) == HandoffStatusEnum.ESCALATED

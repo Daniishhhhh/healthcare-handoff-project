@@ -91,7 +91,7 @@ async def update_item_status(
     
     service = HandoffService(db)
     
-    with unit_of_work(db, HandoffItem, item_id):
+    with unit_of_work(db, HandoffItem, item_id, handoff_id=handoff_id):
         # Verify item exists and belongs to handoff
         item = service.item_repo.get(item_id)
         if not item or item.handoff_id != handoff_id:

@@ -1,5 +1,6 @@
 """Escalation service for handling handoff escalations."""
 
+import logging
 from datetime import datetime
 from typing import List, Optional
 from sqlalchemy.orm import Session
@@ -13,7 +14,12 @@ from app.repositories.handoff_repo import HandoffRepository
 from app.repositories.item_repo import HandoffItemRepository
 from app.repositories.escalation_repo import EscalationEventRepository
 from app.services.audit_service import AuditService
-from app.exceptions import ResourceNotFound
+from app.exceptions import ResourceNotFound, VersionConflict
+
+logger = logging.getLogger(__name__)
+
+# Same statuses as HandoffRepository.find_active_handoffs
+ACTIVE_STATUSES = (HandoffStatusEnum.ACCEPTED, HandoffStatusEnum.PENDING_REVIEW)
 
 
 class EscalationService:
@@ -114,15 +120,23 @@ class EscalationService:
             if handoff.id in escalated_handoff_ids:
                 continue
 
-            with unit_of_work(self.db, Handoff, handoff.id):
-                event = self.escalate_handoff(
-                    handoff_id=handoff.id,
-                    triggered_by="AUTO",
-                    reason=f"Item '{item.title}' overdue since {item.due_date}",
-                    user_id=None,  # System action
-                    action_taken="Auto-escalated by background job",
-                )
-            
+            try:
+                with unit_of_work(self.db, Handoff, handoff.id):
+                    # Earlier commits expired the loaded rows, so this reads the
+                    # status as it is now, not as it was when the job started.
+                    if handoff.status not in ACTIVE_STATUSES:
+                        continue
+                    event = self.escalate_handoff(
+                        handoff_id=handoff.id,
+                        triggered_by="AUTO",
+                        reason=f"Item '{item.title}' overdue since {item.due_date}",
+                        user_id=None,  # System action
+                        action_taken="Auto-escalated by background job",
+                    )
+            except VersionConflict:
+                logger.warning("Handoff %s changed during the overdue job; left for the next run", handoff.id)
+                continue
+
             escalated_events.append(event)
             escalated_handoff_ids.add(handoff.id)
 

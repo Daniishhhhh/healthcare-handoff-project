@@ -135,10 +135,13 @@ class MRNAlreadyExists(BaseAPIException):
 class VersionConflict(BaseAPIException):
     """409 Conflict: the record changed since the caller read it."""
 
-    def __init__(self, current_version: Optional[int]):
+    def __init__(self, current_version: Optional[int], handoff_version: Optional[int] = None):
+        details = {"current_version": current_version}
+        if handoff_version is not None:
+            details["handoff_version"] = handoff_version
         super().__init__(
             error_code="VERSION_CONFLICT",
             detail="The record was changed by someone else. Reload and try again.",
             status_code=status.HTTP_409_CONFLICT,
-            extra={"current_version": current_version},
+            extra=details,
         )
