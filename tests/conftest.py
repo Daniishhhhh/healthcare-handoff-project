@@ -1,42 +1,42 @@
 """Pytest configuration and fixtures."""
 
-import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, Session
-from fastapi.testclient import TestClient
+import os
 
-from app.db.base import Base
-from app.main import app
-from app.db.database import get_db
+# Set before any app import, so neither a developer's shell nor .env leaks into tests.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["SECRET_KEY"] = "test-only-secret-key-not-used-anywhere-else"
+os.environ["BCRYPT_ROUNDS"] = "4"
+os.environ["DEBUG"] = "False"
+
+import pytest  # noqa: E402
+from sqlalchemy.orm import sessionmaker, Session  # noqa: E402
+from sqlalchemy.pool import StaticPool  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.db.base import Base  # noqa: E402
+from app.main import app  # noqa: E402
+from app.db.database import get_db, make_engine  # noqa: E402
 
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-
-
-@pytest.fixture(scope="session")
+@pytest.fixture
 def db_engine():
-    """Create test database engine."""
-    engine = create_engine(
-        SQLALCHEMY_DATABASE_URL,
+    """A fresh in-memory database per test, so commit and rollback behave for real."""
+    engine = make_engine(
+        "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
     )
     Base.metadata.create_all(bind=engine)
     yield engine
-    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
 
 
 @pytest.fixture
 def db_session(db_engine):
     """Create test database session."""
-    connection = db_engine.connect()
-    transaction = connection.begin()
-    session = sessionmaker(autocommit=False, autoflush=False, bind=connection)()
-
+    session = sessionmaker(autocommit=False, autoflush=False, bind=db_engine)()
     yield session
-
     session.close()
-    transaction.rollback()
-    connection.close()
 
 
 @pytest.fixture

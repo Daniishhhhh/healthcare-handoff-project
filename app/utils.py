@@ -9,8 +9,8 @@ from app.exceptions import Unauthorized
 
 
 def hash_password(password: str) -> str:
-    """Hash a password using bcrypt with 12 rounds."""
-    salt = bcrypt.gensalt(rounds=12)
+    """Hash a password using bcrypt (cost from BCRYPT_ROUNDS)."""
+    salt = bcrypt.gensalt(rounds=settings.bcrypt_rounds)
     return bcrypt.hashpw(password.encode(), salt).decode()
 
 
