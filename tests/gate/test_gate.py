@@ -300,3 +300,50 @@ def test_very_long_drug_and_allergen_names():
     long = "word " * 20_000
     assert "DRUG_ALLERGY" not in codes(with_allergy("penicillin " + long, drug=long + "x"))
     assert "DRUG_ALLERGY" in codes(with_allergy("penicillin", drug=long + "amoxicillin"))
+
+
+def test_digits_inside_a_drug_name_are_kept():
+    pair = with_facts(med(drug="Vitamin B12"), med("m2", drug="Vitamin D3", action="STOP"))
+    assert "START_AND_STOP" not in codes(pair)
+    assert "DRUG_ALLERGY" not in codes(with_allergy("vitamin B12", drug="Vitamin D3"))
+    assert "DRUG_ALLERGY" in codes(with_allergy("vitamin B12", drug="Vitamin B12 1000mcg"))
+
+
+def test_a_trend_of_readings_is_not_padded():
+    reason = "HR 130, HR 110, BP 90/50, BP 100/60"
+    assert "MEDICATION_PADDED_REASON" not in codes(with_facts(med(reason=reason)))
+
+
+@pytest.mark.parametrize("reason", ["As per doctor's orders", "As per doctor\u2019s orders"])
+def test_possessive_does_not_hide_padding(reason):
+    assert "MEDICATION_PADDED_REASON" in codes(with_facts(med(reason=reason)))
+
+
+@pytest.mark.parametrize("frequency", [
+    "as needed every 6 hours", "PRN BID", "PRN TID", "PRN at night", "PRN after meals",
+    "for 5 days PRN",
+])
+def test_prn_timing_is_not_an_indication(frequency):
+    assert "PRN_NO_INDICATION" in codes(with_facts(med(frequency=frequency, reason="")))
+
+
+@pytest.mark.parametrize("frequency", ["for pain PRN", "if temperature over 38, PRN"])
+def test_prn_indication_may_come_before_the_marker(frequency):
+    assert "PRN_NO_INDICATION" not in codes(with_facts(med(frequency=frequency, reason="")))
+
+
+@pytest.mark.parametrize("substance,drug", [
+    ("amoxicillin", "co-amoxiclav"), ("amoxicillin", "Augmentin"),
+    ("sulfamethoxazole", "co-trimoxazole"), ("piperacillin", "Tazocin"),
+    ("alpha beta gamma delta epsilon", "Alpha beta gamma delta epsilon"),
+])
+def test_combinations_and_long_names_match(substance, drug):
+    assert "DRUG_ALLERGY" in codes(with_allergy(substance, drug=drug))
+
+
+def test_note_may_name_a_drug_by_its_distinctive_word():
+    def note(drug, text):
+        return codes(replace(with_facts(med(drug=drug)), medication_notes=text))
+
+    assert "UNSTRUCTURED_MEDICATION_NOTE" not in note("Metoprolol tartrate", "metoprolol started")
+    assert "UNSTRUCTURED_MEDICATION_NOTE" in note("sodium valproate", "sodium chloride started")
