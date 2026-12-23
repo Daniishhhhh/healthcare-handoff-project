@@ -5,6 +5,7 @@ from typing import Optional, List
 from sqlalchemy.orm import Session
 import uuid
 
+from app import policy
 from app.db.versioning import check_version, touch
 from app.models.handoff import Handoff, HandoffStatusEnum, HandoffPriorityEnum
 from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
@@ -70,10 +71,7 @@ class HandoffService:
         if not patient:
             raise ResourceNotFound("Patient", patient_id)
         
-        # Validate assigned_to user exists
-        assigned_user = self.user_repo.get(assigned_to)
-        if not assigned_user:
-            raise ResourceNotFound("User", assigned_to)
+        policy.require_valid_receiver(self.db, assigned_to, sender_id=created_by)
         
         # Validate creator exists
         creator = self.user_repo.get(created_by)
@@ -123,6 +121,9 @@ class HandoffService:
         # Only allow updates in DRAFT status
         if handoff.status != HandoffStatusEnum.DRAFT:
             raise InvalidStateTransition(handoff.status.value, "UPDATE")
+
+        if kwargs.get("assigned_to") is not None:
+            policy.require_valid_receiver(self.db, kwargs["assigned_to"], handoff.created_by)
 
         old_values = handoff.to_dict()
         
@@ -221,10 +222,7 @@ class HandoffService:
             raise ResourceNotFound("Handoff", handoff_id)
         check_version(handoff, expected_version)
         
-        # Validate assigned_to user exists
-        assigned_user = self.user_repo.get(assigned_to)
-        if not assigned_user:
-            raise ResourceNotFound("User", assigned_to)
+        policy.require_valid_assignee(self.db, assigned_to)
 
         item = HandoffItem(
             id=str(uuid.uuid4()),

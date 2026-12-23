@@ -75,7 +75,7 @@ def test_signup_weak_password_no_uppercase(client):
             "role": "nurse",
         },
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 def test_signup_weak_password_no_digit(client):
@@ -88,7 +88,7 @@ def test_signup_weak_password_no_digit(client):
             "role": "nurse",
         },
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 def test_signup_weak_password_no_special_char(client):
@@ -101,7 +101,7 @@ def test_signup_weak_password_no_special_char(client):
             "role": "nurse",
         },
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
 
 
 def test_signup_password_too_short(client):

@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.exceptions import Forbidden
+from app.exceptions import Forbidden, InvalidAssignee, InvalidReceiver, ResourceNotFound
 from app.models.handoff import Handoff
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
+from app.models.user import User
 
 if TYPE_CHECKING:
     from app.dependencies import CurrentUser
@@ -65,3 +66,27 @@ def require_item_access(user: "CurrentUser", handoff: Handoff, item: HandoffItem
     """Sender, receiver, admin or the person the task is assigned to."""
     if item.assigned_to != user.user_id and not _is_participant(user, handoff):
         raise Forbidden("Not authorized for this item")
+
+
+# ── who can be given work ────────────────────────────────────────────────────
+
+def _existing_user(db: Session, user_id: str) -> User:
+    user = db.get(User, user_id)
+    if user is None:
+        raise ResourceNotFound("User", user_id)
+    return user
+
+
+def require_valid_receiver(db: Session, receiver_id: str, sender_id: str) -> None:
+    """A handoff goes to another, active user."""
+    receiver = _existing_user(db, receiver_id)
+    if not receiver.is_active:
+        raise InvalidReceiver("The receiver's account is not active")
+    if receiver.id == sender_id:
+        raise InvalidReceiver("A handoff cannot be sent to its own sender")
+
+
+def require_valid_assignee(db: Session, assignee_id: str) -> None:
+    """A task goes to an active user."""
+    if not _existing_user(db, assignee_id).is_active:
+        raise InvalidAssignee("The assignee's account is not active")

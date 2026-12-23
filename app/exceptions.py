@@ -29,13 +29,13 @@ class BaseAPIException(HTTPException):
 
 
 class ValidationError(BaseAPIException):
-    """400 Bad Request: Input validation failed."""
+    """422 Unprocessable: Input validation failed."""
 
     def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
         super().__init__(
             error_code="VALIDATION_ERROR",
             detail=message,
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             extra=details,
         )
 
@@ -155,4 +155,26 @@ class VersionConflict(BaseAPIException):
             detail="The record was changed by someone else. Reload and try again.",
             status_code=status.HTTP_409_CONFLICT,
             extra=details,
+        )
+
+
+class InvalidReceiver(BaseAPIException):
+    """422: this user cannot take over a handoff."""
+
+    def __init__(self, message: str):
+        super().__init__(
+            error_code="INVALID_RECEIVER",
+            detail=message,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
+
+
+class InvalidAssignee(BaseAPIException):
+    """422: this user cannot be given a task."""
+
+    def __init__(self, message: str):
+        super().__init__(
+            error_code="INVALID_ASSIGNEE",
+            detail=message,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         )
