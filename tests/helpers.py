@@ -1,6 +1,11 @@
 """Shared helpers that drive the API the way a client would."""
 
+import uuid
 from datetime import datetime, timedelta
+
+from app.db.database import get_db
+from app.models.user import RoleEnum, User
+from app.utils import hash_password
 
 PASSWORD = "DoctorPass123!"
 
@@ -9,12 +14,40 @@ def future(days: int = 7) -> str:
     return (datetime.utcnow() + timedelta(days=days)).isoformat()
 
 
+def register(client, email: str, role: str = "doctor", password: str = PASSWORD) -> str:
+    """Store an account directly: public signup only hands out intern and nurse.
+
+    Returns the user id, the existing one if the email is already there.
+    """
+    sessions = client.app.dependency_overrides[get_db]()
+    db = next(sessions)
+    try:
+        account = db.query(User).filter(User.email == email).first()
+        if account is None:
+            account = User(
+                id=str(uuid.uuid4()),
+                email=email,
+                hashed_password=hash_password(password),
+                role=RoleEnum(role),
+                is_active=True,
+            )
+            db.add(account)
+            db.commit()
+        return account.id
+    finally:
+        sessions.close()
+
+
+def login(client, email: str, password: str = PASSWORD) -> dict:
+    response = client.post("/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
 def user(client, email: str, role: str = "doctor"):
-    """Sign up and log in; returns (user_id, headers)."""
-    signup = client.post("/auth/signup", json={"email": email, "password": PASSWORD, "role": role})
-    assert signup.status_code == 201, signup.text
-    login = client.post("/auth/login", json={"email": email, "password": PASSWORD})
-    return signup.json()["id"], {"Authorization": f"Bearer {login.json()['access_token']}"}
+    """Create an account and log in; returns (user_id, headers)."""
+    user_id = register(client, email, role)
+    return user_id, login(client, email)
 
 
 def patient_body(mrn: str = "MRN-H1") -> dict:

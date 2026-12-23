@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
 from app.db.database import get_db, make_engine  # noqa: E402
+from tests import helpers  # noqa: E402
 
 
 @pytest.fixture
@@ -57,75 +58,30 @@ def client(db_session: Session):
 @pytest.fixture
 def auth_headers(client):
     """Create a test doctor user and return auth headers."""
-    signup_response = client.post(
-        "/auth/signup",
-        json={
-            "email": "test@example.com",
-            "password": "TestPass123!",
-            "role": "doctor",
-        },
-    )
-    assert signup_response.status_code == 201
-
-    login_response = client.post(
-        "/auth/login",
-        json={
-            "email": "test@example.com",
-            "password": "TestPass123!",
-        },
-    )
-    assert login_response.status_code == 200
-
-    token = login_response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    helpers.register(client, "test@example.com", "doctor", "TestPass123!")
+    return helpers.login(client, "test@example.com", "TestPass123!")
 
 
 @pytest.fixture
 def nurse_auth_headers(client):
     """Create a nurse user and return auth headers."""
-    client.post(
-        "/auth/signup",
-        json={"email": "nurse@example.com", "password": "NursePass123!", "role": "nurse"},
-    )
-    login_response = client.post(
-        "/auth/login",
-        json={"email": "nurse@example.com", "password": "NursePass123!"},
-    )
-    assert login_response.status_code == 200
-    token = login_response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    helpers.register(client, "nurse@example.com", "nurse", "NursePass123!")
+    return helpers.login(client, "nurse@example.com", "NursePass123!")
 
 
 @pytest.fixture
 def admin_auth_headers(client):
     """Create an admin user and return auth headers."""
-    client.post(
-        "/auth/signup",
-        json={"email": "admin@example.com", "password": "AdminPass123!", "role": "admin"},
-    )
-    login_response = client.post(
-        "/auth/login",
-        json={"email": "admin@example.com", "password": "AdminPass123!"},
-    )
-    assert login_response.status_code == 200
-    token = login_response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    helpers.register(client, "admin@example.com", "admin", "AdminPass123!")
+    return helpers.login(client, "admin@example.com", "AdminPass123!")
 
 
 @pytest.fixture
 def second_doctor_auth_headers(client):
     """Create a second doctor user and return auth headers."""
-    client.post(
-        "/auth/signup",
-        json={"email": "doctor2@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    login_response = client.post(
-        "/auth/login",
-        json={"email": "doctor2@example.com", "password": "DoctorPass123!"},
-    )
-    assert login_response.status_code == 200
-    token = login_response.json()["access_token"]
-    return {"Authorization": f"Bearer {token}"}
+    helpers.register(client, "doctor2@example.com", "doctor", "DoctorPass123!")
+    return helpers.login(client, "doctor2@example.com", "DoctorPass123!")
+
 
 @pytest.fixture
 def file_sessions(tmp_path):

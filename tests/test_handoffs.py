@@ -3,6 +3,8 @@
 import pytest
 from datetime import datetime, timedelta
 
+from tests import helpers
+
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -11,7 +13,7 @@ def _future(days: int = 30) -> str:
 
 
 def _signup_and_login(client, email: str, role: str, password: str = "DoctorPass123!"):
-    client.post("/auth/signup", json={"email": email, "password": password, "role": role})
+    helpers.register(client, email, role, password)
     resp = client.post("/auth/login", json={"email": email, "password": password})
     token = resp.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -45,12 +47,7 @@ def _create_handoff(client, creator_headers, patient_id: str, assigned_to_id: st
 
 def test_create_handoff_as_doctor(client, auth_headers, second_doctor_auth_headers):
     """A doctor can create a handoff."""
-    # Get the second doctor's user id via signup response
-    signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee@example.com", "password": "AssignPass123!", "role": "doctor"},
-    )
-    assignee_id = signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee@example.com", "doctor", "AssignPass123!")
     patient_id = _create_patient(client, auth_headers)
 
     resp = _create_handoff(client, auth_headers, patient_id, assignee_id)
@@ -65,11 +62,7 @@ def test_create_handoff_as_doctor(client, auth_headers, second_doctor_auth_heade
 
 def test_create_handoff_as_admin(client, admin_auth_headers):
     """An admin can create a handoff."""
-    assignee = client.post(
-        "/auth/signup",
-        json={"email": "nurse2@example.com", "password": "NursePass123!", "role": "nurse"},
-    )
-    assignee_id = assignee.json()["id"]
+    assignee_id = helpers.register(client, "nurse2@example.com", "nurse", "NursePass123!")
     patient_id = _create_patient(client, admin_auth_headers)
 
     resp = _create_handoff(client, admin_auth_headers, patient_id, assignee_id)
@@ -101,11 +94,7 @@ def test_create_handoff_unauthenticated(client):
 def test_create_handoff_patient_not_found(client, auth_headers):
     """Creating a handoff for a non-existent patient returns 404."""
     # We still need a valid assignee
-    assignee = client.post(
-        "/auth/signup",
-        json={"email": "doc99@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee.json()["id"]
+    assignee_id = helpers.register(client, "doc99@example.com", "doctor", "DoctorPass123!")
 
     resp = _create_handoff(client, auth_headers, "nonexistent-patient-id", assignee_id)
     assert resp.status_code == 404
@@ -122,11 +111,7 @@ def test_create_handoff_assigned_user_not_found(client, auth_headers):
 
 def test_create_handoff_past_deadline_rejected(client, auth_headers):
     """Creating a handoff with a past follow_up_deadline returns 422."""
-    assignee = client.post(
-        "/auth/signup",
-        json={"email": "doc77@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee.json()["id"]
+    assignee_id = helpers.register(client, "doc77@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, auth_headers)
 
     past = (datetime.utcnow() - timedelta(days=1)).isoformat()
@@ -139,11 +124,7 @@ def test_create_handoff_past_deadline_rejected(client, auth_headers):
 
 def test_get_handoff_as_creator(client, auth_headers):
     """The creator of a handoff can retrieve it."""
-    assignee = client.post(
-        "/auth/signup",
-        json={"email": "assignee2@example.com", "password": "AssignPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee.json()["id"]
+    assignee_id = helpers.register(client, "assignee2@example.com", "doctor", "AssignPass123!")
     patient_id = _create_patient(client, auth_headers)
     handoff_id = _create_handoff(client, auth_headers, patient_id, assignee_id).json()["id"]
 
@@ -155,11 +136,7 @@ def test_get_handoff_as_creator(client, auth_headers):
 def test_get_handoff_as_assignee(client):
     """The assignee of a handoff can retrieve it."""
     creator_headers = _signup_and_login(client, "creator3@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee3b@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee3b@example.com", "doctor", "DoctorPass123!")
     assignee3b_headers = _signup_and_login(client, "assignee3b@example.com", "doctor")
 
     patient_id = _create_patient(client, creator_headers, mrn="MRN-A3")
@@ -173,11 +150,7 @@ def test_get_handoff_as_assignee(client):
 def test_get_handoff_unrelated_user_forbidden(client):
     """An unrelated user cannot view someone else's handoff."""
     creator_headers = _signup_and_login(client, "creator4@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee4@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee4@example.com", "doctor", "DoctorPass123!")
     unrelated_headers = _signup_and_login(client, "unrelated4@example.com", "doctor")
 
     patient_id = _create_patient(client, creator_headers, mrn="MRN-U4")
@@ -190,11 +163,7 @@ def test_get_handoff_unrelated_user_forbidden(client):
 def test_get_handoff_as_admin(client, admin_auth_headers):
     """An admin can view any handoff."""
     creator_headers = _signup_and_login(client, "creator5@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee5@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee5@example.com", "doctor", "DoctorPass123!")
 
     patient_id = _create_patient(client, creator_headers, mrn="MRN-A5")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
@@ -215,11 +184,7 @@ def test_get_handoff_not_found(client, auth_headers):
 def test_update_handoff_by_creator(client):
     """The creator can update a DRAFT handoff."""
     creator_headers = _signup_and_login(client, "creator6@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee6@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee6@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-U6")
     handoff = _create_handoff(client, creator_headers, patient_id, assignee_id)
     handoff_id = handoff.json()["id"]
@@ -243,11 +208,7 @@ def test_update_handoff_by_creator(client):
 def test_update_handoff_by_non_creator_forbidden(client):
     """A non-creator cannot update a handoff."""
     creator_headers = _signup_and_login(client, "creator7@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee7@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee7@example.com", "doctor", "DoctorPass123!")
     other_headers = _signup_and_login(client, "other7@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-U7")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
@@ -271,11 +232,7 @@ def test_update_handoff_by_non_creator_forbidden(client):
 def test_readiness_check_fails_missing_fields(client):
     """Readiness check on a minimal DRAFT handoff returns not-ready."""
     creator_headers = _signup_and_login(client, "creator8@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee8@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee8@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-R8")
     # Create handoff with deadline only 1 hour in the future (still valid for creation),
     # readiness will validate the deadline is set
@@ -293,11 +250,7 @@ def test_readiness_check_fails_missing_fields(client):
 def test_readiness_check_unauthorized(client):
     """An unrelated user cannot run the readiness check."""
     creator_headers = _signup_and_login(client, "creator9@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee9@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee9@example.com", "doctor", "DoctorPass123!")
     unrelated_headers = _signup_and_login(client, "unrelated9@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-R9")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
@@ -311,11 +264,7 @@ def test_readiness_check_unauthorized(client):
 def test_accept_handoff_success(client):
     """The assignee can accept a handoff that passes readiness checks."""
     creator_headers = _signup_and_login(client, "creator10@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee10@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee10@example.com", "doctor", "DoctorPass123!")
     assignee_headers = _signup_and_login(client, "assignee10@example.com", "doctor")
 
     patient_id = _create_patient(client, creator_headers, mrn="MRN-ACC10")
@@ -334,11 +283,7 @@ def test_accept_handoff_success(client):
 def test_accept_handoff_by_non_assignee_forbidden(client):
     """Only the assignee (or admin) can accept a handoff."""
     creator_headers = _signup_and_login(client, "creator11@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee11@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee11@example.com", "doctor", "DoctorPass123!")
     other_headers = _signup_and_login(client, "other11@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-ACC11")
     handoff_id = _create_handoff(
@@ -353,11 +298,7 @@ def test_accept_handoff_by_non_assignee_forbidden(client):
 def test_accept_handoff_not_ready_fails(client):
     """Accepting a handoff that doesn't pass readiness check returns 409."""
     creator_headers = _signup_and_login(client, "creator12@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee12@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee12@example.com", "doctor", "DoctorPass123!")
     assignee_headers = _signup_and_login(client, "assignee12@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-ACC12")
 
@@ -379,11 +320,7 @@ def test_accept_handoff_not_ready_fails(client):
 def test_escalate_handoff(client):
     """Any participant can manually escalate a handoff."""
     creator_headers = _signup_and_login(client, "creator13@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee13@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee13@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-ESC13")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
 
@@ -404,11 +341,7 @@ def test_escalate_handoff(client):
 def test_complete_handoff_success(client):
     """Completing an ACCEPTED handoff transitions it to COMPLETED."""
     creator_headers = _signup_and_login(client, "creator14@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee14@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee14@example.com", "doctor", "DoctorPass123!")
     assignee_headers = _signup_and_login(client, "assignee14@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-COMP14")
 
@@ -430,11 +363,7 @@ def test_complete_handoff_success(client):
 def test_complete_handoff_by_creator(client):
     """The creator (not assignee) can also complete an accepted handoff."""
     creator_headers = _signup_and_login(client, "creator15@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee15@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee15@example.com", "doctor", "DoctorPass123!")
     assignee_headers = _signup_and_login(client, "assignee15@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-COMP15")
 
@@ -452,11 +381,7 @@ def test_complete_handoff_by_creator(client):
 def test_complete_handoff_unrelated_user_forbidden(client):
     """An unrelated user cannot complete a handoff."""
     creator_headers = _signup_and_login(client, "creator16@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee16@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee16@example.com", "doctor", "DoctorPass123!")
     assignee_headers = _signup_and_login(client, "assignee16@example.com", "doctor")
     unrelated_headers = _signup_and_login(client, "unrelated16@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-COMP16")
@@ -480,11 +405,7 @@ def test_complete_handoff_not_found(client, auth_headers):
 def test_invalid_state_transition_complete_from_draft(client):
     """Cannot complete a DRAFT handoff (invalid state transition)."""
     creator_headers = _signup_and_login(client, "creator17@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "assignee17@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "assignee17@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-TRANS17")
 
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
