@@ -67,6 +67,8 @@ Handoff: `id, patient_id, patient_name, created_by, created_by_email, assigned_t
 | `GET /handoffs/{id}/items/{item_id}` | sender, receiver, admin, the item's assignee |
 | `PATCH /handoffs/{id}/items/{item_id}` `{status, expected_version?}` | same as above; never when COMPLETED (409) |
 
+Lists are newest first. A task owner who is not the sender or receiver sees the handoff in the list but cannot open it with `GET /handoffs/{id}`.
+
 Item: `id, handoff_id, title, description, item_type, assigned_to, assigned_to_email, due_date, status, version, created_at, updated_at, completed_at`.
 An item moves freely between the three statuses while its handoff is not COMPLETED; reopening clears `completed_at`, and completing it again keeps the first time. An unknown status is 422.
 

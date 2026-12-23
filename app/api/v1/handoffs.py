@@ -1,11 +1,10 @@
 """Handoff API endpoints."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
-from app.models.handoff import Handoff
-import uuid
+from app.models.handoff import Handoff, HandoffStatusEnum
 
-from app.api.v1.serializers import handoff_response
+from app.api.v1.serializers import handoff_response, handoff_responses
 from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
@@ -13,6 +12,7 @@ from app.dependencies import get_current_user, require_role, CurrentUser
 from app.schemas.handoff import (
     EscalateRequest,
     HandoffCreate,
+    HandoffList,
     HandoffPatch,
     HandoffResponse,
     ResolveEscalationRequest,
@@ -56,7 +56,33 @@ async def create_handoff(
             additional_notes=request.additional_notes,
         )
     
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)
+
+
+@router.get("", response_model=HandoffList)
+async def list_handoffs(
+    status_filter: Optional[HandoffStatusEnum] = Query(None, alias="status"),
+    patient_id: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    """Handoffs the caller sent, received or has a task in, newest first."""
+
+    query = db.query(Handoff).filter(policy.visible_handoffs(current_user))
+    if status_filter:
+        query = query.filter(Handoff.status == status_filter)
+    if patient_id:
+        query = query.filter(Handoff.patient_id == patient_id)
+    page = query.order_by(Handoff.created_at.desc(), Handoff.id.desc()).offset(offset).limit(limit)
+
+    return HandoffList(
+        total=query.count(),
+        limit=limit,
+        offset=offset,
+        items=handoff_responses(db, page.all()),
+    )
 
 
 @router.get("/{handoff_id}", response_model=HandoffResponse)
@@ -71,7 +97,7 @@ async def get_handoff(
     handoff = service.require_handoff(handoff_id)
     policy.require_participant(current_user, handoff)
     
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)
 
 
 @router.patch("/{handoff_id}", response_model=HandoffResponse)
@@ -94,7 +120,7 @@ async def update_handoff(
             **request.model_dump(exclude_unset=True, exclude={"expected_version"}),
         )
     
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)
 
 
 @router.post("/{handoff_id}/readiness-check", status_code=status.HTTP_200_OK)
@@ -133,7 +159,7 @@ async def submit_handoff(
         policy.require_sender(current_user, service.require_handoff(handoff_id))
         handoff = service.submit_handoff(handoff_id, current_user.user_id, _expected(request))
 
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)
 
 
 @router.post("/{handoff_id}/accept", response_model=HandoffResponse)
@@ -151,7 +177,7 @@ async def accept_handoff(
         policy.require_receiver(current_user, service.require_handoff(handoff_id))
         handoff = service.accept_handoff(handoff_id, current_user.user_id, _expected(request))
 
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)
 
 
 @router.post("/{handoff_id}/resolve-escalation", response_model=HandoffResponse)
@@ -174,7 +200,7 @@ async def resolve_escalation(
             expected_version=request.expected_version,
         )
 
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)
 
 
 @router.post("/{handoff_id}/escalate", status_code=status.HTTP_200_OK)
@@ -237,4 +263,4 @@ async def complete_handoff(
             expected_version=_expected(request),
         )
     
-    return handoff_response(handoff)
+    return handoff_response(db, handoff)

@@ -1,30 +1,10 @@
 """Pydantic schemas for handoff operations."""
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator, ConfigDict
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 from typing import Annotated, Optional, List
 from datetime import datetime
 from app.times import UtcDatetime
 from app.models.handoff import HandoffStatusEnum, HandoffPriorityEnum
-
-
-class HandoffItemResponse(BaseModel):
-    """Response model for handoff item."""
-
-    id: str
-    handoff_id: str
-    title: str
-    description: Optional[str]
-    item_type: str
-    assigned_to: str
-    assigned_to_name: Optional[str] = None
-    due_date: Optional[str]
-    status: str
-    version: int
-    created_at: str
-    updated_at: str
-
-    class Config:
-        from_attributes = True
 
 
 class HandoffCreate(BaseModel):
@@ -115,49 +95,33 @@ class ResolveEscalationRequest(VersionedRequest):
     action_taken: ShortText
 
 
-class ReadinessCheckFailure(BaseModel):
-    """A single readiness check failure."""
-
-    code: str = Field(..., description="Failure code")
-    message: str = Field(..., description="Human-readable message")
-    severity: str = Field(..., description="ERROR or WARNING")
-    suggested_fix: str = Field(..., description="How to fix this issue")
-
-
-class ReadinessCheckResponse(BaseModel):
-    """Response from readiness check endpoint."""
-
-    handoff_id: str
-    is_ready: bool
-    checked_at: str
-    failures: List[ReadinessCheckFailure]
-    passed_checks: List[str]
-
-
 class HandoffResponse(BaseModel):
-    """Response model for handoff (full details)."""
+    """A handoff, as listed in docs/API_CONTRACT.md."""
 
     id: str
     patient_id: str
     patient_name: Optional[str] = None
     created_by: str
-    created_by_name: Optional[str] = None
+    created_by_email: Optional[str] = None
     assigned_to: str
-    assigned_to_name: Optional[str] = None
+    assigned_to_email: Optional[str] = None
     status: str
     priority: str
     is_ready: bool
-    readiness_check_result: Optional[dict] = None
     diagnosis_summary: str
     pending_tests: Optional[str]
     medication_changes: Optional[str]
     follow_up_deadline: Optional[str]
     additional_notes: Optional[str]
     version: int
-    items: List[HandoffItemResponse] = []
     created_at: str
     updated_at: str
     accepted_at: Optional[str]
     completed_at: Optional[str]
 
-    model_config = ConfigDict(from_attributes=True)
+
+class HandoffList(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: List[HandoffResponse]

@@ -6,7 +6,7 @@ from pydantic import BaseModel, field_validator
 from typing import Optional
 from datetime import datetime
 
-from app.api.v1.serializers import item_response
+from app.api.v1.serializers import item_response, item_responses
 from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
@@ -54,7 +54,7 @@ async def add_item(
             expected_version=request.expected_version,
         )
     
-    return item_response(item)
+    return item_response(db, item)
 
 
 @router.get("/{handoff_id}/items")
@@ -72,10 +72,7 @@ async def list_items(
     return {
         "handoff_id": handoff_id,
         "item_count": len(items),
-        "items": [
-            item_response(item)
-            for item in items
-        ],
+        "items": item_responses(db, items),
     }
 
 
@@ -105,7 +102,7 @@ async def update_item_status(
             expected_version=request.expected_version,
         )
     
-    return item_response(item)
+    return item_response(db, item)
 
 
 @router.get("/{handoff_id}/items/{item_id}", response_model=ItemResponse)
@@ -123,4 +120,4 @@ async def get_item(
     item = service.require_item(handoff_id, item_id)
     policy.require_item_access(current_user, handoff, item)
     
-    return item_response(item)
+    return item_response(db, item)

@@ -1,19 +1,19 @@
 """Patient endpoints."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 import uuid
 
 from app import policy
+from app.api.v1.serializers import patient_response
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
 from app.dependencies import get_current_user, require_role, CurrentUser
-from app.schemas.patient import PatientCreate, PatientResponse
+from app.schemas.patient import PatientCreate, PatientList, PatientResponse
 from app.models.patient import Patient
 from app.repositories.patient_repo import PatientRepository
 from app.exceptions import ResourceNotFound, MRNAlreadyExists
 from app.services.audit_service import AuditService
-from app.times import utc_iso
 
 router = APIRouter(prefix="/patients", tags=["patients"])
 
@@ -53,14 +53,26 @@ async def create_patient(
             reason=f"User {current_user.email} created patient",
         )
     
-    return PatientResponse(
-        id=patient.id,
-        mrn=patient.mrn,
-        name=patient.name,
-        date_of_birth=patient.date_of_birth.isoformat() if patient.date_of_birth else None,
-        created_by=patient.created_by,
-        created_at=utc_iso(patient.created_at),
-        updated_at=utc_iso(patient.updated_at),
+    return patient_response(patient)
+
+
+@router.get("", response_model=PatientList)
+async def list_patients(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    """Patients the caller may open, newest first."""
+
+    query = db.query(Patient).filter(policy.visible_patients(current_user))
+    page = query.order_by(Patient.created_at.desc(), Patient.id.desc()).offset(offset).limit(limit)
+
+    return PatientList(
+        total=query.count(),
+        limit=limit,
+        offset=offset,
+        items=[patient_response(patient) for patient in page.all()],
     )
 
 
@@ -79,12 +91,4 @@ async def get_patient(
         raise ResourceNotFound("Patient", patient_id)
     policy.require_patient_access(db, current_user, patient)
     
-    return PatientResponse(
-        id=patient.id,
-        mrn=patient.mrn,
-        name=patient.name,
-        date_of_birth=patient.date_of_birth.isoformat() if patient.date_of_birth else None,
-        created_by=patient.created_by,
-        created_at=utc_iso(patient.created_at),
-        updated_at=utc_iso(patient.updated_at),
-    )
+    return patient_response(patient)

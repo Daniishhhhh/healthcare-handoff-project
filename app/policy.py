@@ -6,7 +6,7 @@ Role-only rules ("doctor, admin") stay on the route as require_role.
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import or_
+from sqlalchemy import or_, select, true
 from sqlalchemy.orm import Session
 
 from app.exceptions import Forbidden, InvalidAssignee, InvalidReceiver, ResourceNotFound
@@ -19,24 +19,34 @@ if TYPE_CHECKING:
     from app.dependencies import CurrentUser
 
 
-def require_patient_access(db: Session, user: "CurrentUser", patient: Patient) -> None:
-    """Admin, the creator, or a sender, receiver or task owner on one of its handoffs."""
-    if user.is_admin() or patient.created_by == user.user_id:
-        return
-    involved = (
-        db.query(Handoff.id)
-        .outerjoin(HandoffItem, HandoffItem.handoff_id == Handoff.id)
-        .filter(
-            Handoff.patient_id == patient.id,
-            or_(
-                Handoff.created_by == user.user_id,
-                Handoff.assigned_to == user.user_id,
-                HandoffItem.assigned_to == user.user_id,
-            ),
-        )
-        .first()
+def _involves(user_id: str):
+    """Handoffs the user sent, received or has a task in."""
+    return or_(
+        Handoff.created_by == user_id,
+        Handoff.assigned_to == user_id,
+        Handoff.id.in_(select(HandoffItem.handoff_id).where(HandoffItem.assigned_to == user_id)),
     )
-    if involved is None:
+
+
+def visible_handoffs(user: "CurrentUser"):
+    """Filter for a handoff list: everything for an admin."""
+    return true() if user.is_admin() else _involves(user.user_id)
+
+
+def visible_patients(user: "CurrentUser"):
+    """Filter for patients: those the user created or meets in a handoff."""
+    if user.is_admin():
+        return true()
+    return or_(
+        Patient.created_by == user.user_id,
+        Patient.id.in_(select(Handoff.patient_id).where(_involves(user.user_id))),
+    )
+
+
+def require_patient_access(db: Session, user: "CurrentUser", patient: Patient) -> None:
+    """The same rule as the patient list, for one patient."""
+    found = db.query(Patient.id).filter(Patient.id == patient.id, visible_patients(user)).first()
+    if found is None:
         raise Forbidden("Not authorized for this patient")
 
 

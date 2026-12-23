@@ -63,7 +63,7 @@ class ItemResponse(BaseModel):
     description: Optional[str]
     item_type: str
     assigned_to: str
-    assigned_to_name: Optional[str] = None
+    assigned_to_email: Optional[str] = None
     due_date: Optional[str]
     status: str
     version: int
