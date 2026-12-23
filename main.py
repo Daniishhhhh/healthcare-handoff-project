@@ -56,6 +56,15 @@ def needs_build(web_dir: Path) -> bool:
     return any(_newest_mtime(web_dir / name) > built_at for name in BUILD_INPUTS)
 
 
+def needs_install(web_dir: Path) -> bool:
+    """True if web/node_modules is missing, unfinished or out of date."""
+    # npm writes this file when an install finishes.
+    marker = web_dir / "node_modules" / ".package-lock.json"
+    if not marker.is_file():
+        return True
+    return _newest_mtime(web_dir / "package-lock.json") > marker.stat().st_mtime
+
+
 def build_web(web_dir: Path, rebuild: bool = False) -> bool:
     """Build the web app if needed. Return False if it could not be built.
 
@@ -75,7 +84,7 @@ def build_web(web_dir: Path, rebuild: bool = False) -> bool:
         return False
 
     commands = [[npm, "run", "build"]]
-    if not (web_dir / "node_modules").is_dir():
+    if needs_install(web_dir):
         commands.insert(0, [npm, "ci"])
 
     for command in commands:
@@ -191,6 +200,10 @@ def create_server(api_app=None, dist_dir: Optional[Path] = None, serve_web: bool
             asset = resolve_static(dist, url_path)
             if asset is not None and asset.name != "index.html":
                 return FileResponse(asset)
+            # A page left open across a rebuild asks for files that are gone;
+            # HTML sent as a script would only fail in a confusing way.
+            if url_path == "assets" or url_path.startswith("assets/"):
+                return not_found("No such file")
             index = dist / "index.html"
             if not index.is_file():
                 return not_found("The web app is not built. Run 'python main.py --rebuild'.")

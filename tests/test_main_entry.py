@@ -82,6 +82,13 @@ def test_assets_are_served_with_a_script_content_type(web_client):
     assert response.headers["content-type"].startswith("text/javascript")
 
 
+@pytest.mark.parametrize("path", ["/assets", "/assets/", "/assets/missing-hash.js"])
+def test_missing_asset_is_404_not_the_page(web_client, path):
+    response = web_client.get(path)
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/json"
+
+
 @pytest.mark.parametrize(
     "path",
     [
@@ -154,10 +161,26 @@ def test_build_without_npm_reports_and_carries_on(tmp_path, monkeypatch, capsys)
     assert "npm was not found" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("installed, steps", [(False, ["ci", "run"]), (True, ["run"])])
+@pytest.mark.parametrize(
+    "installed, steps",
+    [
+        (None, ["ci", "run"]),  # no node_modules
+        ("unfinished", ["ci", "run"]),  # npm never wrote its marker
+        ("stale", ["ci", "run"]),  # package-lock.json changed since the install
+        ("current", ["run"]),
+    ],
+)
 def test_build_runs_npm(tmp_path, monkeypatch, installed, steps):
+    lock = tmp_path / "package-lock.json"
+    lock.write_text("{}")
+    os.utime(lock, (2000, 2000))
     if installed:
         (tmp_path / "node_modules").mkdir()
+    if installed in ("stale", "current"):
+        marker = tmp_path / "node_modules" / ".package-lock.json"
+        marker.write_text("{}")
+        when = 1000 if installed == "stale" else 3000
+        os.utime(marker, (when, when))
     ran = []
     monkeypatch.setattr(main.shutil, "which", lambda name: "/x/npm")
     monkeypatch.setattr(
