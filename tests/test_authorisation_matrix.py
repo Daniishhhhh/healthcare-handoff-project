@@ -123,6 +123,7 @@ def signed_in(status):
 DRAFT = HandoffStatusEnum.DRAFT
 PENDING = HandoffStatusEnum.PENDING_REVIEW
 ACCEPTED = HandoffStatusEnum.ACCEPTED
+ESCALATED = HandoffStatusEnum.ESCALATED
 
 H = "/handoffs/{handoff_id}"
 I = H + "/items/{item_id}"
@@ -141,6 +142,8 @@ MATRIX = {
     ("GET", H):                          (row(401, 403, 403, 200, 200, 403, 200, 401), DRAFT),
     ("PATCH", H):                        (row(401, 403, 403, 200, 403, 403, 403, 401), DRAFT),
     ("POST", H + "/readiness-check"):    (row(401, 403, 403, 200, 200, 403, 200, 401), DRAFT),
+    ("POST", H + "/submit"):             (row(401, 403, 403, 200, 403, 403, 403, 401), DRAFT),
+    ("POST", H + "/resolve-escalation"): (row(401, 403, 403, 200, 200, 403, 200, 401), ESCALATED),
     ("POST", H + "/accept"):             (row(401, 403, 403, 403, 200, 403, 403, 401), PENDING),
     ("POST", H + "/escalate"):           (row(401, 403, 403, 200, 200, 403, 200, 401), PENDING),
     ("POST", H + "/complete"):           (row(401, 403, 403, 200, 200, 403, 200, 401), ACCEPTED),
@@ -160,6 +163,7 @@ def body(method: str, path: str, scene: Scene):
         ("POST", "/handoffs"): handoff,
         ("PATCH", H): handoff,
         ("POST", H + "/escalate"): {"reason": "Condition changed"},
+        ("POST", H + "/resolve-escalation"): {"action_taken": "Reviewed"},
         ("POST", H + "/items"): helpers.item_body(scene.ids["item_assignee"]),
         ("PATCH", I): {"status": "IN_PROGRESS"},
         ("PATCH", "/users/{user_id}"): {"role": "nurse"},

@@ -95,12 +95,13 @@ def test_update_handoff_rolls_back(file_sessions, world, break_audit):
 
 
 def test_accept_rolls_back(file_sessions, world, break_audit):
+    world.client.post(f"{world.url}/submit", headers=world.sender)
     break_audit()
     response = world.client.post(f"{world.url}/accept", headers=world.receiver)
     assert response.status_code == 500
     handoff = load(file_sessions, Handoff, world.handoff_id)
-    assert handoff.status == HandoffStatusEnum.DRAFT
-    assert not handoff.is_ready
+    assert handoff.status == HandoffStatusEnum.PENDING_REVIEW
+    assert handoff.accepted_at is None
 
 
 def test_complete_rolls_back(file_sessions, world, break_audit):

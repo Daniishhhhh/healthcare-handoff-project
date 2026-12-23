@@ -2,27 +2,26 @@
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from app.models.handoff import Handoff, HandoffStatusEnum
+from app.models.handoff import Handoff
 import uuid
 
 from app.api.v1.serializers import handoff_response
 from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
-from app.db.versioning import check_version
 from app.dependencies import get_current_user, require_role, CurrentUser
 from app.schemas.handoff import (
     EscalateRequest,
     HandoffCreate,
     HandoffPatch,
     HandoffResponse,
+    ResolveEscalationRequest,
     VersionedRequest,
 )
 from app.services.handoff_service import HandoffService
 from app.services.readiness_service import ReadinessService
 from app.services.escalation_service import EscalationService
 from app.exceptions import ResourceNotFound
-from datetime import datetime
 from typing import Optional
 from app.times import utc_iso
 
@@ -121,50 +120,66 @@ async def check_readiness(
     return readiness_service.get_readiness_summary(handoff)
 
 
-@router.post("/{handoff_id}/accept", response_model=HandoffResponse, status_code=status.HTTP_200_OK)
+def _expected(request: Optional[VersionedRequest]) -> Optional[int]:
+    return request.expected_version if request else None
+
+
+@router.post("/{handoff_id}/submit", response_model=HandoffResponse)
+async def submit_handoff(
+    handoff_id: str,
+    request: Optional[VersionedRequest] = None,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    """Send a draft to its receiver (sender only; must pass the readiness gate)."""
+
+    service = HandoffService(db)
+
+    with unit_of_work(db, Handoff, handoff_id):
+        policy.require_sender(current_user, service.require_handoff(handoff_id))
+        handoff = service.submit_handoff(handoff_id, current_user.user_id, _expected(request))
+
+    return handoff_response(handoff)
+
+
+@router.post("/{handoff_id}/accept", response_model=HandoffResponse)
 async def accept_handoff(
     handoff_id: str,
     request: Optional[VersionedRequest] = None,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    """Accept handoff (must pass readiness check)."""
-    
+    """Take over a submitted handoff (receiver only; the gate runs again)."""
+
     service = HandoffService(db)
-    readiness_service = ReadinessService(db)
-    
+
     with unit_of_work(db, Handoff, handoff_id):
-        handoff = service.require_handoff(handoff_id)
-        policy.require_receiver(current_user, handoff)
-        # checked once here: going from DRAFT bumps the version twice
-        check_version(handoff, request.expected_version if request else None)
-    
-        # Validate readiness
-        readiness_service.assert_ready(handoff)
-    
-        # Update readiness check result
-        result = readiness_service.validate_handoff(handoff)
-        handoff.is_ready = result["is_ready"]
-        handoff.last_readiness_check_at = datetime.utcnow()
-        handoff.readiness_check_result = result
-    
-        # Transition: DRAFT → PENDING_REVIEW (if needed)
-        if handoff.status == HandoffStatusEnum.DRAFT:
-            handoff = service.transition_status(
-                handoff_id=handoff_id,
-                new_status="PENDING_REVIEW",
-                user_id=current_user.user_id,
-                reason="User submitted for review",
-            )
-    
-        # Transition: PENDING_REVIEW → ACCEPTED
-        handoff = service.transition_status(
+        policy.require_receiver(current_user, service.require_handoff(handoff_id))
+        handoff = service.accept_handoff(handoff_id, current_user.user_id, _expected(request))
+
+    return handoff_response(handoff)
+
+
+@router.post("/{handoff_id}/resolve-escalation", response_model=HandoffResponse)
+async def resolve_escalation(
+    handoff_id: str,
+    request: ResolveEscalationRequest,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    """Put an escalated handoff back up for review."""
+
+    service = EscalationService(db)
+
+    with unit_of_work(db, Handoff, handoff_id):
+        policy.require_participant(current_user, service.handoffs.require_handoff(handoff_id))
+        handoff = service.resolve_escalation(
             handoff_id=handoff_id,
-            new_status="ACCEPTED",
             user_id=current_user.user_id,
-            reason="User accepted handoff after readiness check",
+            action_taken=request.action_taken,
+            expected_version=request.expected_version,
         )
-    
+
     return handoff_response(handoff)
 
 
@@ -225,7 +240,7 @@ async def complete_handoff(
             new_status="COMPLETED",
             user_id=current_user.user_id,
             reason="Handoff completed",
-            expected_version=request.expected_version if request else None,
+            expected_version=_expected(request),
         )
     
     return handoff_response(handoff)

@@ -126,9 +126,21 @@ class HandoffNotReady(BaseAPIException):
     def __init__(self, failures: list):
         super().__init__(
             error_code="HANDOFF_NOT_READY",
-            detail="Handoff validation failed. Cannot accept.",
+            detail="The handoff is not ready. Fix the listed problems.",
             status_code=status.HTTP_409_CONFLICT,
             extra={"failures": failures},
+        )
+
+
+class OpenItems(BaseAPIException):
+    """409 Conflict: a handoff cannot be completed while tasks are unfinished."""
+
+    def __init__(self, item_ids: list):
+        super().__init__(
+            error_code="OPEN_ITEMS",
+            detail="Complete every item before completing the handoff",
+            status_code=status.HTTP_409_CONFLICT,
+            extra={"item_ids": item_ids},
         )
 
 

@@ -1,7 +1,7 @@
 """Pydantic schemas for handoff operations."""
 
-from pydantic import BaseModel, Field, field_validator, ConfigDict
-from typing import Optional, List
+from pydantic import BaseModel, Field, StringConstraints, field_validator, ConfigDict
+from typing import Annotated, Optional, List
 from datetime import datetime
 from app.times import UtcDatetime
 from app.models.handoff import HandoffStatusEnum, HandoffPriorityEnum
@@ -92,10 +92,20 @@ class VersionedRequest(BaseModel):
     expected_version: Optional[int] = None
 
 
+# Stored in 255-character columns; spaces alone are not an explanation
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
 class EscalateRequest(VersionedRequest):
     """Request body for escalating a handoff."""
 
-    reason: str = Field(..., min_length=1, max_length=255)
+    reason: ShortText
+
+
+class ResolveEscalationRequest(VersionedRequest):
+    """Request body for resolving an escalation."""
+
+    action_taken: ShortText
 
 
 class ReadinessCheckFailure(BaseModel):

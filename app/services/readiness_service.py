@@ -150,9 +150,10 @@ class ReadinessService:
             "checked_at": utc_iso(datetime.utcnow()),
         }
 
-    def assert_ready(self, handoff: Handoff) -> None:
-        """Raise exception if handoff is not ready."""
+    def assert_ready(self, handoff: Handoff) -> Dict[str, Any]:
+        """Return the passing result, or raise if the handoff is not ready."""
         
         result = self.validate_handoff(handoff)
         if not result["is_ready"]:
             raise HandoffNotReady(result["failures"])
+        return result

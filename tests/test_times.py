@@ -94,9 +94,11 @@ def test_every_datetime_in_every_response_ends_in_z(world):
         client.get(f"{world.url}/items", headers=sender),
         client.get(item_url, headers=sender),
         client.patch(item_url, json={"status": "COMPLETED"}, headers=sender),
+        client.post(f"{world.url}/submit", headers=sender),
+        client.post(f"{world.url}/escalate", json={"reason": "late"}, headers=sender),
+        client.post(f"{world.url}/resolve-escalation", json={"action_taken": "seen"}, headers=sender),
         client.post(f"{world.url}/accept", headers=receiver),
         client.post(f"{world.url}/complete", headers=receiver),
-        client.post(f"{world.url}/escalate", json={"reason": "late"}, headers=sender),
     ]
 
     found = []

@@ -47,10 +47,14 @@ Scope: admin sees all. Others see patients they created, or that appear in a han
 | `PATCH /handoffs/{id}` | sender, DRAFT only, partial body |
 | `POST /handoffs/{id}/submit` | sender; DRAFT to PENDING_REVIEW; runs the readiness gate (409 `HANDOFF_NOT_READY`, `details.failures`) |
 | `POST /handoffs/{id}/readiness-check` | sender, receiver, admin |
-| `POST /handoffs/{id}/accept` | receiver only; PENDING_REVIEW only |
+| `POST /handoffs/{id}/accept` | receiver only; PENDING_REVIEW only; runs the readiness gate again |
 | `POST /handoffs/{id}/escalate` `{reason}` | sender, receiver, admin; never from COMPLETED (409) |
 | `POST /handoffs/{id}/resolve-escalation` `{action_taken}` | sender, receiver, admin; ESCALATED to PENDING_REVIEW |
-| `POST /handoffs/{id}/complete` | sender, receiver, admin; ACCEPTED only; 409 `OPEN_ITEMS` while any item is not COMPLETED |
+| `POST /handoffs/{id}/complete` | sender, receiver, admin; ACCEPTED only; 409 `OPEN_ITEMS` with `details.item_ids` while any item is not COMPLETED |
+
+Status changes: DRAFT to PENDING_REVIEW (submit), PENDING_REVIEW to ACCEPTED (accept), ACCEPTED to COMPLETED (complete), any of the first three to ESCALATED (escalate), ESCALATED to PENDING_REVIEW (resolve). COMPLETED is final. Anything else is 409 `INVALID_STATE_TRANSITION`. Escalating an ESCALATED handoff records another event and changes no status. Returning to PENDING_REVIEW clears `accepted_at`. `reason` and `action_taken` are trimmed and must then be 1-255 characters.
+
+submit, accept, resolve-escalation, complete and PATCH return the handoff; escalate returns `{escalation_event, handoff_status}`.
 
 Handoff: `id, patient_id, patient_name, created_by, created_by_email, assigned_to, assigned_to_email, status, priority, is_ready, diagnosis_summary, pending_tests, medication_changes, follow_up_deadline, additional_notes, version, created_at, updated_at, accepted_at, completed_at`.
 `status`: DRAFT, PENDING_REVIEW, ACCEPTED, COMPLETED, ESCALATED. `priority`: LOW, MEDIUM, HIGH, CRITICAL.

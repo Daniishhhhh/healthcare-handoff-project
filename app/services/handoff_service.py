@@ -1,7 +1,7 @@
 """Handoff service for managing patient handoff workflows."""
 
 from datetime import datetime
-from typing import Optional, List
+from typing import Optional
 from sqlalchemy.orm import Session
 import uuid
 
@@ -14,22 +14,25 @@ from app.repositories.item_repo import HandoffItemRepository
 from app.repositories.patient_repo import PatientRepository
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
+from app.services.readiness_service import ReadinessService
 from app.exceptions import (
     ResourceNotFound,
     InvalidStateTransition,
+    OpenItems,
 )
 
 
 class HandoffService:
     """Service for managing handoff workflows."""
 
-    # Valid state transitions
+    # COMPLETED is terminal. An escalation is left only through PENDING_REVIEW,
+    # so the receiver has to accept again.
     STATE_TRANSITIONS = {
         HandoffStatusEnum.DRAFT: [HandoffStatusEnum.PENDING_REVIEW, HandoffStatusEnum.ESCALATED],
         HandoffStatusEnum.PENDING_REVIEW: [HandoffStatusEnum.ACCEPTED, HandoffStatusEnum.ESCALATED],
         HandoffStatusEnum.ACCEPTED: [HandoffStatusEnum.COMPLETED, HandoffStatusEnum.ESCALATED],
         HandoffStatusEnum.COMPLETED: [],
-        HandoffStatusEnum.ESCALATED: [HandoffStatusEnum.PENDING_REVIEW, HandoffStatusEnum.ACCEPTED],
+        HandoffStatusEnum.ESCALATED: [HandoffStatusEnum.PENDING_REVIEW],
     }
 
     def __init__(self, db: Session):
@@ -152,21 +155,24 @@ class HandoffService:
 
         return handoff
 
+    def require_transition(self, handoff: Handoff, new_status: HandoffStatusEnum) -> None:
+        if new_status not in self.STATE_TRANSITIONS[handoff.status]:
+            raise InvalidStateTransition(handoff.status.value, new_status.value)
+
     def transition_status(
         self,
         handoff_id: str,
         new_status: str,
-        user_id: str,
+        user_id: Optional[str],
         reason: Optional[str] = None,
         expected_version: Optional[int] = None,
+        audit_action: str = "UPDATE",
     ) -> Handoff:
-        """Transition handoff to new status (validate state machine)."""
-        
-        handoff = self.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
+        """The only place a handoff changes status."""
+
+        handoff = self.require_handoff(handoff_id)
         check_version(handoff, expected_version)
-        
+
         # Convert string to enum if needed
         if isinstance(new_status, str):
             try:
@@ -176,9 +182,16 @@ class HandoffService:
         else:
             new_status_enum = new_status
 
-        # Validate transition is allowed
-        if new_status_enum not in self.STATE_TRANSITIONS.get(handoff.status, []):
-            raise InvalidStateTransition(handoff.status.value, new_status_enum.value)
+        self.require_transition(handoff, new_status_enum)
+
+        if new_status_enum == HandoffStatusEnum.COMPLETED:
+            open_ids = [
+                item.id
+                for item in self.item_repo.find_by_handoff(handoff_id)
+                if item.status != ItemStatusEnum.COMPLETED
+            ]
+            if open_ids:
+                raise OpenItems(open_ids)
 
         old_status = handoff.status.value
         handoff.status = new_status_enum
@@ -188,6 +201,9 @@ class HandoffService:
             handoff.accepted_at = datetime.utcnow()
         elif new_status_enum == HandoffStatusEnum.COMPLETED:
             handoff.completed_at = datetime.utcnow()
+        elif new_status_enum == HandoffStatusEnum.PENDING_REVIEW:
+            # back for review, so no longer accepted; the audit trail keeps the history
+            handoff.accepted_at = None
 
         touch(handoff)
         handoff = self.handoff_repo.create(handoff)
@@ -196,13 +212,52 @@ class HandoffService:
             user_id=user_id,
             entity_type="HANDOFF",
             entity_id=handoff.id,
-            action="UPDATE",
+            action=audit_action,
             old_values={"status": old_status},
             new_values={"status": new_status_enum.value},
             reason=reason or f"Transitioned from {old_status} to {new_status_enum.value}",
         )
 
         return handoff
+
+    def submit_handoff(
+        self, handoff_id: str, user_id: str, expected_version: Optional[int] = None
+    ) -> Handoff:
+        """DRAFT to PENDING_REVIEW, through the readiness gate."""
+        return self._move_through_gate(
+            handoff_id, HandoffStatusEnum.DRAFT, HandoffStatusEnum.PENDING_REVIEW,
+            user_id, "Submitted for review", expected_version,
+        )
+
+    def accept_handoff(
+        self, handoff_id: str, user_id: str, expected_version: Optional[int] = None
+    ) -> Handoff:
+        """PENDING_REVIEW to ACCEPTED, through the readiness gate again."""
+        return self._move_through_gate(
+            handoff_id, HandoffStatusEnum.PENDING_REVIEW, HandoffStatusEnum.ACCEPTED,
+            user_id, "Accepted after readiness check", expected_version,
+        )
+
+    def _move_through_gate(
+        self, handoff_id, source, target, user_id, reason, expected_version
+    ) -> Handoff:
+        handoff = self.require_handoff(handoff_id)
+        check_version(handoff, expected_version)
+        # the source matters: ESCALATED can also reach PENDING_REVIEW, but only by resolving
+        if handoff.status != source:
+            raise InvalidStateTransition(handoff.status.value, target.value)
+
+        result = ReadinessService(self.db).assert_ready(handoff)
+        handoff.is_ready = True
+        handoff.last_readiness_check_at = datetime.utcnow()
+        handoff.readiness_check_result = result
+
+        return self.transition_status(handoff_id, target, user_id, reason=reason)
+
+    def _require_open(self, handoff: Handoff) -> None:
+        """A completed handoff is a closed record."""
+        if handoff.status == HandoffStatusEnum.COMPLETED:
+            raise InvalidStateTransition(handoff.status.value, "ITEM_CHANGE")
 
     def add_item(
         self,
@@ -221,6 +276,7 @@ class HandoffService:
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
         check_version(handoff, expected_version)
+        self._require_open(handoff)
         
         policy.require_valid_assignee(self.db, assigned_to)
 
@@ -264,6 +320,7 @@ class HandoffService:
             raise ResourceNotFound("HandoffItem", item_id)
         check_version(item, expected_version)
         handoff = self.handoff_repo.get(item.handoff_id)
+        self._require_open(handoff)
         
         # Validate new status
         try:
@@ -301,32 +358,3 @@ class HandoffService:
         """
         touch(handoff)
         self.db.flush()
-
-    def get_handoff_with_items(self, handoff_id: str) -> dict:
-        """Get handoff with all associated items."""
-        
-        handoff = self.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
-        
-        items = self.item_repo.find_by_handoff(handoff_id)
-
-        return {
-            "handoff": handoff,
-            "items": items,
-        }
-
-    def get_user_handoffs(self, user_id: str, role: str) -> List[Handoff]:
-        """Get handoffs relevant to user based on role."""
-        
-        if role == "admin":
-            # Admins see all active handoffs
-            return self.handoff_repo.find_active_handoffs()
-        else:
-            # Others see only assigned to them or created by them
-            assigned = self.handoff_repo.find_by_assigned_to(user_id)
-            created = self.handoff_repo.find_by_created_by(user_id)
-            
-            # Combine and deduplicate by ID
-            all_handoffs = {h.id: h for h in assigned + created}
-            return list(all_handoffs.values())

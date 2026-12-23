@@ -32,7 +32,6 @@ from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
 from app.services.escalation_service import EscalationService
 from app.services.handoff_service import HandoffService
-from app.services.readiness_service import ReadinessService
 from app.services.user_service import UserService
 
 PASSWORD_VARIABLE = "SEED_ADMIN_PASSWORD"
@@ -98,7 +97,6 @@ def _patient(db: Session, mrn: str, name: str, born: date, creator_id: str) -> s
 def _demo_records(db: Session, ids: dict) -> None:
     """One handoff in every status, built by the same services the API uses."""
     handoffs = HandoffService(db)
-    readiness = ReadinessService(db)
     now = datetime.utcnow()
 
     first = _patient(db, "DEMO-001", "Synthetic Patient One", date(1958, 3, 12), ids["medic"])
@@ -128,10 +126,11 @@ def _demo_records(db: Session, ids: dict) -> None:
         if status:
             handoffs.update_item_status(item.id, status, ids[assignee])
 
-    def move(handoff_id, status, actor):
-        if status == "ACCEPTED":
-            readiness.assert_ready(handoffs.require_handoff(handoff_id))
-        handoffs.transition_status(handoff_id, status, ids[actor])
+    def submit(handoff_id, sender):
+        handoffs.submit_handoff(handoff_id, ids[sender])
+
+    def accept(handoff_id, receiver):
+        handoffs.accept_handoff(handoff_id, ids[receiver])
 
     draft = handoff(first, "medic", "surgeon", "LOW", "Recovering well after a chest infection.")
     task(draft, "medic", "intern", "Book a clinic visit", "FOLLOW_UP")
@@ -139,25 +138,25 @@ def _demo_records(db: Session, ids: dict) -> None:
     pending = handoff(second, "medic", "surgeon", "HIGH", "Day two after appendix removal.")
     task(pending, "medic", "nurse", "Check the wound dressing", "MONITORING")
     task(pending, "medic", "intern", "Repeat full blood count", "LAB_TEST")
-    move(pending, "PENDING_REVIEW", "medic")
+    submit(pending, "medic")
 
     accepted = handoff(third, "surgeon", "medic", "MEDIUM", "Type 2 diabetes, dose being adjusted.")
     task(accepted, "surgeon", "nurse", "Record glucose before meals", "MONITORING",
          status="IN_PROGRESS")
     task(accepted, "surgeon", "medic", "Review metformin dose", "MEDICATION",
          description="Dose raised after three high fasting readings.")
-    move(accepted, "PENDING_REVIEW", "surgeon")
-    move(accepted, "ACCEPTED", "medic")
+    submit(accepted, "surgeon")
+    accept(accepted, "medic")
 
     completed = handoff(first, "surgeon", "medic", "LOW", "Fracture review, cast is comfortable.")
     task(completed, "surgeon", "intern", "Collect the X-ray report", "OTHER", status="COMPLETED")
-    move(completed, "PENDING_REVIEW", "surgeon")
-    move(completed, "ACCEPTED", "medic")
-    move(completed, "COMPLETED", "medic")
+    submit(completed, "surgeon")
+    accept(completed, "medic")
+    handoffs.transition_status(completed, "COMPLETED", ids["medic"])
 
     escalated = handoff(second, "surgeon", "medic", "CRITICAL", "Fever and rising heart rate.")
     task(escalated, "surgeon", "nurse", "Take blood cultures", "LAB_TEST")
-    move(escalated, "PENDING_REVIEW", "surgeon")
+    submit(escalated, "surgeon")
     EscalationService(db).escalate_handoff(
         handoff_id=escalated,
         triggered_by="MANUAL",

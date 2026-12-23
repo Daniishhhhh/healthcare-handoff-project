@@ -13,8 +13,8 @@ from app.models.escalation_event import EscalationEvent
 from app.repositories.handoff_repo import HandoffRepository
 from app.repositories.item_repo import HandoffItemRepository
 from app.repositories.escalation_repo import EscalationEventRepository
-from app.services.audit_service import AuditService
-from app.exceptions import ResourceNotFound, VersionConflict
+from app.services.handoff_service import HandoffService
+from app.exceptions import InvalidStateTransition, ResourceNotFound, VersionConflict
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ class EscalationService:
         self.handoff_repo = HandoffRepository(db)
         self.item_repo = HandoffItemRepository(db)
         self.escalation_repo = EscalationEventRepository(db)
-        self.audit_service = AuditService(db)
+        self.handoffs = HandoffService(db)
 
     def escalate_handoff(
         self,
@@ -56,6 +56,10 @@ class EscalationService:
         if not handoff:
             raise ResourceNotFound("Handoff", handoff_id)
         check_version(handoff, expected_version)
+        # A repeat escalation is allowed; it records an event and changes no status
+        repeat = handoff.status == HandoffStatusEnum.ESCALATED
+        if not repeat:
+            self.handoffs.require_transition(handoff, HandoffStatusEnum.ESCALATED)
 
         # Record escalation event
         event = EscalationEvent(
@@ -67,26 +71,17 @@ class EscalationService:
         )
         event = self.escalation_repo.create(event)
 
-        # A repeat escalation changes no status but is still a write to the handoff
-        if handoff.status == HandoffStatusEnum.ESCALATED:
+        if repeat:
+            # still a write to the handoff
             touch(handoff)
             self.db.flush()
-
-        # Transition handoff to ESCALATED if not already
-        if handoff.status != HandoffStatusEnum.ESCALATED:
-            old_status = handoff.status.value
-            handoff.status = HandoffStatusEnum.ESCALATED
-            touch(handoff)
-            handoff = self.handoff_repo.create(handoff)
-
-            self.audit_service.log_action(
-                user_id=user_id,
-                entity_type="HANDOFF",
-                entity_id=handoff_id,
-                action="ESCALATE",
-                old_values={"status": old_status},
-                new_values={"status": HandoffStatusEnum.ESCALATED.value},
+        else:
+            self.handoffs.transition_status(
+                handoff_id,
+                HandoffStatusEnum.ESCALATED,
+                user_id,
                 reason=reason,
+                audit_action="ESCALATE",
             )
 
         return event
@@ -129,11 +124,12 @@ class EscalationService:
                     event = self.escalate_handoff(
                         handoff_id=handoff.id,
                         triggered_by="AUTO",
-                        reason=f"Item '{item.title}' overdue since {item.due_date}",
+                        # the column holds 255 characters
+                        reason=f"Item '{item.title}' overdue since {item.due_date}"[:255],
                         user_id=None,  # System action
                         action_taken="Auto-escalated by background job",
                     )
-            except VersionConflict:
+            except (VersionConflict, InvalidStateTransition):
                 logger.warning("Handoff %s changed during the overdue job; left for the next run", handoff.id)
                 continue
 
@@ -160,34 +156,21 @@ class EscalationService:
         handoff_id: str,
         user_id: str,
         action_taken: str,
+        expected_version: Optional[int] = None,
     ) -> Handoff:
-        """
-        Resolve escalation by transitioning back to PENDING_REVIEW.
-        
-        This allows the handoff to be reviewed again and potentially accepted
-        after the escalating issue has been addressed.
-        """
-        
-        handoff = self.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
-        
+        """ESCALATED back to PENDING_REVIEW, so the receiver must accept again."""
+
+        handoff = self.handoffs.require_handoff(handoff_id)
+        check_version(handoff, expected_version)
+        # DRAFT can also reach PENDING_REVIEW, but only by submitting
         if handoff.status != HandoffStatusEnum.ESCALATED:
-            raise ValueError(f"Handoff must be ESCALATED, currently {handoff.status.value}")
+            raise InvalidStateTransition(
+                handoff.status.value, HandoffStatusEnum.PENDING_REVIEW.value
+            )
 
-        old_status = handoff.status.value
-        handoff.status = HandoffStatusEnum.PENDING_REVIEW
-        touch(handoff)
-        handoff = self.handoff_repo.create(handoff)
-
-        self.audit_service.log_action(
-            user_id=user_id,
-            entity_type="HANDOFF",
-            entity_id=handoff_id,
-            action="UPDATE",
-            old_values={"status": old_status},
-            new_values={"status": HandoffStatusEnum.PENDING_REVIEW.value},
+        return self.handoffs.transition_status(
+            handoff_id,
+            HandoffStatusEnum.PENDING_REVIEW,
+            user_id,
             reason=f"Escalation resolved. Action: {action_taken}",
         )
-
-        return handoff

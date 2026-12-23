@@ -95,6 +95,12 @@ class World:
         return response.json()
 
     def accept(self) -> dict:
+        """Submit as the sender, then accept as the receiver."""
+        response = self.client.post(f"{self.url}/submit", headers=self.sender)
+        assert response.status_code == 200, response.text
+        return self.accept_only()
+
+    def accept_only(self) -> dict:
         response = self.client.post(f"{self.url}/accept", headers=self.receiver)
         assert response.status_code == 200, response.text
         return response.json()

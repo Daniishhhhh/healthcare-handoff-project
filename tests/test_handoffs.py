@@ -274,6 +274,7 @@ def test_accept_handoff_success(client):
         diagnosis_summary="Patient has stable hypertension. BP controlled on lisinopril."
     ).json()["id"]
 
+    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
     resp = client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
     assert resp.status_code == 200
     assert resp.json()["status"] == "ACCEPTED"
@@ -296,7 +297,7 @@ def test_accept_handoff_by_non_assignee_forbidden(client):
 
 
 def test_accept_handoff_not_ready_fails(client):
-    """Accepting a handoff that doesn't pass readiness check returns 409."""
+    """A handoff that doesn't pass the readiness check is refused with 409."""
     creator_headers = _signup_and_login(client, "creator12@example.com", "doctor")
     assignee_id = helpers.register(client, "assignee12@example.com", "doctor", "DoctorPass123!")
     assignee_headers = _signup_and_login(client, "assignee12@example.com", "doctor")
@@ -310,7 +311,8 @@ def test_accept_handoff_not_ready_fails(client):
         diagnosis_summary="Patient should check soon and review later if needed"
     ).json()["id"]
 
-    resp = client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
+    # the gate stops it at submit, before the receiver ever sees it
+    resp = client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
     assert resp.status_code == 409
     assert resp.json()["error"] == "HANDOFF_NOT_READY"
 
@@ -350,7 +352,8 @@ def test_complete_handoff_success(client):
         diagnosis_summary="Patient discharged with stable vitals."
     ).json()["id"]
 
-    # First accept the handoff
+    # First submit and accept the handoff
+    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
     client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
 
     # Then complete it
@@ -372,6 +375,7 @@ def test_complete_handoff_by_creator(client):
         diagnosis_summary="Stable patient discharged after observation."
     ).json()["id"]
 
+    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
     client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=creator_headers)
     assert resp.status_code == 200
@@ -390,6 +394,7 @@ def test_complete_handoff_unrelated_user_forbidden(client):
         client, creator_headers, patient_id, assignee_id,
         diagnosis_summary="Stable patient, ready to discharge."
     ).json()["id"]
+    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
     client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
 
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=unrelated_headers)

@@ -164,11 +164,13 @@ def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, 
 
 
 def test_resolve_non_escalated_handoff_raises(db_session, esc_user, esc_handoff):
-    """Resolving a handoff that is not in ESCALATED status raises ValueError."""
+    """Resolving a handoff that is not in ESCALATED status is a 409, not a crash."""
     service = EscalationService(db_session)
     assert esc_handoff.status == HandoffStatusEnum.DRAFT
 
-    with pytest.raises(ValueError, match="ESCALATED"):
+    from app.exceptions import InvalidStateTransition
+
+    with pytest.raises(InvalidStateTransition):
         service.resolve_escalation(
             handoff_id=esc_handoff.id,
             user_id=esc_user.id,

@@ -12,6 +12,7 @@ from app.db.unit_of_work import unit_of_work
 from app.models.escalation_event import EscalationEvent
 from app.models.handoff import Handoff, HandoffStatusEnum
 from app.models.handoff_item import HandoffItem, ItemTypeEnum
+from app.repositories.item_repo import HandoffItemRepository
 from app.services import handoff_service
 from app.services.escalation_service import EscalationService
 from app.services.handoff_service import HandoffService
@@ -66,13 +67,22 @@ def bump_elsewhere(file_sessions, handoff_id):
         db.commit()
 
 
-def test_item_added_first_makes_complete_fail(file_sessions, two_sessions, world):
+def test_item_added_first_makes_complete_fail(file_sessions, two_sessions, world, monkeypatch):
     move_to(file_sessions, world, HandoffStatusEnum.ACCEPTED)
     completing, adding = two_sessions
     held = read(completing, world.handoff_id)
     read(adding, world.handoff_id)
 
-    add_item(adding, world)
+    # the item lands after completion has looked for open items, before it writes
+    original = HandoffItemRepository.find_by_handoff
+
+    def find_then_lose_race(self, handoff_id):
+        found = original(self, handoff_id)
+        monkeypatch.setattr(HandoffItemRepository, "find_by_handoff", original)
+        add_item(adding, world)
+        return found
+
+    monkeypatch.setattr(HandoffItemRepository, "find_by_handoff", find_then_lose_race)
     with pytest.raises(StaleDataError):
         transition(completing, world, "COMPLETED")
 
@@ -129,6 +139,8 @@ def mutations(world, item_id, version):
     update = helpers.handoff_body(world.patient_id, world.receiver_id)
     return [
         ("patch", world.url, update, world.sender),
+        ("post", f"{world.url}/submit", {}, world.sender),
+        ("post", f"{world.url}/resolve-escalation", {"action_taken": "seen"}, world.sender),
         ("post", f"{world.url}/accept", {}, world.receiver),
         ("post", f"{world.url}/complete", {}, world.receiver),
         ("post", f"{world.url}/escalate", {"reason": "worse"}, world.sender),
@@ -152,7 +164,10 @@ def test_stale_expected_version_is_rejected_everywhere(world):
 
 def test_current_expected_version_is_accepted(world):
     assert world.client.post(
-        f"{world.url}/accept", json={"expected_version": 1}, headers=world.receiver
+        f"{world.url}/submit", json={"expected_version": 1}, headers=world.sender
+    ).status_code == 200
+    assert world.client.post(
+        f"{world.url}/accept", json={"expected_version": 2}, headers=world.receiver
     ).status_code == 200
     version = world.handoff()["version"]
     assert world.client.post(
@@ -161,11 +176,13 @@ def test_current_expected_version_is_accepted(world):
 
 
 def test_lost_race_during_accept_is_a_409(file_sessions, world, monkeypatch):
+    assert world.client.post(f"{world.url}/submit", headers=world.sender).status_code == 200
     original = ReadinessService.assert_ready
 
     def assert_ready_then_lose_race(self, handoff):
-        original(self, handoff)
+        result = original(self, handoff)
         bump_elsewhere(file_sessions, handoff.id)
+        return result
 
     monkeypatch.setattr(ReadinessService, "assert_ready", assert_ready_then_lose_race)
 
@@ -173,8 +190,8 @@ def test_lost_race_during_accept_is_a_409(file_sessions, world, monkeypatch):
 
     assert response.status_code == 409
     assert response.json()["error"] == "VERSION_CONFLICT"
-    assert response.json()["details"] == {"current_version": 2}
-    assert world.handoff()["status"] == "DRAFT"
+    assert response.json()["details"] == {"current_version": 3}
+    assert world.handoff()["status"] == "PENDING_REVIEW"
 
 
 def test_escalating_twice_is_still_compare_and_swap(file_sessions, world):
