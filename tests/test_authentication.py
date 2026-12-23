@@ -90,3 +90,41 @@ def test_role_comes_from_the_database_not_the_token(client, db_session):
 
     forged = create_access_token(user_id, "d@example.com", "admin")
     assert create_patient(client, bearer(forged), "MRN-A2").status_code == 403
+
+
+# ── signup ────────────────────────────────────────────────────────────────────
+
+def signup(client, **body):
+    return client.post(
+        "/auth/signup", json={"email": "new@example.com", "password": helpers.PASSWORD, **body}
+    )
+
+
+@pytest.mark.parametrize("role", ["intern", "nurse"])
+def test_signup_accepts_self_assignable_roles(client, role):
+    response = signup(client, role=role)
+
+    assert response.status_code == 201
+    assert response.json()["role"] == role
+
+
+@pytest.mark.parametrize("role", ["doctor", "admin"])
+def test_signup_refuses_privileged_roles(client, db_session, role):
+    response = signup(client, role=role)
+
+    assert response.status_code == 403
+    assert response.json()["error"] == "ROLE_NOT_SELF_ASSIGNABLE"
+    assert db_session.query(User).count() == 0
+
+
+def test_signup_role_defaults_to_intern(client):
+    response = signup(client)
+
+    assert response.status_code == 201, response.text
+    assert response.json()["role"] == "intern"
+
+
+def test_refused_role_does_not_reveal_whether_the_email_exists(client):
+    helpers.register(client, "new@example.com")
+
+    assert signup(client, role="admin").json()["error"] == "ROLE_NOT_SELF_ASSIGNABLE"

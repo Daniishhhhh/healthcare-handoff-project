@@ -76,6 +76,17 @@ class Unauthorized(BaseAPIException):
         )
 
 
+class RoleNotSelfAssignable(BaseAPIException):
+    """403 Forbidden: signup cannot hand out this role."""
+
+    def __init__(self, role: str):
+        super().__init__(
+            error_code="ROLE_NOT_SELF_ASSIGNABLE",
+            detail=f"The {role} role cannot be chosen at signup. An admin can assign it.",
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+
+
 class EmailAlreadyExists(BaseAPIException):
     """409 Conflict: Email already registered."""
 

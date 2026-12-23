@@ -10,7 +10,7 @@ class SignupRequest(BaseModel):
 
     email: EmailStr = Field(...)
     password: str = Field(..., min_length=12)
-    role: RoleEnum = Field(...)
+    role: RoleEnum = Field(RoleEnum.INTERN)
 
     model_config = ConfigDict(json_schema_extra={
         "example": {

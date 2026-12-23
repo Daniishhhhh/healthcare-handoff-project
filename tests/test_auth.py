@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests import helpers
+
 
 def test_signup_success(client):
     """Test successful user signup."""
@@ -24,8 +26,8 @@ def test_signup_success(client):
 
 
 def test_signup_all_roles(client):
-    """Test signup with each valid role."""
-    roles = ["intern", "nurse", "doctor", "admin"]
+    """Test signup with each self-assignable role."""
+    roles = ["intern", "nurse"]
     for role in roles:
         response = client.post(
             "/auth/signup",
@@ -55,7 +57,7 @@ def test_signup_duplicate_email(client):
         json={
             "email": "duplicate@example.com",
             "password": "SecurePass123!",
-            "role": "doctor",
+            "role": "intern",
         },
     )
 
@@ -149,10 +151,7 @@ def test_login_success(auth_headers):
 
 def test_login_returns_token_details(client):
     """Test that login response includes token details and user info."""
-    client.post(
-        "/auth/signup",
-        json={"email": "tokentest@example.com", "password": "SecurePass123!", "role": "doctor"},
-    )
+    helpers.register(client, "tokentest@example.com", "doctor", "SecurePass123!")
     response = client.post(
         "/auth/login",
         json={"email": "tokentest@example.com", "password": "SecurePass123!"},

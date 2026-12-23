@@ -10,7 +10,13 @@ from app.db.unit_of_work import unit_of_work
 from app.auth.schemas import SignupRequest, LoginRequest, TokenResponse, UserResponse, HealthCheck
 from app.models.user import User, RoleEnum
 from app.utils import hash_password, verify_password, create_access_token
-from app.exceptions import EmailAlreadyExists, InvalidCredentials, ValidationError
+from app.auth.passwords import PASSWORD_RULE, is_strong_password
+from app.exceptions import (
+    EmailAlreadyExists,
+    InvalidCredentials,
+    RoleNotSelfAssignable,
+    ValidationError,
+)
 from app.config import settings
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
@@ -18,10 +24,16 @@ from app.times import utc_iso
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+SELF_ASSIGNABLE_ROLES = (RoleEnum.INTERN, RoleEnum.NURSE)
+
 
 @router.post("/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def signup(request: SignupRequest, db: Session = Depends(get_db)):
     """Create a new user account."""
+
+    # before the email lookup, so a refused request says nothing about who exists
+    if request.role not in SELF_ASSIGNABLE_ROLES:
+        raise RoleNotSelfAssignable(request.role.value)
     
     repo = UserRepository(db)
     
@@ -30,9 +42,9 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
         if existing_user:
             raise EmailAlreadyExists(request.email)
     
-        if not _is_strong_password(request.password):
+        if not is_strong_password(request.password):
             raise ValidationError(
-                "Password must contain at least 1 uppercase, 1 digit, and 1 special character",
+                PASSWORD_RULE,
                 {"password": "Invalid password complexity"}
             )
     
@@ -107,15 +119,3 @@ async def health_check():
         status="healthy",
         message=f"{settings.app_name} v{settings.app_version} running"
     )
-
-
-def _is_strong_password(password: str) -> bool:
-    """Validate password strength."""
-    if len(password) < 12:
-        return False
-    
-    has_upper = any(c.isupper() for c in password)
-    has_digit = any(c.isdigit() for c in password)
-    has_special = any(c in "!@#$%^&*()-_=+[]{}|;:,.<>?" for c in password)
-    
-    return has_upper and has_digit and has_special
