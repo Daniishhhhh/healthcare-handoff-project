@@ -114,7 +114,7 @@ class HandoffService:
         handoff_id: str,
         user_id: str,
         expected_version: Optional[int] = None,
-        **kwargs,
+        **changes,
     ) -> Handoff:
         """Update handoff (only allowed in DRAFT status). The route authorises the caller."""
         
@@ -125,8 +125,8 @@ class HandoffService:
         if handoff.status != HandoffStatusEnum.DRAFT:
             raise InvalidStateTransition(handoff.status.value, "UPDATE")
 
-        if kwargs.get("assigned_to") is not None:
-            policy.require_valid_receiver(self.db, kwargs["assigned_to"], handoff.created_by)
+        if "assigned_to" in changes:
+            policy.require_valid_receiver(self.db, changes["assigned_to"], handoff.created_by)
 
         old_values = handoff.to_dict()
         
@@ -136,8 +136,8 @@ class HandoffService:
             "follow_up_deadline", "additional_notes", "priority", "assigned_to"
         }
         
-        for field, value in kwargs.items():
-            if field in allowed_fields and value is not None:
+        for field, value in changes.items():
+            if field in allowed_fields:
                 setattr(handoff, field, value)
         
         touch(handoff)

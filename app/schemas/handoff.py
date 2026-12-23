@@ -61,9 +61,14 @@ class HandoffCreate(BaseModel):
         }
 
 
-class HandoffUpdate(BaseModel):
-    """Request body for updating a handoff (only DRAFT status)."""
+class HandoffPatch(BaseModel):
+    """Request body of PATCH /handoffs/{id}.
 
+    A field that is left out is kept. An explicit null clears an optional field
+    and is refused for a required one.
+    """
+
+    assigned_to: Optional[str] = None
     priority: Optional[HandoffPriorityEnum] = None
     diagnosis_summary: Optional[str] = Field(None, min_length=1, max_length=500)
     pending_tests: Optional[str] = Field(None, max_length=1000)
@@ -72,18 +77,20 @@ class HandoffUpdate(BaseModel):
     additional_notes: Optional[str] = Field(None, max_length=2000)
     expected_version: Optional[int] = None
 
+    @field_validator("assigned_to", "priority", "diagnosis_summary", "follow_up_deadline")
+    @classmethod
+    def not_null(cls, v):
+        # only runs for fields that were sent
+        if v is None:
+            raise ValueError("This field is required; leave it out to keep it")
+        return v
+
     @field_validator("follow_up_deadline")
     @classmethod
     def follow_up_must_be_future(cls, v):
         if v and v <= datetime.utcnow():
             raise ValueError("Follow-up deadline must be in the future")
         return v
-
-
-class HandoffPatch(HandoffCreate):
-    """Request body of PATCH /handoffs/{id}."""
-
-    expected_version: Optional[int] = None
 
 
 class VersionedRequest(BaseModel):

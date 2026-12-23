@@ -91,13 +91,7 @@ async def update_handoff(
             handoff_id=handoff_id,
             user_id=current_user.user_id,
             expected_version=request.expected_version,
-            diagnosis_summary=request.diagnosis_summary,
-            pending_tests=request.pending_tests,
-            medication_changes=request.medication_changes,
-            follow_up_deadline=request.follow_up_deadline,
-            additional_notes=request.additional_notes,
-            priority=request.priority.value,
-            assigned_to=request.assigned_to,
+            **request.model_dump(exclude_unset=True, exclude={"expected_version"}),
         )
     
     return handoff_response(handoff)

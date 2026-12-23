@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models.handoff import Handoff
-from app.schemas.handoff import HandoffUpdate
+from app.schemas.handoff import HandoffPatch
 from app.schemas.item import ItemUpdate
 from tests import helpers
 from tests.helpers import World
@@ -70,7 +70,7 @@ def test_unrepresentable_datetime_is_a_422(world):
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize("schema, field", [(HandoffUpdate, "follow_up_deadline"), (ItemUpdate, "due_date")])
+@pytest.mark.parametrize("schema, field", [(HandoffPatch, "follow_up_deadline"), (ItemUpdate, "due_date")])
 def test_update_schemas_normalise_too(schema, field):
     parsed = schema(**{field: "2090-03-01T12:00:00+05:30"})
     assert getattr(parsed, field) == INSTANT

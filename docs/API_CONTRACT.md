@@ -44,7 +44,7 @@ Scope: admin sees all. Others see patients they created, or that appear in a han
 | `GET /handoffs?status=&patient_id=` | list, scoped: sender, receiver, task owner, admin |
 | `POST /handoffs` | doctor, admin; must have access to the patient; the receiver must be an active user and not the sender |
 | `GET /handoffs/{id}` | sender, receiver, admin |
-| `PATCH /handoffs/{id}` | sender, DRAFT only, partial body |
+| `PATCH /handoffs/{id}` | sender, DRAFT only, partial body: a field left out is kept, null clears `pending_tests`, `medication_changes` or `additional_notes` and is 422 for the other fields; `patient_id` cannot be changed |
 | `POST /handoffs/{id}/submit` | sender; DRAFT to PENDING_REVIEW; runs the readiness gate (409 `HANDOFF_NOT_READY`, `details.failures`) |
 | `POST /handoffs/{id}/readiness-check` | sender, receiver, admin |
 | `POST /handoffs/{id}/accept` | receiver only; PENDING_REVIEW only; runs the readiness gate again |
