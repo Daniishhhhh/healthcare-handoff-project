@@ -231,3 +231,42 @@ def test_a_general_bloods_note_is_covered_by_a_bloods_task(note, title):
 def test_nothing_new_followed_by_something_pending_still_warns():
     view = replace(CLEAN, tasks=(), pending_test_notes="No change. Test pending")
     assert "UNSTRUCTURED_TEST_NOTE" in codes(view)
+
+
+@pytest.mark.parametrize("note", ["TBC", "tbd", "unknown", "Not known", "to be confirmed"])
+def test_an_uncertain_note_still_warns(note):
+    view = replace(CLEAN, medication_notes=note, pending_test_notes=note)
+    assert {"UNSTRUCTURED_MEDICATION_NOTE", "UNSTRUCTURED_TEST_NOTE"} <= codes(view)
+
+
+@pytest.mark.parametrize("value", ["\u2193Na", "\u2191 Na", "Na+", "Na \u2193"])
+def test_sodium_shorthand_is_not_a_placeholder(value):
+    assert "MEDICATION_NO_REASON" not in codes(with_facts(med(reason=value)))
+    watcher = replace(CLEAN, illness_severity="WATCHER", facts=(plan(condition=value),))
+    assert "NO_CONTINGENCY" not in codes(watcher)
+
+
+@pytest.mark.parametrize("value", ["NA", "N/A", "n/a."])
+def test_not_applicable_is_still_a_placeholder(value):
+    assert "MEDICATION_NO_REASON" in codes(with_facts(med(reason=value)))
+
+
+@pytest.mark.parametrize("note,title", [
+    ("Ultrasound abdomen pending", "USS abdomen"), ("USS abdominal awaited", "USS abdomen"),
+    ("MRI brain pending", "MRI head"),
+])
+def test_imaging_synonyms_agree(note, title):
+    view = replace(CLEAN, tasks=(task(title=title),), pending_test_notes=note)
+    assert "UNSTRUCTURED_TEST_NOTE" not in codes(view)
+
+
+@pytest.mark.parametrize("entry", [
+    "No known drug allergies, food allergy", "Nil drug allergies; food allergies",
+])
+def test_an_unnamed_allergy_after_a_negation_is_kept(entry):
+    assert "ALLERGY_CONTRADICTION" in codes(with_facts(med(), allergy(entry)))
+
+
+@pytest.mark.parametrize("entry", ["NKDA, NKFA", "No drug allergies, no food allergies", "N. K. D. A."])
+def test_several_negative_clauses_list_no_allergen(entry):
+    assert "ALLERGY_CONTRADICTION" not in codes(with_facts(med(), allergy(entry)))

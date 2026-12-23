@@ -138,6 +138,10 @@ antibiotic antibiotics prn sos""".split())
 BLANK = frozenset(("", "none", "nil", "na", "n a", "not applicable", "tbc", "tbd",
                    "to be confirmed", "unknown", "not known"))
 
+# an allergy entry or a note that is only one of these says there is nothing; unlike
+# BLANK it leaves out "TBC" and "unknown", which say something is still open
+_NOT_THERE = frozenset(("", "none", "nil", "na", "n a", "not applicable"))
+
 # an allergy entry made of these, with at least one negation, lists no allergen
 _NEGATIONS = frozenset("no nil none nka nkda nkfa".split())
 _NO_ALLERGY_WORDS = _NEGATIONS | frozenset(
@@ -178,8 +182,12 @@ _TEST_NAMES = {
     ("k",): ("potassium",),
 }
 
-_MODALITIES = frozenset("ct mri xray ultrasound uss echo ecg".split())
-_SITES = frozenset("head brain neck chest abdomen abdominal pelvis spine".split())
+_IMAGING_SYNONYMS = {
+    ("ultrasound",): ("uss",), ("abdominal",): ("abdomen",), ("brain",): ("head",),
+}
+
+_MODALITIES = frozenset("ct mri xray uss echo ecg".split())
+_SITES = frozenset("head neck chest abdomen pelvis spine".split())
 
 _PRN = re.compile(
     r"\b(?:prn|p\.r\.n\.?|sos|(?:as|if|when)[\s\-]+(?:needed|required|necessary))(?!\w)")
@@ -233,22 +241,31 @@ def _words(value: Any) -> List[str]:
 
 
 def _blank(value: Any) -> bool:
-    return " ".join(_words(value)) in BLANK
+    text = " ".join(_words(value))
+    # an arrow or a sign makes "na" sodium, not "not applicable"
+    if text == "na" and any(unicodedata.category(c) == "Sm" or c in "-\u2191\u2193"
+                            for c in _fold(value)):
+        return False
+    return text in BLANK
 
 
 def _says_no_allergy(value: Any) -> bool:
-    words = _words(value)
-    if " ".join(words) in ("", "none", "nil", "na", "n a", "not applicable"):
+    """No words, or every clause is a negation about allergies in general."""
+    if " ".join(_words(value)) in _NOT_THERE:
         return True
-    # "N.K.D.A." splits into single letters
-    if all(len(w) == 1 for w in words):
-        words = ["".join(words)]
-    return bool(_NEGATIONS & set(words)) and set(words) <= _NO_ALLERGY_WORDS
+    text = _fold(value)
+    # "N.K.D.A." is one word
+    text = re.sub(r"\b(?:[a-z]\.\s?){2,}",
+                  lambda m: m.group().replace(".", "").replace(" ", "") + " ", text)
+    clauses = [set(words) for words in map(_words, re.split(r"[.;,]", text)) if words]
+    return bool(clauses) and all(
+        _NEGATIONS & words and words <= _NO_ALLERGY_WORDS for words in clauses)
 
 
 def _says_nothing(value: Any) -> bool:
     """A note with no words, or whose every sentence or clause says nothing is there."""
-    if _blank(value) or _words(value) == ["no"]:
+    text = " ".join(_words(value))
+    if text in _NOT_THERE or text == "no":
         return True
     clauses = [set(words) for words in map(_words, re.split(r"[.;,]", _fold(value))) if words]
     return all(_NOTHING & words and words <= _NOTHING_WORDS for words in clauses)
@@ -689,7 +706,7 @@ def _singular(word: str) -> str:
 
 def _test_words(value: Any) -> List[str]:
     """Words of a test name or note, with plurals and common short forms evened out."""
-    words = _rename(_words(value), _TEST_NAMES)
+    words = _rename(_rename(_words(value), _TEST_NAMES), _IMAGING_SYNONYMS)
     return [_singular(w) for w in words]
 
 
