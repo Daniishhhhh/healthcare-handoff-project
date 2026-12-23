@@ -1,0 +1,114 @@
+import React, { useState } from 'react'
+import type { CreateItemRequest, ItemType, UserSummary } from '../../types'
+import { fromLocalInput, ITEM_TYPE_LABELS } from '../../utils/format'
+import { Button } from '../common/Button'
+import { ErrorMessage } from '../common/ErrorMessage'
+import { Field } from '../common/Field'
+import { UserPicker } from '../common/UserPicker'
+
+interface ItemFormProps {
+  /** Resolves to the error to show, or '' when the task was added. */
+  onAdd: (item: CreateItemRequest) => Promise<string>
+  onCancel: () => void
+}
+
+export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [itemType, setItemType] = useState<ItemType>('FOLLOW_UP')
+  const [assignee, setAssignee] = useState<UserSummary | null>(null)
+  const [dueDate, setDueDate] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    setError('')
+    const failure = await onAdd({
+      title,
+      description: description || undefined,
+      item_type: itemType,
+      assigned_to: assignee!.id,
+      due_date: dueDate ? fromLocalInput(dueDate) : undefined,
+    })
+    if (failure) {
+      setError(failure)
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <ErrorMessage message={error} />
+
+      <Field label="Title *">
+        {(props) => (
+          <input
+            {...props}
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="input-base"
+            maxLength={255}
+            required
+          />
+        )}
+      </Field>
+
+      <Field label="Description">
+        {(props) => (
+          <textarea
+            {...props}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="input-base"
+            rows={2}
+            maxLength={1000}
+          />
+        )}
+      </Field>
+
+      <Field label="Type *">
+        {(props) => (
+          <select
+            {...props}
+            value={itemType}
+            onChange={(e) => setItemType(e.target.value as ItemType)}
+            className="input-base"
+            required
+          >
+            {Object.entries(ITEM_TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+
+      <UserPicker label="Assignee" value={assignee} onChange={setAssignee} />
+
+      <Field label="Due Date" hint="Your local time.">
+        {(props) => (
+          <input
+            {...props}
+            type="datetime-local"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            className="input-base"
+          />
+        )}
+      </Field>
+
+      <div className="flex gap-2">
+        <Button type="submit" isLoading={isLoading} className="flex-1">
+          Add Task
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  )
+}

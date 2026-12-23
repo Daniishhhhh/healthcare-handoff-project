@@ -15,17 +15,8 @@ import { HandoffDetailPage } from './pages/HandoffDetailPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth()
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p className="text-gray-600">Loading...</p>
-      </div>
-    )
-  }
-
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" />
+  const { isAuthenticated } = useAuth()
+  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />
 }
 
 const AppContent: React.FC = () => {

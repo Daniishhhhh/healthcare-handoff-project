@@ -1,222 +1,327 @@
-import React, { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { Navbar } from '../components/common/Navbar'
+import React, { useCallback, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
+import { api } from '../api/client'
+import { errorMessage, isVersionConflict } from '../api/errors'
 import { Button } from '../components/common/Button'
+import { ErrorMessage } from '../components/common/ErrorMessage'
+import { Modal } from '../components/common/Modal'
+import { Navbar } from '../components/common/Navbar'
+import { HandoffForm } from '../components/handoffs/HandoffForm'
+import { ItemForm } from '../components/handoffs/ItemForm'
 import { ItemList } from '../components/handoffs/ItemList'
 import { ReadinessModal } from '../components/handoffs/ReadinessModal'
+import { ReasonForm } from '../components/handoffs/ReasonForm'
+import { useAuth } from '../hooks/useAuth'
+import { useResource } from '../hooks/useResource'
 import { useToast } from '../hooks/useToast'
-import apiClient from '../api/client'
-import { Handoff } from '../types'
-import { ArrowLeft, AlertCircle, CheckCircle } from 'lucide-react'
+import type { Handoff, User } from '../types'
+import { formatDateTime, PRIORITY_LABELS, STATUS_BADGES, STATUS_LABELS } from '../utils/format'
+import { handoffPermissions } from '../utils/permissions'
+
+const CONFLICT_MESSAGE =
+  'Someone else changed this handoff. It has been reloaded: check it, then try again.'
+
+type Dialog = 'edit' | 'item' | 'escalate' | 'resolve' | 'readiness' | null
 
 export const HandoffDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
+  const { user } = useAuth()
+  // A new handoff starts with fresh state.
+  return <HandoffDetail key={id} id={id!} user={user!} />
+}
+
+const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <>
+    <Navbar />
+    <main className="max-w-4xl mx-auto px-4 py-8">
+      <Link to="/handoffs" className="inline-flex items-center gap-2 text-blue-600 mb-6">
+        <ArrowLeft size={20} aria-hidden="true" /> Back to Handoffs
+      </Link>
+      {children}
+    </main>
+  </>
+)
+
+const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
+  const loadHandoff = useCallback(() => api.getHandoff(id), [id])
+  const loadItems = useCallback(() => api.listItems(id), [id])
+  const handoffResource = useResource(loadHandoff)
+  const itemsResource = useResource(loadItems)
   const { addToast } = useToast()
-  const [handoff, setHandoff] = useState<Handoff | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [showReadinessModal, setShowReadinessModal] = useState(false)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const running = useRef(false)
 
-  useEffect(() => {
-    loadHandoff()
-  }, [id])
+  const reload = () => Promise.all([handoffResource.reload(), itemsResource.reload()])
 
-  const loadHandoff = async () => {
-    if (!id) return
+  /**
+   * Run one write at a time, then reload so the next one has the new version.
+   * Resolves to the error message, or '' on success.
+   */
+  const run = async (name: string, request: () => Promise<unknown>, success: string) => {
+    if (running.current) return 'Another action is still running.'
+    running.current = true
+    setBusy(name)
+    setError('')
+    let failure = ''
     try {
-      const data = await apiClient.getHandoff(id)
-      setHandoff(data)
-    } catch (error: any) {
-      addToast('Failed to load handoff', 'error')
-      navigate('/handoffs')
-    } finally {
-      setIsLoading(false)
+      await request()
+      addToast(success, 'success')
+    } catch (err) {
+      failure = isVersionConflict(err) ? CONFLICT_MESSAGE : errorMessage(err)
     }
+    await reload()
+    running.current = false
+    setBusy('')
+    return failure
   }
 
-  const handleEscalate = async () => {
-    if (!handoff) return
-    try {
-      await apiClient.escalateHandoff(handoff.id, 'Manual escalation requested')
-      addToast('Handoff escalated', 'warning')
-      loadHandoff()
-    } catch (error: any) {
-      addToast('Failed to escalate', 'error')
-    }
-  }
+  const act = async (name: string, request: () => Promise<unknown>, success: string) =>
+    setError(await run(name, request, success))
 
-  const handleComplete = async () => {
-    if (!handoff) return
-    try {
-      await apiClient.completeHandoff(handoff.id)
-      addToast('Handoff completed', 'success')
-      loadHandoff()
-    } catch (error: any) {
-      addToast('Failed to complete', 'error')
-    }
-  }
-
-  if (isLoading) {
-    return (
-      <>
-        <Navbar />
-        <div className="max-w-4xl mx-auto px-4 py-8 text-center">
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </>
-    )
-  }
-
+  const handoff: Handoff | null = handoffResource.data
   if (!handoff) {
     return (
-      <>
-        <Navbar />
-        <div className="max-w-4xl mx-auto px-4 py-8 text-center">
-          <p className="text-gray-600">Handoff not found</p>
-        </div>
-      </>
+      <Layout>
+        {handoffResource.isLoading ? (
+          <p className="text-center text-gray-600">Loading...</p>
+        ) : (
+          <ErrorMessage message={handoffResource.error} />
+        )}
+      </Layout>
     )
   }
 
-  const statusColors = {
-    DRAFT: 'bg-blue-50 text-blue-700 border-blue-200',
-    PENDING_REVIEW: 'bg-yellow-50 text-yellow-700 border-yellow-200',
-    ACCEPTED: 'bg-green-50 text-green-700 border-green-200',
-    COMPLETED: 'bg-gray-50 text-gray-700 border-gray-200',
-    ESCALATED: 'bg-red-50 text-red-700 border-red-200',
+  const can = handoffPermissions(handoff, user)
+  const version = handoff.version
+  const close = () => setDialog(null)
+
+  /** For forms in a dialog: close it on success, otherwise hand back the error. */
+  const runInDialog = async (name: string, request: () => Promise<unknown>, success: string) => {
+    const failure = await run(name, request, success)
+    if (!failure) close()
+    return failure
   }
 
+  const details = [
+    ['Priority', PRIORITY_LABELS[handoff.priority]],
+    ['From', handoff.created_by_email ?? 'Unknown'],
+    ['To', handoff.assigned_to_email ?? 'Unknown'],
+    ['Follow-up due', formatDateTime(handoff.follow_up_deadline)],
+    ['Created', formatDateTime(handoff.created_at)],
+    ['Accepted', formatDateTime(handoff.accepted_at)],
+    ['Completed', formatDateTime(handoff.completed_at)],
+  ]
+
   return (
-    <>
-      <Navbar />
-      <div className="max-w-4xl mx-auto px-4 py-8">
-        <button
-          onClick={() => navigate('/handoffs')}
-          className="flex items-center gap-2 text-blue-600 hover:text-blue-700 mb-6"
-        >
-          <ArrowLeft size={20} /> Back to Handoffs
-        </button>
-
-        {/* Status Header */}
-        <div className={`border rounded-lg p-6 mb-6 ${statusColors[handoff.status]}`}>
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold">Patient Handoff</h1>
-              <p className="text-sm opacity-75 mt-1">ID: {handoff.id}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-sm opacity-75">Status</p>
-              <p className="text-xl font-bold">{handoff.status.replace('_', ' ')}</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            {/* Diagnosis */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h2 className="text-xl font-bold mb-4">Diagnosis & Information</h2>
-              <p className="text-gray-700 mb-4">{handoff.diagnosis_summary}</p>
-
-              {handoff.pending_tests && (
-                <div className="mb-4">
-                  <h3 className="font-semibold text-sm mb-2">Pending Tests</h3>
-                  <p className="text-gray-600 text-sm">{handoff.pending_tests}</p>
-                </div>
-              )}
-
-              {handoff.medication_changes && (
-                <div className="mb-4">
-                  <h3 className="font-semibold text-sm mb-2">Medication Changes</h3>
-                  <p className="text-gray-600 text-sm">{handoff.medication_changes}</p>
-                </div>
-              )}
-
-              {handoff.additional_notes && (
-                <div>
-                  <h3 className="font-semibold text-sm mb-2">Additional Notes</h3>
-                  <p className="text-gray-600 text-sm">{handoff.additional_notes}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Items */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <ItemList handoffId={handoff.id} readOnly={handoff.status === 'COMPLETED'} />
-            </div>
-          </div>
-
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Details */}
-            <div className="bg-white rounded-lg shadow p-6">
-              <h3 className="font-bold mb-4">Details</h3>
-              <div className="space-y-3 text-sm">
-                <div>
-                  <span className="text-gray-600">Priority</span>
-                  <p className={`font-semibold ${
-                    handoff.priority === 'CRITICAL' ? 'text-red-600' : 'text-orange-600'
-                  }`}>
-                    {handoff.priority}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-gray-600">Due</span>
-                  <p className="font-semibold">
-                    {new Date(handoff.follow_up_deadline).toLocaleDateString()}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-gray-600">Created</span>
-                  <p className="font-semibold">
-                    {new Date(handoff.created_at).toLocaleDateString()}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Readiness */}
-            {handoff.status === 'DRAFT' && (
-              <Button
-                variant="success"
-                onClick={() => setShowReadinessModal(true)}
-                className="w-full"
-              >
-                Check Readiness
-              </Button>
-            )}
-
-            {/* Actions */}
-            {handoff.status === 'ACCEPTED' && (
-              <Button
-                variant="success"
-                onClick={handleComplete}
-                className="w-full"
-              >
-                Complete Handoff
-              </Button>
-            )}
-
-            {handoff.status !== 'COMPLETED' && handoff.status !== 'ESCALATED' && (
-              <Button
-                variant="danger"
-                onClick={handleEscalate}
-                className="w-full"
-              >
-                Escalate
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <ReadinessModal
-          isOpen={showReadinessModal}
-          onClose={() => setShowReadinessModal(false)}
-          handoffId={handoff.id}
-          onAccept={loadHandoff}
-        />
+    <Layout>
+      <div className="space-y-4 mb-6">
+        <ErrorMessage message={error} />
+        <ErrorMessage message={handoffResource.error} />
       </div>
-    </>
+
+      <div className="bg-white rounded-lg shadow p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">{handoff.patient_name ?? 'Patient handoff'}</h1>
+          <p className="text-sm text-gray-600 mt-1">Handoff {handoff.id}</p>
+        </div>
+        <p>
+          Status: <span className={STATUS_BADGES[handoff.status]}>{STATUS_LABELS[handoff.status]}</span>
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <section className="bg-white rounded-lg shadow p-6">
+            <h2 className="text-xl font-bold mb-4">Diagnosis & Information</h2>
+            <p className="text-gray-700 mb-4 whitespace-pre-line">{handoff.diagnosis_summary}</p>
+            {[
+              ['Pending Tests', handoff.pending_tests],
+              ['Medication Changes', handoff.medication_changes],
+              ['Additional Notes', handoff.additional_notes],
+            ].map(
+              ([title, text]) =>
+                text && (
+                  <div key={title} className="mb-4">
+                    <h3 className="font-semibold text-sm mb-2">{title}</h3>
+                    <p className="text-gray-600 text-sm whitespace-pre-line">{text}</p>
+                  </div>
+                ),
+            )}
+          </section>
+
+          <section className="bg-white rounded-lg shadow p-6">
+            <ErrorMessage message={itemsResource.error} />
+            {itemsResource.data && (
+              <ItemList
+                items={itemsResource.data.items}
+                canAdd={can.addItem}
+                canUpdate={can.updateItem}
+                disabled={!!busy}
+                onAdd={() => setDialog('item')}
+                onStatusChange={(item, status) =>
+                  act(
+                    'item',
+                    () => api.updateItemStatus(id, item.id, status, item.version),
+                    'Task updated',
+                  )
+                }
+              />
+            )}
+            {!itemsResource.data && itemsResource.isLoading && <p>Loading tasks...</p>}
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <section className="bg-white rounded-lg shadow p-6">
+            <h2 className="font-bold mb-4">Details</h2>
+            <dl className="space-y-3 text-sm">
+              {details.map(([term, value]) => (
+                <div key={term}>
+                  <dt className="text-gray-600">{term}</dt>
+                  <dd className="font-semibold break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {can.edit && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={!!busy}
+              onClick={() => setDialog('edit')}
+            >
+              Edit Draft
+            </Button>
+          )}
+          {can.checkReadiness && (
+            <Button
+              variant="secondary"
+              className="w-full"
+              disabled={!!busy}
+              onClick={() => setDialog('readiness')}
+            >
+              Check Readiness
+            </Button>
+          )}
+          {can.submit && (
+            <Button
+              className="w-full"
+              isLoading={busy === 'submit'}
+              disabled={!!busy}
+              onClick={() =>
+                act('submit', () => api.submit(id, version), 'Submitted for review')
+              }
+            >
+              Submit for Review
+            </Button>
+          )}
+          {can.accept && (
+            <Button
+              variant="success"
+              className="w-full"
+              isLoading={busy === 'accept'}
+              disabled={!!busy}
+              onClick={() => act('accept', () => api.accept(id, version), 'Handoff accepted')}
+            >
+              Accept Handoff
+            </Button>
+          )}
+          {can.complete && (
+            <Button
+              variant="success"
+              className="w-full"
+              isLoading={busy === 'complete'}
+              disabled={!!busy}
+              onClick={() => act('complete', () => api.complete(id, version), 'Handoff completed')}
+            >
+              Complete Handoff
+            </Button>
+          )}
+          {can.resolve && (
+            <Button className="w-full" disabled={!!busy} onClick={() => setDialog('resolve')}>
+              Resolve Escalation
+            </Button>
+          )}
+          {can.escalate && (
+            <Button
+              variant="danger"
+              className="w-full"
+              disabled={!!busy}
+              onClick={() => setDialog('escalate')}
+            >
+              Escalate
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <Modal isOpen={dialog === 'edit'} onClose={close} title="Edit Draft" size="lg">
+        <HandoffForm
+          draft={handoff}
+          onCancel={close}
+          onSaved={() => {
+            close()
+            setError('')
+            addToast('Draft saved', 'success')
+            void reload()
+          }}
+          onConflict={() => {
+            close()
+            setError(CONFLICT_MESSAGE)
+            void reload()
+          }}
+        />
+      </Modal>
+
+      <Modal isOpen={dialog === 'item'} onClose={close} title="Add Task">
+        <ItemForm
+          onCancel={close}
+          onAdd={(item) => runInDialog('item', () => api.addItem(id, item), 'Task added')}
+        />
+      </Modal>
+
+      <Modal isOpen={dialog === 'escalate'} onClose={close} title="Escalate Handoff">
+        <ReasonForm
+          label="Reason"
+          submitLabel="Escalate"
+          variant="danger"
+          onCancel={close}
+          onSubmit={(reason) =>
+            runInDialog('escalate', () => api.escalate(id, reason, version), 'Handoff escalated')
+          }
+        />
+      </Modal>
+
+      <Modal isOpen={dialog === 'resolve'} onClose={close} title="Resolve Escalation">
+        <ReasonForm
+          label="Action taken"
+          submitLabel="Resolve"
+          variant="primary"
+          onCancel={close}
+          onSubmit={(action) =>
+            runInDialog(
+              'resolve',
+              () => api.resolveEscalation(id, action, version),
+              'Escalation resolved',
+            )
+          }
+        />
+      </Modal>
+
+      {dialog === 'readiness' && (
+        <ReadinessModal
+          handoffId={id}
+          onClose={() => {
+            close()
+            // The check may have updated the handoff.
+            void reload()
+          }}
+        />
+      )}
+    </Layout>
   )
 }

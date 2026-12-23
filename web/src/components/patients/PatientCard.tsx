@@ -1,34 +1,20 @@
 import React from 'react'
-import { Patient } from '../../types'
 import { Calendar, User } from 'lucide-react'
+import type { Patient } from '../../types'
+import { formatDate } from '../../utils/format'
 
-interface PatientCardProps {
-  patient: Patient
-  onClick?: () => void
-}
-
-export const PatientCard: React.FC<PatientCardProps> = ({ patient, onClick }) => {
-  return (
-    <div
-      onClick={onClick}
-      className="card cursor-pointer"
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex-1">
-          <h3 className="text-lg font-semibold flex items-center gap-2">
-            <User size={20} className="text-blue-600" />
-            {patient.name}
-          </h3>
-          <p className="text-gray-600 text-sm mt-2">MRN: {patient.mrn}</p>
-          <p className="text-gray-600 text-sm flex items-center gap-2 mt-2">
-            <Calendar size={16} />
-            DOB: {patient.date_of_birth}
-          </p>
-        </div>
-      </div>
-      <p className="text-gray-500 text-xs mt-4">
-        Created: {new Date(patient.created_at).toLocaleDateString()}
-      </p>
-    </div>
-  )
-}
+export const PatientCard: React.FC<{ patient: Patient }> = ({ patient }) => (
+  <article className="card">
+    <h2 className="text-lg font-semibold flex items-center gap-2">
+      <User size={20} className="text-blue-600" aria-hidden="true" />
+      {patient.name}
+    </h2>
+    <p className="text-gray-600 text-sm mt-2">MRN: {patient.mrn}</p>
+    <p className="text-gray-600 text-sm flex items-center gap-2 mt-2">
+      <Calendar size={16} aria-hidden="true" />
+      {/* A date of birth has no time zone, so it is shown as sent. */}
+      DOB: {patient.date_of_birth?.slice(0, 10) ?? 'not recorded'}
+    </p>
+    <p className="text-gray-500 text-xs mt-4">Created: {formatDate(patient.created_at)}</p>
+  </article>
+)
