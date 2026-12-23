@@ -82,13 +82,13 @@ def test_create_handoff_as_nurse_forbidden(client, nurse_auth_headers):
         },
         headers=nurse_auth_headers,
     )
-    assert resp.status_code == 401
+    assert resp.status_code == 403
 
 
 def test_create_handoff_unauthenticated(client):
-    """Creating a handoff without auth returns 403."""
+    """Creating a handoff without auth returns 401."""
     resp = client.post("/handoffs", json={})
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 def test_create_handoff_patient_not_found(client, auth_headers):

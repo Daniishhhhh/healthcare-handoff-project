@@ -39,16 +39,16 @@ def test_create_patient_as_admin(client, admin_auth_headers):
 def test_create_patient_as_nurse_forbidden(client, nurse_auth_headers):
     """A nurse cannot create a patient (role restricted)."""
     response = _create_patient(client, nurse_auth_headers)
-    assert response.status_code == 401
+    assert response.status_code == 403
 
 
 def test_create_patient_unauthenticated(client):
-    """Creating a patient without auth returns 403."""
+    """Creating a patient without auth returns 401."""
     response = client.post(
         "/patients",
         json={"mrn": "MRN-002", "name": "Jane Doe"},
     )
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
 def test_create_patient_without_date_of_birth(client, auth_headers):
@@ -121,9 +121,9 @@ def test_get_patient_not_found(client, auth_headers):
 
 
 def test_get_patient_unauthenticated(client, auth_headers):
-    """Getting a patient without authentication returns 403."""
+    """Getting a patient without authentication returns 401."""
     created = _create_patient(client, auth_headers)
     patient_id = created.json()["id"]
 
     response = client.get(f"/patients/{patient_id}")
-    assert response.status_code == 403
+    assert response.status_code == 401

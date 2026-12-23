@@ -46,21 +46,15 @@ def create_access_token(
     return token
 
 
-def decode_token(token: str) -> dict:
-    """Decode and validate a JWT token."""
+def decode_token(token: str) -> str:
+    """Return the user id from a token that is signed, unexpired and complete."""
     try:
         payload = jwt.decode(
             token,
             settings.secret_key,
             algorithms=[settings.jwt_algorithm],
+            options={"require_exp": True, "require_sub": True},
         )
-        user_id = payload.get("sub")
-        email = payload.get("email")
-        role = payload.get("role")
-
-        if not all([user_id, email, role]):
-            raise JWTError("Missing claims")
-
-        return {"user_id": user_id, "email": email, "role": role}
     except JWTError:
         raise Unauthorized("Invalid or expired token")
+    return payload["sub"]

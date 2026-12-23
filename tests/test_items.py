@@ -112,9 +112,9 @@ def test_add_item_nonexistent_assignee(client):
 
 
 def test_add_item_unauthenticated(client):
-    """Adding an item without auth returns 403."""
+    """Adding an item without auth returns 401."""
     resp = client.post("/handoffs/some-id/items", json={})
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 # ── list items ────────────────────────────────────────────────────────────────
