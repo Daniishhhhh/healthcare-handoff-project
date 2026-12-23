@@ -5,6 +5,7 @@ from typing import List
 from sqlalchemy.orm import Session
 import uuid
 
+from app.db.unit_of_work import unit_of_work
 from app.models.handoff import Handoff, HandoffStatusEnum
 from app.models.escalation_event import EscalationEvent
 from app.repositories.handoff_repo import HandoffRepository
@@ -80,6 +81,8 @@ class EscalationService:
         """
         Background job: Check for overdue items in ACCEPTED handoffs.
         Escalate any handoff with items past their due date.
+
+        Not called from a request, so it commits itself, one handoff at a time.
         
         Returns: List of escalation events created
         """
@@ -103,13 +106,14 @@ class EscalationService:
             if handoff.id in escalated_handoff_ids:
                 continue
 
-            event = self.escalate_handoff(
-                handoff_id=handoff.id,
-                triggered_by="AUTO",
-                reason=f"Item '{item.title}' overdue since {item.due_date}",
-                user_id=None,  # System action
-                action_taken="Auto-escalated by background job",
-            )
+            with unit_of_work(self.db):
+                event = self.escalate_handoff(
+                    handoff_id=handoff.id,
+                    triggered_by="AUTO",
+                    reason=f"Item '{item.title}' overdue since {item.due_date}",
+                    user_id=None,  # System action
+                    action_taken="Auto-escalated by background job",
+                )
             
             escalated_events.append(event)
             escalated_handoff_ids.add(handoff.id)

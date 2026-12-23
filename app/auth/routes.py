@@ -6,6 +6,7 @@ from datetime import timedelta
 import uuid
 
 from app.db.database import get_db
+from app.db.unit_of_work import unit_of_work
 from app.auth.schemas import SignupRequest, LoginRequest, TokenResponse, UserResponse, HealthCheck
 from app.models.user import User, RoleEnum
 from app.utils import hash_password, verify_password, create_access_token
@@ -23,35 +24,36 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
     
     repo = UserRepository(db)
     
-    existing_user = repo.find_by_email(request.email)
-    if existing_user:
-        raise EmailAlreadyExists(request.email)
+    with unit_of_work(db):
+        existing_user = repo.find_by_email(request.email)
+        if existing_user:
+            raise EmailAlreadyExists(request.email)
     
-    if not _is_strong_password(request.password):
-        raise ValidationError(
-            "Password must contain at least 1 uppercase, 1 digit, and 1 special character",
-            {"password": "Invalid password complexity"}
+        if not _is_strong_password(request.password):
+            raise ValidationError(
+                "Password must contain at least 1 uppercase, 1 digit, and 1 special character",
+                {"password": "Invalid password complexity"}
+            )
+    
+        user = User(
+            id=str(uuid.uuid4()),
+            email=request.email,
+            hashed_password=hash_password(request.password),
+            role=request.role,
+            is_active=True,
         )
     
-    user = User(
-        id=str(uuid.uuid4()),
-        email=request.email,
-        hashed_password=hash_password(request.password),
-        role=request.role,
-        is_active=True,
-    )
+        user = repo.create(user)
     
-    user = repo.create(user)
-    
-    audit = AuditService(db)
-    audit.log_action(
-        user_id=user.id,
-        entity_type="USER",
-        entity_id=user.id,
-        action="CREATE",
-        new_values=user.to_dict(),
-        reason=f"User {user.email} created account",
-    )
+        audit = AuditService(db)
+        audit.log_action(
+            user_id=user.id,
+            entity_type="USER",
+            entity_id=user.id,
+            action="CREATE",
+            new_values=user.to_dict(),
+            reason=f"User {user.email} created account",
+        )
     
     return UserResponse(
         id=user.id,

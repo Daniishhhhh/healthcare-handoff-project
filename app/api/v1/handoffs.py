@@ -6,6 +6,7 @@ from app.models.handoff import HandoffStatusEnum
 import uuid
 
 from app.db.database import get_db
+from app.db.unit_of_work import unit_of_work
 from app.dependencies import get_current_user, require_role, CurrentUser
 from app.schemas.handoff import HandoffCreate, HandoffResponse
 from app.services.handoff_service import HandoffService
@@ -27,17 +28,18 @@ async def create_handoff(
     
     service = HandoffService(db)
     
-    handoff = service.create_handoff(
-        patient_id=request.patient_id,
-        created_by=current_user.user_id,
-        assigned_to=request.assigned_to,
-        priority=request.priority.value,
-        diagnosis_summary=request.diagnosis_summary,
-        pending_tests=request.pending_tests,
-        medication_changes=request.medication_changes,
-        follow_up_deadline=request.follow_up_deadline,
-        additional_notes=request.additional_notes,
-    )
+    with unit_of_work(db):
+        handoff = service.create_handoff(
+            patient_id=request.patient_id,
+            created_by=current_user.user_id,
+            assigned_to=request.assigned_to,
+            priority=request.priority.value,
+            diagnosis_summary=request.diagnosis_summary,
+            pending_tests=request.pending_tests,
+            medication_changes=request.medication_changes,
+            follow_up_deadline=request.follow_up_deadline,
+            additional_notes=request.additional_notes,
+        )
     
     return HandoffResponse(
         id=handoff.id,
@@ -106,17 +108,18 @@ async def update_handoff(
     
     service = HandoffService(db)
     
-    handoff = service.update_handoff(
-        handoff_id=handoff_id,
-        user_id=current_user.user_id,
-        diagnosis_summary=request.diagnosis_summary,
-        pending_tests=request.pending_tests,
-        medication_changes=request.medication_changes,
-        follow_up_deadline=request.follow_up_deadline,
-        additional_notes=request.additional_notes,
-        priority=request.priority.value,
-        assigned_to=request.assigned_to,
-    )
+    with unit_of_work(db):
+        handoff = service.update_handoff(
+            handoff_id=handoff_id,
+            user_id=current_user.user_id,
+            diagnosis_summary=request.diagnosis_summary,
+            pending_tests=request.pending_tests,
+            medication_changes=request.medication_changes,
+            follow_up_deadline=request.follow_up_deadline,
+            additional_notes=request.additional_notes,
+            priority=request.priority.value,
+            assigned_to=request.assigned_to,
+        )
     
     return HandoffResponse(
         id=handoff.id,
@@ -171,38 +174,39 @@ async def accept_handoff(
     service = HandoffService(db)
     readiness_service = ReadinessService(db)
     
-    handoff = service.handoff_repo.get(handoff_id)
-    if not handoff:
-        raise ResourceNotFound("Handoff", handoff_id)
+    with unit_of_work(db):
+        handoff = service.handoff_repo.get(handoff_id)
+        if not handoff:
+            raise ResourceNotFound("Handoff", handoff_id)
     
-    if current_user.user_id != handoff.assigned_to and not current_user.is_admin():
-        raise Forbidden("Only assigned user can accept handoff")
+        if current_user.user_id != handoff.assigned_to and not current_user.is_admin():
+            raise Forbidden("Only assigned user can accept handoff")
     
-    # Validate readiness
-    readiness_service.assert_ready(handoff)
+        # Validate readiness
+        readiness_service.assert_ready(handoff)
     
-    # Update readiness check result
-    result = readiness_service.validate_handoff(handoff)
-    handoff.is_ready = result["is_ready"]
-    handoff.last_readiness_check_at = datetime.utcnow()
-    handoff.readiness_check_result = result
+        # Update readiness check result
+        result = readiness_service.validate_handoff(handoff)
+        handoff.is_ready = result["is_ready"]
+        handoff.last_readiness_check_at = datetime.utcnow()
+        handoff.readiness_check_result = result
     
-    # Transition: DRAFT → PENDING_REVIEW (if needed)
-    if handoff.status == HandoffStatusEnum.DRAFT:
+        # Transition: DRAFT → PENDING_REVIEW (if needed)
+        if handoff.status == HandoffStatusEnum.DRAFT:
+            handoff = service.transition_status(
+                handoff_id=handoff_id,
+                new_status="PENDING_REVIEW",
+                user_id=current_user.user_id,
+                reason="User submitted for review",
+            )
+    
+        # Transition: PENDING_REVIEW → ACCEPTED
         handoff = service.transition_status(
             handoff_id=handoff_id,
-            new_status="PENDING_REVIEW",
+            new_status="ACCEPTED",
             user_id=current_user.user_id,
-            reason="User submitted for review",
+            reason="User accepted handoff after readiness check",
         )
-    
-    # Transition: PENDING_REVIEW → ACCEPTED
-    handoff = service.transition_status(
-        handoff_id=handoff_id,
-        new_status="ACCEPTED",
-        user_id=current_user.user_id,
-        reason="User accepted handoff after readiness check",
-    )
     
     return HandoffResponse(
         id=handoff.id,
@@ -236,13 +240,14 @@ async def escalate_handoff(
     service = EscalationService(db)
     handoff_service = HandoffService(db)
     
-    event = service.escalate_handoff(
-        handoff_id=handoff_id,
-        triggered_by="MANUAL",
-        reason=reason,
-        user_id=current_user.user_id,
-        action_taken=f"Escalated by {current_user.email}",
-    )
+    with unit_of_work(db):
+        event = service.escalate_handoff(
+            handoff_id=handoff_id,
+            triggered_by="MANUAL",
+            reason=reason,
+            user_id=current_user.user_id,
+            action_taken=f"Escalated by {current_user.email}",
+        )
     
     handoff = handoff_service.handoff_repo.get(handoff_id)
     
@@ -269,20 +274,21 @@ async def complete_handoff(
     
     service = HandoffService(db)
     
-    handoff = service.handoff_repo.get(handoff_id)
-    if not handoff:
-        raise ResourceNotFound("Handoff", handoff_id)
+    with unit_of_work(db):
+        handoff = service.handoff_repo.get(handoff_id)
+        if not handoff:
+            raise ResourceNotFound("Handoff", handoff_id)
     
-    # Only assigned_to or creator can complete
-    if current_user.user_id not in [handoff.assigned_to, handoff.created_by] and not current_user.is_admin():
-        raise Forbidden("Not authorized to complete this handoff")
+        # Only assigned_to or creator can complete
+        if current_user.user_id not in [handoff.assigned_to, handoff.created_by] and not current_user.is_admin():
+            raise Forbidden("Not authorized to complete this handoff")
     
-    handoff = service.transition_status(
-        handoff_id=handoff_id,
-        new_status="COMPLETED",
-        user_id=current_user.user_id,
-        reason="Handoff completed",
-    )
+        handoff = service.transition_status(
+            handoff_id=handoff_id,
+            new_status="COMPLETED",
+            user_id=current_user.user_id,
+            reason="Handoff completed",
+        )
     
     return HandoffResponse(
         id=handoff.id,

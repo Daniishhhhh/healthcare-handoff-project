@@ -126,3 +126,33 @@ def second_doctor_auth_headers(client):
     assert login_response.status_code == 200
     token = login_response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+@pytest.fixture
+def file_sessions(tmp_path):
+    """Session factory over a database file, so each session has its own connection."""
+    engine = make_engine(
+        f"sqlite:///{(tmp_path / 'app.db').as_posix()}",
+        connect_args={"timeout": 0.2},
+    )
+    Base.metadata.create_all(bind=engine)
+    yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    engine.dispose()
+
+
+@pytest.fixture
+def file_client(file_sessions):
+    """Client that, like production, opens a new session for every request."""
+
+    def override_get_db():
+        db = file_sessions()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    with TestClient(app, raise_server_exceptions=False) as test_client:
+        yield test_client
+
+    app.dependency_overrides.clear()

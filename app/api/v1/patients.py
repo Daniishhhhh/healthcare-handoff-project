@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 import uuid
 
 from app.db.database import get_db
+from app.db.unit_of_work import unit_of_work
 from app.dependencies import get_current_user, require_role, CurrentUser
 from app.schemas.patient import PatientCreate, PatientResponse
 from app.models.patient import Patient
@@ -26,28 +27,29 @@ async def create_patient(
     repo = PatientRepository(db)
     audit = AuditService(db)
     
-    existing = repo.find_by_mrn(request.mrn)
-    if existing:
-        raise MRNAlreadyExists(request.mrn)
+    with unit_of_work(db):
+        existing = repo.find_by_mrn(request.mrn)
+        if existing:
+            raise MRNAlreadyExists(request.mrn)
     
-    patient = Patient(
-        id=str(uuid.uuid4()),
-        mrn=request.mrn,
-        name=request.name,
-        date_of_birth=request.date_of_birth,
-        created_by=current_user.user_id,
-    )
+        patient = Patient(
+            id=str(uuid.uuid4()),
+            mrn=request.mrn,
+            name=request.name,
+            date_of_birth=request.date_of_birth,
+            created_by=current_user.user_id,
+        )
     
-    patient = repo.create(patient)
+        patient = repo.create(patient)
     
-    audit.log_action(
-        user_id=current_user.user_id,
-        entity_type="PATIENT",
-        entity_id=patient.id,
-        action="CREATE",
-        new_values=patient.to_dict(),
-        reason=f"User {current_user.email} created patient",
-    )
+        audit.log_action(
+            user_id=current_user.user_id,
+            entity_type="PATIENT",
+            entity_id=patient.id,
+            action="CREATE",
+            new_values=patient.to_dict(),
+            reason=f"User {current_user.email} created patient",
+        )
     
     return PatientResponse(
         id=patient.id,

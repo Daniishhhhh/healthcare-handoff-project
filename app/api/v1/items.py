@@ -7,6 +7,7 @@ from typing import Optional
 from datetime import datetime
 
 from app.db.database import get_db
+from app.db.unit_of_work import unit_of_work
 from app.dependencies import get_current_user, CurrentUser
 from app.schemas.item import ItemCreate, ItemResponse
 from app.services.handoff_service import HandoffService
@@ -31,15 +32,16 @@ async def add_item(
     
     service = HandoffService(db)
     
-    item = service.add_item(
-        handoff_id=handoff_id,
-        title=request.title,
-        item_type=request.item_type.value,
-        assigned_to=request.assigned_to,
-        user_id=current_user.user_id,
-        description=request.description,
-        due_date=request.due_date,
-    )
+    with unit_of_work(db):
+        item = service.add_item(
+            handoff_id=handoff_id,
+            title=request.title,
+            item_type=request.item_type.value,
+            assigned_to=request.assigned_to,
+            user_id=current_user.user_id,
+            description=request.description,
+            due_date=request.due_date,
+        )
     
     return ItemResponse(
         id=item.id,
@@ -108,18 +110,19 @@ async def update_item_status(
     
     service = HandoffService(db)
     
-    # Verify item exists and belongs to handoff
-    item = service.item_repo.get(item_id)
-    if not item or item.handoff_id != handoff_id:
-        raise ResourceNotFound("HandoffItem", item_id)
+    with unit_of_work(db):
+        # Verify item exists and belongs to handoff
+        item = service.item_repo.get(item_id)
+        if not item or item.handoff_id != handoff_id:
+            raise ResourceNotFound("HandoffItem", item_id)
     
-    # Update item status
-    item = service.update_item_status(
-        item_id=item_id,
-        new_status=request.status,
-        user_id=current_user.user_id,
-        reason=f"Status updated to {request.status}",
-    )
+        # Update item status
+        item = service.update_item_status(
+            item_id=item_id,
+            new_status=request.status,
+            user_id=current_user.user_id,
+            reason=f"Status updated to {request.status}",
+        )
     
     return ItemResponse(
         id=item.id,
