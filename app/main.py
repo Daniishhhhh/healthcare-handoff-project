@@ -1,10 +1,13 @@
 """FastAPI application factory."""
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from sqlalchemy.exc import OperationalError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from http import HTTPStatus
 import logging
 import os
 
@@ -47,6 +50,36 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.detail,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def request_error_handler(request, exc: RequestValidationError):
+        # field and message only: the raw errors echo the input, passwords included
+        errors = {}
+        for error in exc.errors():
+            location = error["loc"]
+            field = ".".join(str(part) for part in location[1:]) or str(location[0])
+            errors[field] = error["msg"]
+
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": "VALIDATION_ERROR",
+                "message": "Validation failed",
+                "details": errors,
+            },
+        )
+
+    # unknown paths and methods; the API's own exceptions have their handler above
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request, exc: StarletteHTTPException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error": HTTPStatus(exc.status_code).name,
+                "message": str(exc.detail),
+            },
+            headers=exc.headers,
         )
 
     @app.exception_handler(ValidationError)
