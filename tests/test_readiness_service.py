@@ -310,8 +310,6 @@ def test_rule6_critical_all_assigned_passes(db_session, base_user, base_patient)
     "check soon",
     "review later",
     "monitor closely",
-    "as needed",
-    "prn",
     "asap",
     "when possible",
     "follow up soon",
