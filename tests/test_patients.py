@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests import helpers
+
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -93,7 +95,7 @@ def test_create_patient_empty_name(client, auth_headers):
 # ── get patient ───────────────────────────────────────────────────────────────
 
 def test_get_patient_success(client, auth_headers):
-    """Any authenticated user can retrieve a patient by ID."""
+    """The creator can retrieve a patient by ID."""
     created = _create_patient(client, auth_headers)
     patient_id = created.json()["id"]
 
@@ -104,12 +106,30 @@ def test_get_patient_success(client, auth_headers):
     assert data["mrn"] == "MRN-001"
 
 
-def test_get_patient_nurse_can_read(client, auth_headers, nurse_auth_headers):
-    """A nurse (non-creator) can still read a patient record."""
-    created = _create_patient(client, auth_headers)
-    patient_id = created.json()["id"]
+def test_get_patient_unrelated_nurse_forbidden(client, auth_headers, nurse_auth_headers):
+    """A nurse with no handoff or task for the patient cannot read the record."""
+    patient_id = _create_patient(client, auth_headers).json()["id"]
 
     response = client.get(f"/patients/{patient_id}", headers=nurse_auth_headers)
+    assert response.status_code == 403
+
+
+def test_get_patient_nurse_with_a_task_can_read(client, auth_headers):
+    """A nurse who has a task in one of the patient's handoffs can read the record."""
+    patient_id = _create_patient(client, auth_headers).json()["id"]
+    receiver_id, _ = helpers.user(client, "receiver@example.com")
+    nurse_id, nurse = helpers.user(client, "task-nurse@example.com", "nurse")
+    handoff = client.post(
+        "/handoffs", json=helpers.handoff_body(patient_id, receiver_id), headers=auth_headers
+    )
+    item = client.post(
+        f"/handoffs/{handoff.json()['id']}/items",
+        json=helpers.item_body(nurse_id),
+        headers=auth_headers,
+    )
+    assert item.status_code == 201, item.text
+
+    response = client.get(f"/patients/{patient_id}", headers=nurse)
     assert response.status_code == 200
 
 

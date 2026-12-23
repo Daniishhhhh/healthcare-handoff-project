@@ -1,0 +1,188 @@
+"""Every endpoint against every kind of caller, with the exact status for each.
+
+Each cell gets its own database, built through the ORM in the state where an
+allowed caller really succeeds, so one cell cannot change the next.
+"""
+
+import uuid
+from datetime import date, datetime, timedelta
+
+import pytest
+from fastapi.routing import APIRoute
+
+from app.main import app
+from app.models.handoff import Handoff, HandoffPriorityEnum, HandoffStatusEnum
+from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
+from app.models.patient import Patient
+from app.models.user import RoleEnum, User
+from app.utils import create_access_token, hash_password
+from tests import helpers
+
+ACTORS = (
+    "anonymous",
+    "unrelated_intern",
+    "unrelated_doctor",
+    "sender",
+    "receiver",
+    "item_assignee",
+    "admin",
+    "inactive_user",
+)
+
+ROLES = {
+    "unrelated_intern": RoleEnum.INTERN,
+    "unrelated_doctor": RoleEnum.DOCTOR,
+    "sender": RoleEnum.DOCTOR,
+    "receiver": RoleEnum.DOCTOR,
+    "item_assignee": RoleEnum.NURSE,
+    "admin": RoleEnum.ADMIN,
+    # would be allowed everywhere if it were still active
+    "inactive_user": RoleEnum.ADMIN,
+    # a second possible receiver, so "create" never names the caller
+    "colleague": RoleEnum.DOCTOR,
+}
+
+
+class Scene:
+    def __init__(self, db, status: HandoffStatusEnum):
+        hashed = hash_password(helpers.PASSWORD)
+        self.ids = {}
+        for name, role in ROLES.items():
+            user_id = str(uuid.uuid4())
+            db.add(
+                User(
+                    id=user_id,
+                    email=f"{name}@example.com",
+                    hashed_password=hashed,
+                    role=role,
+                    is_active=True,
+                )
+            )
+            self.ids[name] = user_id
+        db.flush()
+
+        db.add(
+            Patient(
+                id="patient-1",
+                mrn="MRN-M1",
+                name="Synthetic Patient",
+                date_of_birth=date(1980, 1, 1),
+                created_by=self.ids["sender"],
+            )
+        )
+        db.flush()
+        db.add(
+            Handoff(
+                id="handoff-1",
+                patient_id="patient-1",
+                created_by=self.ids["sender"],
+                assigned_to=self.ids["receiver"],
+                status=status,
+                priority=HandoffPriorityEnum.MEDIUM,
+                diagnosis_summary="Stable, awaiting discharge.",
+                follow_up_deadline=datetime.utcnow() + timedelta(days=7),
+            )
+        )
+        db.flush()
+        db.add(
+            HandoffItem(
+                id="item-1",
+                handoff_id="handoff-1",
+                title="Book clinic visit",
+                item_type=ItemTypeEnum.FOLLOW_UP,
+                assigned_to=self.ids["item_assignee"],
+                status=ItemStatusEnum.COMPLETED
+                if status == HandoffStatusEnum.ACCEPTED
+                else ItemStatusEnum.OPEN,
+            )
+        )
+        db.commit()
+        db.query(User).filter(User.id == self.ids["inactive_user"]).update({"is_active": False})
+        db.commit()
+
+    def headers(self, actor: str) -> dict:
+        if actor == "anonymous":
+            return {}
+        token = create_access_token(self.ids[actor], f"{actor}@example.com", ROLES[actor].value)
+        return {"Authorization": f"Bearer {token}"}
+
+
+def row(anonymous, unrelated_intern, unrelated_doctor, sender, receiver, item_assignee, admin, inactive_user):
+    return dict(zip(ACTORS, (anonymous, unrelated_intern, unrelated_doctor, sender,
+                             receiver, item_assignee, admin, inactive_user)))
+
+
+def everyone(status):
+    return dict.fromkeys(ACTORS, status)
+
+
+def signed_in(status):
+    return {**everyone(status), "anonymous": 401, "inactive_user": 401}
+
+
+DRAFT = HandoffStatusEnum.DRAFT
+PENDING = HandoffStatusEnum.PENDING_REVIEW
+ACCEPTED = HandoffStatusEnum.ACCEPTED
+
+H = "/handoffs/{handoff_id}"
+I = H + "/items/{item_id}"
+
+#                                        anon  intern doctor sender recv  item  admin inactive
+MATRIX = {
+    ("POST", "/auth/signup"):            (everyone(201), DRAFT),
+    ("POST", "/auth/login"):             (everyone(200), DRAFT),
+    ("GET", "/auth/health"):             (everyone(200), DRAFT),
+    ("POST", "/patients"):               (row(401, 403, 201, 201, 201, 403, 201, 401), DRAFT),
+    ("GET", "/patients/{patient_id}"):   (row(401, 403, 403, 200, 200, 200, 200, 401), DRAFT),
+    ("POST", "/handoffs"):               (row(401, 403, 403, 201, 201, 403, 201, 401), DRAFT),
+    ("GET", H):                          (row(401, 403, 403, 200, 200, 403, 200, 401), DRAFT),
+    ("PATCH", H):                        (row(401, 403, 403, 200, 403, 403, 403, 401), DRAFT),
+    ("POST", H + "/readiness-check"):    (row(401, 403, 403, 200, 200, 403, 200, 401), DRAFT),
+    ("POST", H + "/accept"):             (row(401, 403, 403, 403, 200, 403, 403, 401), PENDING),
+    ("POST", H + "/escalate"):           (row(401, 403, 403, 200, 200, 403, 200, 401), PENDING),
+    ("POST", H + "/complete"):           (row(401, 403, 403, 200, 200, 403, 200, 401), ACCEPTED),
+    ("POST", H + "/items"):              (row(401, 403, 403, 201, 201, 403, 201, 401), DRAFT),
+    ("GET", H + "/items"):               (row(401, 403, 403, 200, 200, 403, 200, 401), DRAFT),
+    ("GET", I):                          (row(401, 403, 403, 200, 200, 200, 200, 401), DRAFT),
+    ("PATCH", I):                        (row(401, 403, 403, 200, 200, 200, 200, 401), DRAFT),
+}
+
+
+def body(method: str, path: str, scene: Scene):
+    handoff = helpers.handoff_body("patient-1", scene.ids["colleague"])
+    bodies = {
+        ("POST", "/auth/signup"): {"email": "new@example.com", "password": helpers.PASSWORD},
+        ("POST", "/auth/login"): {"email": "sender@example.com", "password": helpers.PASSWORD},
+        ("POST", "/patients"): helpers.patient_body("MRN-M2"),
+        ("POST", "/handoffs"): handoff,
+        ("PATCH", H): handoff,
+        ("POST", H + "/escalate"): {"reason": "Condition changed"},
+        ("POST", H + "/items"): helpers.item_body(scene.ids["item_assignee"]),
+        ("PATCH", I): {"status": "IN_PROGRESS"},
+    }
+    return bodies.get((method, path))
+
+
+@pytest.mark.parametrize("actor", ACTORS)
+@pytest.mark.parametrize("method,path", MATRIX, ids=[f"{m} {p}" for m, p in MATRIX])
+def test_matrix(client, db_session, method, path, actor):
+    expected, status = MATRIX[(method, path)]
+    scene = Scene(db_session, status)
+    url = path.format(patient_id="patient-1", handoff_id="handoff-1", item_id="item-1")
+
+    response = client.request(
+        method, url, json=body(method, path, scene), headers=scene.headers(actor)
+    )
+
+    assert response.status_code == expected[actor], response.text
+
+
+def test_every_route_is_in_the_matrix():
+    routes = {
+        (method, route.path)
+        for route in app.routes
+        if isinstance(route, APIRoute)
+        for method in route.methods
+    }
+
+    assert routes == set(MATRIX)

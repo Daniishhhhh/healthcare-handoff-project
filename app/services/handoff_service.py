@@ -16,7 +16,6 @@ from app.services.audit_service import AuditService
 from app.exceptions import (
     ResourceNotFound,
     InvalidStateTransition,
-    Forbidden,
 )
 
 
@@ -39,6 +38,18 @@ class HandoffService:
         self.patient_repo = PatientRepository(db)
         self.user_repo = UserRepository(db)
         self.audit_service = AuditService(db)
+
+    def require_handoff(self, handoff_id: str) -> Handoff:
+        handoff = self.handoff_repo.get(handoff_id)
+        if not handoff:
+            raise ResourceNotFound("Handoff", handoff_id)
+        return handoff
+
+    def require_item(self, handoff_id: str, item_id: str) -> HandoffItem:
+        item = self.item_repo.get(item_id)
+        if not item or item.handoff_id != handoff_id:
+            raise ResourceNotFound("HandoffItem", item_id)
+        return item
 
     def create_handoff(
         self,
@@ -104,15 +115,9 @@ class HandoffService:
         expected_version: Optional[int] = None,
         **kwargs,
     ) -> Handoff:
-        """Update handoff (only allowed in DRAFT status)."""
+        """Update handoff (only allowed in DRAFT status). The route authorises the caller."""
         
-        handoff = self.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
-        
-        # Only creator or admin can update
-        if handoff.created_by != user_id:
-            raise Forbidden("Only creator can update handoff")
+        handoff = self.require_handoff(handoff_id)
         check_version(handoff, expected_version)
         
         # Only allow updates in DRAFT status

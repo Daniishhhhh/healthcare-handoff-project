@@ -7,6 +7,7 @@ from typing import Optional
 from datetime import datetime
 
 from app.api.v1.serializers import item_response
+from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
 from app.models.handoff import Handoff
@@ -14,7 +15,6 @@ from app.models.handoff_item import HandoffItem
 from app.dependencies import get_current_user, CurrentUser
 from app.schemas.item import ItemCreate, ItemResponse
 from app.services.handoff_service import HandoffService
-from app.exceptions import ResourceNotFound, Forbidden
 
 router = APIRouter(prefix="/handoffs", tags=["items"])
 
@@ -37,6 +37,7 @@ async def add_item(
     service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
+        policy.require_participant(current_user, service.require_handoff(handoff_id))
         item = service.add_item(
             handoff_id=handoff_id,
             title=request.title,
@@ -60,14 +61,8 @@ async def list_items(
     """List all items in a handoff."""
     
     service = HandoffService(db)
-    data = service.get_handoff_with_items(handoff_id)
-    
-    handoff = data["handoff"]
-    items = data["items"]
-    
-    # Check authorization
-    if not (current_user.user_id in [handoff.created_by, handoff.assigned_to] or current_user.is_admin()):
-        raise Forbidden("Not authorized to view this handoff")
+    policy.require_participant(current_user, service.require_handoff(handoff_id))
+    items = service.item_repo.find_by_handoff(handoff_id)
     
     return {
         "handoff_id": handoff_id,
@@ -92,10 +87,9 @@ async def update_item_status(
     service = HandoffService(db)
     
     with unit_of_work(db, HandoffItem, item_id, handoff_id=handoff_id):
-        # Verify item exists and belongs to handoff
-        item = service.item_repo.get(item_id)
-        if not item or item.handoff_id != handoff_id:
-            raise ResourceNotFound("HandoffItem", item_id)
+        handoff = service.require_handoff(handoff_id)
+        item = service.require_item(handoff_id, item_id)
+        policy.require_item_access(current_user, handoff, item)
     
         # Update item status
         item = service.update_item_status(
@@ -120,13 +114,8 @@ async def get_item(
     
     service = HandoffService(db)
     
-    item = service.item_repo.get(item_id)
-    if not item or item.handoff_id != handoff_id:
-        raise ResourceNotFound("HandoffItem", item_id)
-    
-    # Check authorization via handoff
-    handoff = service.handoff_repo.get(handoff_id)
-    if not (current_user.user_id in [handoff.created_by, handoff.assigned_to] or current_user.is_admin()):
-        raise Forbidden("Not authorized to view this item")
+    handoff = service.require_handoff(handoff_id)
+    item = service.require_item(handoff_id, item_id)
+    policy.require_item_access(current_user, handoff, item)
     
     return item_response(item)

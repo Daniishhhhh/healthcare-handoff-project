@@ -128,3 +128,39 @@ def test_refused_role_does_not_reveal_whether_the_email_exists(client):
     helpers.register(client, "new@example.com")
 
     assert signup(client, role="admin").json()["error"] == "ROLE_NOT_SELF_ASSIGNABLE"
+
+
+# ── authorise before anything that says something about the record ────────────
+
+@pytest.fixture
+def world(client):
+    return helpers.World(client)
+
+
+def test_outsider_with_a_stale_version_gets_403_not_the_current_version(world):
+    item = world.add_item()
+    _, outsider = helpers.user(world.client, "outsider@example.com")
+    stale = {"expected_version": 99}
+    calls = [
+        world.client.patch(
+            world.url,
+            json=helpers.handoff_body(world.patient_id, world.receiver_id, **stale),
+            headers=outsider,
+        ),
+        world.client.post(f"{world.url}/accept", json=stale, headers=outsider),
+        world.client.post(f"{world.url}/complete", json=stale, headers=outsider),
+        world.client.post(f"{world.url}/escalate", json={"reason": "x", **stale}, headers=outsider),
+        world.client.post(
+            f"{world.url}/items",
+            json=helpers.item_body(world.receiver_id, **stale),
+            headers=outsider,
+        ),
+        world.client.patch(
+            f"{world.url}/items/{item['id']}",
+            json={"status": "COMPLETED", **stale},
+            headers=outsider,
+        ),
+    ]
+
+    assert [c.status_code for c in calls] == [403] * len(calls)
+    assert not any("current_version" in c.text for c in calls)

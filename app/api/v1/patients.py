@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 import uuid
 
+from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
 from app.dependencies import get_current_user, require_role, CurrentUser
@@ -76,6 +77,7 @@ async def get_patient(
     
     if not patient:
         raise ResourceNotFound("Patient", patient_id)
+    policy.require_patient_access(db, current_user, patient)
     
     return PatientResponse(
         id=patient.id,

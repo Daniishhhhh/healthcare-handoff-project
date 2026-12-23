@@ -6,6 +6,7 @@ from app.models.handoff import Handoff, HandoffStatusEnum
 import uuid
 
 from app.api.v1.serializers import handoff_response
+from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
 from app.db.versioning import check_version
@@ -20,7 +21,7 @@ from app.schemas.handoff import (
 from app.services.handoff_service import HandoffService
 from app.services.readiness_service import ReadinessService
 from app.services.escalation_service import EscalationService
-from app.exceptions import ResourceNotFound, Forbidden
+from app.exceptions import ResourceNotFound
 from datetime import datetime
 from typing import Optional
 from app.times import utc_iso
@@ -39,6 +40,11 @@ async def create_handoff(
     service = HandoffService(db)
     
     with unit_of_work(db):
+        patient = service.patient_repo.get(request.patient_id)
+        if not patient:
+            raise ResourceNotFound("Patient", request.patient_id)
+        policy.require_patient_access(db, current_user, patient)
+
         handoff = service.create_handoff(
             patient_id=request.patient_id,
             created_by=current_user.user_id,
@@ -63,12 +69,8 @@ async def get_handoff(
     """Get handoff by ID."""
     
     service = HandoffService(db)
-    data = service.get_handoff_with_items(handoff_id)
-    handoff = data["handoff"]
-    
-    # Check authorization (creator, assigned_to, or admin)
-    if not (current_user.user_id in [handoff.created_by, handoff.assigned_to] or current_user.is_admin()):
-        raise Forbidden("Not authorized to view this handoff")
+    handoff = service.require_handoff(handoff_id)
+    policy.require_participant(current_user, handoff)
     
     return handoff_response(handoff)
 
@@ -85,6 +87,7 @@ async def update_handoff(
     service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
+        policy.require_sender(current_user, service.require_handoff(handoff_id))
         handoff = service.update_handoff(
             handoff_id=handoff_id,
             user_id=current_user.user_id,
@@ -112,13 +115,8 @@ async def check_readiness(
     service = HandoffService(db)
     readiness_service = ReadinessService(db)
     
-    handoff = service.handoff_repo.get(handoff_id)
-    if not handoff:
-        raise ResourceNotFound("Handoff", handoff_id)
-    
-    # Check authorization
-    if not (current_user.user_id in [handoff.created_by, handoff.assigned_to] or current_user.is_admin()):
-        raise Forbidden("Not authorized to check this handoff")
+    handoff = service.require_handoff(handoff_id)
+    policy.require_participant(current_user, handoff)
     
     return readiness_service.get_readiness_summary(handoff)
 
@@ -136,12 +134,8 @@ async def accept_handoff(
     readiness_service = ReadinessService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
-        handoff = service.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
-    
-        if current_user.user_id != handoff.assigned_to and not current_user.is_admin():
-            raise Forbidden("Only assigned user can accept handoff")
+        handoff = service.require_handoff(handoff_id)
+        policy.require_receiver(current_user, handoff)
         # checked once here: going from DRAFT bumps the version twice
         check_version(handoff, request.expected_version if request else None)
     
@@ -187,6 +181,7 @@ async def escalate_handoff(
     handoff_service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
+        policy.require_participant(current_user, handoff_service.require_handoff(handoff_id))
         event = service.escalate_handoff(
             handoff_id=handoff_id,
             triggered_by="MANUAL",
@@ -223,13 +218,7 @@ async def complete_handoff(
     service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
-        handoff = service.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
-    
-        # Only assigned_to or creator can complete
-        if current_user.user_id not in [handoff.assigned_to, handoff.created_by] and not current_user.is_admin():
-            raise Forbidden("Not authorized to complete this handoff")
+        policy.require_participant(current_user, service.require_handoff(handoff_id))
     
         handoff = service.transition_status(
             handoff_id=handoff_id,
