@@ -1,6 +1,7 @@
 """The handoff state machine, as docs/API_CONTRACT.md describes it."""
 
 import ast
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -268,3 +269,37 @@ def test_items_are_frozen_once_the_handoff_is_completed(file_sessions, world):
     with file_sessions() as db:
         assert db.query(HandoffItem).count() == 1
         assert db.get(HandoffItem, item["id"]).status == ItemStatusEnum.OPEN
+
+
+# ── item status ──────────────────────────────────────────────────────────────
+
+def set_item(world, item, status):
+    return world.client.patch(
+        f"{world.url}/items/{item['id']}", json={"status": status}, headers=world.sender
+    )
+
+
+@pytest.mark.parametrize("status", ["OPEN", "IN_PROGRESS"])
+def test_reopening_an_item_clears_completed_at(world, status):
+    item = world.add_item()
+    assert set_item(world, item, "COMPLETED").json()["completed_at"]
+
+    response = set_item(world, item, status)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == status
+    assert response.json()["completed_at"] is None
+
+
+def test_completing_an_item_twice_keeps_the_first_time(world):
+    item = world.add_item()
+    first = set_item(world, item, "COMPLETED").json()["completed_at"]
+    time.sleep(0.05)
+
+    assert set_item(world, item, "COMPLETED").json()["completed_at"] == first
+
+
+def test_unknown_item_status_is_an_invalid_body(world):
+    item = world.add_item()
+
+    assert_error(set_item(world, item, "CANCELLED"), 422, "VALIDATION_ERROR")

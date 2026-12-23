@@ -313,7 +313,11 @@ class HandoffService:
         reason: Optional[str] = None,
         expected_version: Optional[int] = None,
     ) -> HandoffItem:
-        """Update item status (OPEN -> IN_PROGRESS -> COMPLETED)."""
+        """Move an item between OPEN, IN_PROGRESS and COMPLETED, in any direction.
+
+        A finished item can be reopened (a tick made by mistake) for as long as
+        the handoff itself is not completed.
+        """
         
         item = self.item_repo.get(item_id)
         if not item:
@@ -331,7 +335,9 @@ class HandoffService:
         old_status = item.status.value
         item.status = status_enum
 
-        if status_enum == ItemStatusEnum.COMPLETED:
+        if status_enum != ItemStatusEnum.COMPLETED:
+            item.completed_at = None
+        elif item.completed_at is None:
             item.completed_at = datetime.utcnow()
 
         touch(item)

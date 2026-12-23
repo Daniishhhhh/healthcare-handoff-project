@@ -249,7 +249,7 @@ def test_update_item_status_to_completed(client):
 
 
 def test_update_item_status_invalid(client):
-    """Updating item with an invalid status returns 409."""
+    """An unknown status is an invalid body: 422."""
     creator_headers = _signup_and_login(client, "item_creator13@example.com", "doctor")
     assignee_id = helpers.register(client, "item_assignee13@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT13")
@@ -261,7 +261,7 @@ def test_update_item_status_invalid(client):
         json={"status": "CANCELLED"},
         headers=creator_headers,
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 422
 
 
 def test_update_item_nonexistent(client):

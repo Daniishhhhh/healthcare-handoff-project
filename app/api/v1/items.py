@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, field_validator
 from typing import Optional
 from datetime import datetime
 
@@ -11,7 +11,7 @@ from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
 from app.models.handoff import Handoff
-from app.models.handoff_item import HandoffItem
+from app.models.handoff_item import HandoffItem, ItemStatusEnum
 from app.dependencies import get_current_user, CurrentUser
 from app.schemas.item import ItemCreate, ItemResponse
 from app.services.handoff_service import HandoffService
@@ -21,8 +21,13 @@ router = APIRouter(prefix="/handoffs", tags=["items"])
 
 class ItemStatusUpdate(BaseModel):
     """Request to update item status."""
-    status: str = Field(..., min_length=1)
+    status: ItemStatusEnum
     expected_version: Optional[int] = None
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def any_case(cls, v):
+        return v.upper() if isinstance(v, str) else v
 
 
 @router.post("/{handoff_id}/items", response_model=ItemResponse, status_code=status.HTTP_201_CREATED)
@@ -94,9 +99,9 @@ async def update_item_status(
         # Update item status
         item = service.update_item_status(
             item_id=item_id,
-            new_status=request.status,
+            new_status=request.status.value,
             user_id=current_user.user_id,
-            reason=f"Status updated to {request.status}",
+            reason=f"Status updated to {request.status.value}",
             expected_version=request.expected_version,
         )
     

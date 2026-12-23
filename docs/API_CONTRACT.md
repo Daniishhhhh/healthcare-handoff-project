@@ -68,4 +68,6 @@ Handoff: `id, patient_id, patient_name, created_by, created_by_email, assigned_t
 | `PATCH /handoffs/{id}/items/{item_id}` `{status, expected_version?}` | same as above; never when COMPLETED (409) |
 
 Item: `id, handoff_id, title, description, item_type, assigned_to, assigned_to_email, due_date, status, version, created_at, updated_at, completed_at`.
+An item moves freely between the three statuses while its handoff is not COMPLETED; reopening clears `completed_at`, and completing it again keeps the first time. An unknown status is 422.
+
 `item_type`: LAB_TEST, MEDICATION, FOLLOW_UP, MONITORING, CONSULTATION, OTHER. `status`: OPEN, IN_PROGRESS, COMPLETED.
