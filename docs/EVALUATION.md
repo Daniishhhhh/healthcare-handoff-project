@@ -57,7 +57,7 @@ Reported whichever way it comes out: the share of misses that stay undetected be
 
 # Amendment 1
 
-Added 24 December 2026, 03:45 IST, **before the benchmark, the simulator or any result existed** (see the git history). Reason: the prior-art search found `shift-handoff-kit`, a handoff app that blocks acceptance until each key point is said back or ticked, with the handoff visible. Comparing only with "no check" would flatter our design.
+Added 24 December 2026, 03:40 IST, **before any gate had been run on the benchmark, before the simulator existed and before any result** (see the git history). The benchmark generator was being written at that time, in a separate folder, by an agent that does not see this file. Reason: the prior-art search found `shift-handoff-kit`, a handoff app that blocks acceptance until each key point is said back or ticked, with the handoff visible. Comparing only with "no check" would flatter our design.
 
 **E3, extra comparator: read-back or tick.** It covers all n facts. A missed fact is highlighted, and the receiver ticks it without taking it in with probability t. Expected undetected misses: p·n·t. Settings: t in {0.1, 0.25, 0.5, 0.75, 0.9}. This models the idea of that design. It is not a test of that software, and t is an assumption that we have no data for.
 
