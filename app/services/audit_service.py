@@ -9,6 +9,22 @@ from app.models.audit_log import AuditLog, AuditActionEnum
 from app.repositories.audit_repo import AuditLogRepository
 
 
+# Any key containing one of these is dropped, so a caller cannot leak it by accident.
+SECRET_KEY_PARTS = ("password", "token", "secret", "authorization")
+
+
+def _without_secrets(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {
+            key: _without_secrets(item)
+            for key, item in value.items()
+            if not any(part in str(key).lower() for part in SECRET_KEY_PARTS)
+        }
+    if isinstance(value, list):
+        return [_without_secrets(item) for item in value]
+    return value
+
+
 class AuditService:
     """Service for audit logging operations."""
 
@@ -42,8 +58,8 @@ class AuditService:
             entity_type=entity_type,
             entity_id=entity_id,
             action=action_enum,
-            old_values=old_values,
-            new_values=new_values,
+            old_values=_without_secrets(old_values),
+            new_values=_without_secrets(new_values),
             reason=reason,
             created_at=datetime.utcnow(),
         )
