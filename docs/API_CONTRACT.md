@@ -25,6 +25,8 @@ Shared by the backend and web lanes. Change it here first, then in code.
 
 The role and active flag are read from the database on every request, never trusted from the token.
 
+After `alembic upgrade head`, `python -m app.seed admin --email X` creates the first admin (password from `SEED_ADMIN_PASSWORD` or a hidden prompt), and `python -m app.seed demo [--force]` creates synthetic demo data and prints its random passwords once (`--force` is needed for a database that is not SQLite).
+
 Receivers and task assignees (create and update): an unknown id is 404 `USER_NOT_FOUND`. An inactive receiver, or one who is the sender, is 422 `INVALID_RECEIVER`; an inactive task assignee is 422 `INVALID_ASSIGNEE`. A task may be assigned to the sender.
 
 ## Patients
