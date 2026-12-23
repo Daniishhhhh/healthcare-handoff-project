@@ -352,7 +352,17 @@ def _wrong_doses(rng: Random, correct: str, true_doses: Sequence[str],
     chosen = _ranked(rng, [v for v in values if v < amount], [v for v in values if v > amount])
     if chosen is None:
         return None
-    return [f"{_number(v)}{space}{written}" for v in chosen]
+    return [f"{_number(v)}{space}{_inflect(written, unit, v)}" for v in chosen]
+
+
+def _inflect(written: str, unit: str, amount: float) -> str:
+    """"1 tablet", "2 tablets": the unit must not give the right answer away."""
+    if unit not in ("tablets", "puffs", "units"):
+        return written
+    word = unit[:-1] if amount == 1 else unit
+    if written.isupper():
+        return word.upper()
+    return word.capitalize() if written[:1].isupper() else word
 
 
 def _wrong_coded(rng: Random, table: dict, groups, correct: str,
@@ -740,5 +750,10 @@ def result(state: CheckState) -> Optional[Result]:
 
 
 def history_of(state: CheckState) -> Tuple[Tuple[str, str], ...]:
-    """(fact_ref, field) pairs that were answered, for the next check's history."""
-    return tuple((q.fact_ref, q.field) for q in records(state) if q.answered)
+    """(fact_ref, field) pairs the receiver has seen, for the next check's history.
+
+    Includes the question on screen: reopening to look it up must not bring it straight back.
+    """
+    current = next_question(state)
+    return tuple((q.fact_ref, q.field) for q in records(state)
+                 if q.answered or (current is not None and q.id == current.id))

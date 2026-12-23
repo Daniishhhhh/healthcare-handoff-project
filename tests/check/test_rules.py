@@ -14,6 +14,8 @@ import pytest
 from app.domain import receiver_check as rc
 from app.domain.types import FactView, HandoffView, TaskView
 
+from .rich import RICH
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -167,9 +169,51 @@ def test_wrong_answer_shows_line_then_follow_up_once():
     q2 = rc.next_question(state)
     state, outcome = rc.answer(state, q2.id, q2.correct_option_id)
     assert outcome == rc.AnswerOutcome(True, None)
-    assert not rc.next_question(state).is_follow_up
+    q3 = rc.next_question(state)
+    assert not q3.is_follow_up
     assert rc.history_of(state) == (
-        (q.fact_ref, q.field), (q2.fact_ref, q2.field), (q.fact_ref, follow.field))
+        (q.fact_ref, q.field), (q2.fact_ref, q2.field), (q3.fact_ref, q3.field),
+        (q.fact_ref, follow.field))
+
+
+def test_a_question_shown_but_not_answered_counts_as_asked():
+    view = sample("STABLE")
+    for seed in range(40):
+        state = rc.start(view, random.Random(seed))
+        shown = rc.next_question(state)  # then the receiver reopens to read
+        history = rc.history_of(state)
+        assert history == ((shown.fact_ref, shown.field),)
+        again = rc.start(view, random.Random(seed + 1000), history)
+        assert shown.fact_ref not in {q.fact_ref for q in again.questions}
+
+
+@pytest.mark.parametrize("view", RICH)
+def test_pools_do_not_run_out_on_a_long_handoff(view):
+    for seed in range(50):
+        planned = rc.build_check(view, random.Random(seed))
+        assert sorted(q.kind for q in planned) == sorted(rc.HIGH_RISK_KINDS)
+    asked = {(q.fact_ref, q.field) for seed in range(300)
+             for p in rc.build_check(view, random.Random(seed))
+             for q in (p, p.follow_up) if q}
+    for contingency in (f for f in view.facts if f.kind == "CONTINGENCY"):
+        ref = f"facts[{contingency.id}]"
+        assert {(ref, "condition"), (ref, "action")} <= asked
+
+
+@pytest.mark.parametrize("dose", ["1 tablet", "2 tablets", "1 unit", "10 units", "2 puffs"])
+def test_dose_unit_agrees_with_the_amount(dose):
+    view = HandoffView(id="h5", summary="x", facts=(
+        FactView("m1", "MEDICATION", {"drug": "Zorblax", "action": "START", "dose": dose}),))
+    seen = 0
+    for seed in range(100):
+        for p in rc.build_check(view, random.Random(seed)):
+            for q in (p, p.follow_up):
+                if q and q.field == "dose":
+                    for text in (o.text for o in q.options[:4]):
+                        amount, unit = text.split()
+                        assert unit.endswith("s") == (amount != "1"), text
+                    seen += 1
+    assert seen
 
 
 def test_rejected_answers():
