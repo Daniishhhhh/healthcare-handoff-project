@@ -21,7 +21,7 @@ Shared by the backend and web lanes. Change it here first, then in code.
 | `POST /auth/login` `{email, password}` | anyone | `{access_token, token_type, expires_in, user: {id, email, role, is_active, created_at}}`. The web app uses `user` from here and never decodes the token. |
 | `GET /auth/me` | signed in | the same `user` object |
 | `GET /users?q=&limit=&offset=` | signed in | list of `{id, email, role}` for active users, for the assignee picker |
-| `PATCH /users/{id}` `{role?, is_active?}` | admin | audited; the last active admin cannot be demoted or deactivated (409) |
+| `PATCH /users/{id}` `{role?, is_active?}` | admin | returns the `user` object; audited; the last active admin cannot be demoted or deactivated (409 `LAST_ADMIN`) |
 
 The role and active flag are read from the database on every request, never trusted from the token.
 

@@ -178,3 +178,14 @@ class InvalidAssignee(BaseAPIException):
             detail=message,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         )
+
+
+class LastAdmin(BaseAPIException):
+    """409 Conflict: the change would leave nobody able to administer accounts."""
+
+    def __init__(self):
+        super().__init__(
+            error_code="LAST_ADMIN",
+            detail="The last active admin cannot be demoted or deactivated",
+            status_code=status.HTTP_409_CONFLICT,
+        )

@@ -1,10 +1,22 @@
 """Turn ORM objects into response models."""
 
+from app.auth.schemas import UserResponse
 from app.models.handoff import Handoff
 from app.models.handoff_item import HandoffItem
+from app.models.user import User
 from app.schemas.handoff import HandoffResponse
 from app.schemas.item import ItemResponse
 from app.times import utc_iso
+
+
+def user_response(user: User) -> UserResponse:
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        role=user.role.value,
+        is_active=user.is_active,
+        created_at=utc_iso(user.created_at),
+    )
 
 
 def handoff_response(handoff: Handoff) -> HandoffResponse:

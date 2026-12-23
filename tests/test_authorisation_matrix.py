@@ -132,6 +132,9 @@ MATRIX = {
     ("POST", "/auth/signup"):            (everyone(201), DRAFT),
     ("POST", "/auth/login"):             (everyone(200), DRAFT),
     ("GET", "/auth/health"):             (everyone(200), DRAFT),
+    ("GET", "/auth/me"):                 (signed_in(200), DRAFT),
+    ("GET", "/users"):                   (signed_in(200), DRAFT),
+    ("PATCH", "/users/{user_id}"):       (row(401, 403, 403, 403, 403, 403, 200, 401), DRAFT),
     ("POST", "/patients"):               (row(401, 403, 201, 201, 201, 403, 201, 401), DRAFT),
     ("GET", "/patients/{patient_id}"):   (row(401, 403, 403, 200, 200, 200, 200, 401), DRAFT),
     ("POST", "/handoffs"):               (row(401, 403, 403, 201, 201, 403, 201, 401), DRAFT),
@@ -159,6 +162,7 @@ def body(method: str, path: str, scene: Scene):
         ("POST", H + "/escalate"): {"reason": "Condition changed"},
         ("POST", H + "/items"): helpers.item_body(scene.ids["item_assignee"]),
         ("PATCH", I): {"status": "IN_PROGRESS"},
+        ("PATCH", "/users/{user_id}"): {"role": "nurse"},
     }
     return bodies.get((method, path))
 
@@ -168,7 +172,8 @@ def body(method: str, path: str, scene: Scene):
 def test_matrix(client, db_session, method, path, actor):
     expected, status = MATRIX[(method, path)]
     scene = Scene(db_session, status)
-    url = path.format(patient_id="patient-1", handoff_id="handoff-1", item_id="item-1")
+    url = path.format(patient_id="patient-1", handoff_id="handoff-1", item_id="item-1",
+                      user_id=scene.ids["unrelated_intern"])
 
     response = client.request(
         method, url, json=body(method, path, scene), headers=scene.headers(actor)

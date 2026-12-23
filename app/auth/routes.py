@@ -20,7 +20,8 @@ from app.exceptions import (
 from app.config import settings
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
-from app.times import utc_iso
+from app.api.v1.serializers import user_response
+from app.dependencies import CurrentUser, get_current_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -68,13 +69,7 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
             reason=f"User {user.email} created account",
         )
     
-    return UserResponse(
-        id=user.id,
-        email=user.email,
-        role=user.role.value,
-        is_active=user.is_active,
-        created_at=utc_iso(user.created_at),
-    )
+    return user_response(user)
 
 
 @router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
@@ -102,14 +97,17 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
         access_token=token,
         token_type="bearer",
         expires_in=int(expires_delta.total_seconds()),
-        user=UserResponse(
-            id=user.id,
-            email=user.email,
-            role=user.role.value,
-            is_active=user.is_active,
-            created_at=utc_iso(user.created_at),
-        ),
+        user=user_response(user),
     )
+
+
+@router.get("/me", response_model=UserResponse)
+async def me(
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    """The signed-in user, as stored now."""
+    return user_response(UserRepository(db).get(current_user.user_id))
 
 
 @router.get("/health", response_model=HealthCheck, status_code=status.HTTP_200_OK)
