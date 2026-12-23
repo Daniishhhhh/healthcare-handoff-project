@@ -1,0 +1,229 @@
+"""State machine, pass rule, guess probabilities, selection order and determinism."""
+
+import itertools
+import os
+import random
+import subprocess
+import sys
+from datetime import datetime
+from fractions import Fraction
+from pathlib import Path
+
+import pytest
+
+from app.domain import receiver_check as rc
+from app.domain.types import FactView, HandoffView, TaskView
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def sample(severity="UNSTABLE", priority="HIGH"):
+    return HandoffView(
+        id="h1", summary="Synthetic: admitted with pneumonia.", priority=priority,
+        illness_severity=severity, allergy_status="HAS_ALLERGIES",
+        follow_up_deadline=datetime(2026, 12, 25, 14, 0),
+        facts=(
+            FactView("a1", "ALLERGY", {"substance": "Penicillin", "reaction": "Rash"}),
+            FactView("m1", "MEDICATION", {"drug": "Metformin", "action": "HOLD", "dose": "500 mg",
+                                          "route": "oral", "frequency": "twice daily"}),
+            FactView("m2", "MEDICATION", {"drug": "Furosemide", "action": "START",
+                                          "dose": "40 mg", "route": "IV", "frequency": "OD"}),
+            FactView("c1", "CONTINGENCY", {"condition": "lactate keeps rising",
+                                           "action": "bleep the night consultant"}),
+        ),
+        tasks=(TaskView(id="t1", title="Repeat urea and electrolytes", item_type="LAB_TEST",
+                        due_date=datetime(2026, 12, 25, 6, 0), owner_label="dr.a@example.test"),),
+        staff_labels=("dr.b@example.test", "nurse.c@example.test", "nurse.d@example.test"))
+
+
+def bare():
+    return HandoffView(id="h2", summary="")
+
+
+def option(question, right):
+    if right:
+        return question.correct_option_id
+    return next(o.id for o in question.options[:4] if o.id != question.correct_option_id)
+
+
+def run(state, first, follow):
+    """first: right/wrong per planned question; follow: right/wrong for any follow-up."""
+    plan = [q.id for q in state.questions]
+    while (q := rc.next_question(state)) is not None:
+        right = follow if q.is_follow_up else first[plan.index(q.id)]
+        state, _ = rc.answer(state, q.id, option(q, right))
+    return state
+
+
+VIEWS = {2: sample("STABLE"), 3: sample("WATCHER"), 4: sample("UNSTABLE")}
+
+
+@pytest.mark.parametrize("view,expected", [
+    (sample("STABLE"), 2), (sample("WATCHER"), 3), (sample("UNSTABLE"), 4),
+    (sample("STABLE", "CRITICAL"), 4), (sample(None, "LOW"), 2)])
+def test_budget(view, expected):
+    assert rc.budget(view) == expected
+    assert len(rc.build_check(view, random.Random(1))) == expected
+
+
+def test_zero_questions_is_impossible():
+    assert [f.kind for f in rc.askable_facts(bare())] == [
+        "ILLNESS_SEVERITY", "ALLERGY_STATUS", "DEADLINE"]
+    for seed in range(50):
+        planned = rc.build_check(bare(), random.Random(seed))
+        assert len(planned) == 2 and all(q.follow_up for q in planned)
+
+
+def test_one_of_each_high_risk_kind_first():
+    for seed in range(60):
+        planned = rc.build_check(sample(), random.Random(seed))
+        assert sorted(q.kind for q in planned) == [
+            "ALLERGY", "CONTINGENCY", "MEDICATION", "PENDING_TEST"]
+
+
+def test_a_repeated_answer_in_a_source_line_does_not_drop_a_high_risk_fact():
+    view = HandoffView(
+        id="h3", summary="x", illness_severity="STABLE", allergy_status="NONE_KNOWN",
+        follow_up_deadline=datetime(2026, 12, 25, 14),
+        facts=(FactView("c1", "CONTINGENCY", {"condition": "Zorblax is refused",
+                                              "action": "ring pharmacy"}),
+               FactView("m1", "MEDICATION", {"drug": "Zorblax", "action": "START"})))
+    for seed in range(60):
+        planned = rc.build_check(view, random.Random(seed))
+        assert {q.kind for q in planned} == {"CONTINGENCY", "MEDICATION"}
+
+
+def test_non_drug_allergen_gets_non_drug_options():
+    from app.domain import check_pools as pools
+    view = HandoffView(id="h4", summary="x", allergy_status="HAS_ALLERGIES",
+                       facts=(FactView("a1", "ALLERGY", {"substance": "Latex"}),))
+    seen = 0
+    for seed in range(40):
+        for q in rc.build_check(view, random.Random(seed)):
+            if q.field == "substance":
+                seen += 1
+                assert {o.text for o in q.options[:4]} <= set(pools.NON_DRUG_ALLERGENS)
+    assert seen
+
+
+def test_next_check_prefers_unasked_facts_and_fields():
+    view = sample("STABLE")
+    for seed in range(40):
+        first = rc.start(view, random.Random(seed))
+        history = [(q.fact_ref, q.field) for q in first.questions]
+        second = rc.start(view, random.Random(seed + 1000), history)
+        assert not {q.fact_ref for q in second.questions} & {ref for ref, _ in history}
+
+
+def test_every_kind_asks_two_fields():
+    seen = {}
+    for seed in range(200):
+        for view in (sample(), bare()):
+            for p in rc.build_check(view, random.Random(seed)):
+                for q in (p, p.follow_up):
+                    seen.setdefault(q.kind, set()).add(q.field)
+    assert set(seen) == set(rc.HIGH_RISK_KINDS + rc.ALWAYS_KINDS)
+    assert all(len(fields) >= 2 for fields in seen.values()), seen
+
+
+@pytest.mark.parametrize("asked", [2, 3, 4])
+@pytest.mark.parametrize("follow", [True, False])
+def test_pass_rule_exact(asked, follow):
+    state = rc.start(VIEWS[asked], random.Random(5))
+    assert len(state.questions) == asked
+    for first in itertools.product([True, False], repeat=asked):
+        outcome = rc.result(run(state, first, follow))
+        wrong = first.count(False)
+        assert outcome.passed == (wrong <= (1 if asked == 4 else 0))
+        assert (outcome.asked, outcome.first_correct) == (asked, asked - wrong)
+
+
+@pytest.mark.parametrize("asked,probability", [
+    (2, Fraction(1, 16)), (3, Fraction(1, 64)), (4, Fraction(13, 256))])
+def test_guess_probability_by_enumeration(asked, probability):
+    start = rc.start(VIEWS[asked], random.Random(11))
+    passed = total = 0
+    for picks in itertools.product(range(4), repeat=asked):
+        state = start
+        choices = dict(zip((q.id for q in start.questions), picks))
+        while (q := rc.next_question(state)) is not None:
+            state, _ = rc.answer(state, q.id, q.options[choices.get(q.id, 0)].id)
+        passed += rc.result(state).passed
+        total += 1
+    assert total == 4 ** asked
+    assert Fraction(passed, total) == probability
+
+
+def test_wrong_answer_shows_line_then_follow_up_once():
+    state = rc.start(sample(), random.Random(3))
+    q = rc.next_question(state)
+    state, outcome = rc.answer(state, q.id, q.options[-1].id)  # "I am not sure"
+    assert not outcome.correct and outcome.source_line == q.source_line
+    follow = rc.next_question(state)
+    assert follow.is_follow_up and follow.fact_ref == q.fact_ref and follow.field != q.field
+    assert rc.result(state) is None
+    state, _ = rc.answer(state, follow.id, follow.options[-1].id)
+    assert rc.next_question(state).id == state.questions[1].id
+    q2 = rc.next_question(state)
+    state, outcome = rc.answer(state, q2.id, q2.correct_option_id)
+    assert outcome == rc.AnswerOutcome(True, None)
+    assert not rc.next_question(state).is_follow_up
+    assert rc.history_of(state) == (
+        (q.fact_ref, q.field), (q2.fact_ref, q2.field), (q.fact_ref, follow.field))
+
+
+def test_rejected_answers():
+    state = rc.start(sample(), random.Random(3))
+    q, later = state.questions[0], state.questions[1]
+    for bad_question, bad_option, code in (
+            (later.id, later.correct_option_id, "NOT_CURRENT_QUESTION"),
+            (q.id, "nope", "UNKNOWN_OPTION")):
+        with pytest.raises(rc.CheckError) as error:
+            rc.answer(state, bad_question, bad_option)
+        assert error.value.code == code
+    after, _ = rc.answer(state, q.id, q.correct_option_id)
+    with pytest.raises(rc.CheckError):
+        rc.answer(after, q.id, q.correct_option_id)
+    assert state.questions[0].selected_option_id is None  # immutable
+
+
+def test_stored_records_rebuild_the_state_at_every_step():
+    state = rc.start(sample(), random.Random(9))
+    while True:
+        assert rc.restore(rc.records(state)) == state
+        q = rc.next_question(state)
+        if q is None:
+            break
+        state, _ = rc.answer(state, q.id, q.options[-1].id)
+    assert rc.result(state) == rc.Result(False, 4, 0)
+
+
+def test_source_line_wording():
+    view = sample()
+    assert rc.source_line(view, "facts[m1]") == (
+        "Medication: Hold Metformin, 500 mg, oral, twice daily")
+    assert rc.source_line(view, "facts[a1]") == "Allergy: Penicillin; reaction: Rash"
+    assert rc.source_line(view, "items[t1]") == (
+        "Pending test: Repeat urea and electrolytes; due: 25 Dec 2026, 06:00 UTC; "
+        "owner: dr.a@example.test")
+    assert rc.source_line(view, "follow_up_deadline") == (
+        "Follow-up deadline: 25 Dec 2026, 14:00 UTC")
+
+
+_DUMP = """
+import random
+from app.domain import receiver_check as rc
+from tests.check.test_rules import sample
+print([rc.build_check(sample(), random.Random(20261224), [("facts[m1]", "dose")])])
+"""
+
+
+def test_fixed_seed_is_identical_across_processes():
+    def dump(hash_seed):
+        env = dict(os.environ, PYTHONHASHSEED=hash_seed)
+        return subprocess.run([sys.executable, "-c", _DUMP], cwd=ROOT, env=env,
+                              capture_output=True, text=True, check=True).stdout
+
+    first = dump("1")
+    assert "Question(" in first
+    assert first == dump("2") == dump("31337")
