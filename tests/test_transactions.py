@@ -141,3 +141,22 @@ def test_escalate_rolls_back(file_sessions, world, break_audit):
     assert response.status_code == 500
     assert count(file_sessions, EscalationEvent) == 0
     assert load(file_sessions, Handoff, world.handoff_id).status == HandoffStatusEnum.DRAFT
+
+
+def test_submit_rolls_back(file_sessions, world, break_audit):
+    break_audit()
+    response = world.client.post(f"{world.url}/submit", headers=world.sender)
+    assert response.status_code == 500
+    handoff = load(file_sessions, Handoff, world.handoff_id)
+    assert handoff.status == HandoffStatusEnum.DRAFT
+    assert not handoff.is_ready
+
+
+def test_resolve_rolls_back(file_sessions, world, break_audit):
+    world.client.post(f"{world.url}/escalate", json={"reason": "worse"}, headers=world.sender)
+    break_audit()
+    response = world.client.post(
+        f"{world.url}/resolve-escalation", json={"action_taken": "seen"}, headers=world.sender
+    )
+    assert response.status_code == 500
+    assert load(file_sessions, Handoff, world.handoff_id).status == HandoffStatusEnum.ESCALATED
