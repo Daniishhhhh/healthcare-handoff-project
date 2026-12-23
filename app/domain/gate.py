@@ -10,30 +10,53 @@ Field names follow docs/API_CONTRACT.md: "summary", "facts[<id>].dose",
 All text is compared after NFKC, casefold and splitting on spaces and punctuation.
 Shorthand (PRN, STAT, NPO, q8h, BD, TDS, ...) is never flagged for being shorthand.
 
+Placeholders
+    A drug, dose, summary, reason or side of a contingency plan that only says
+    "none", "n/a", "TBC", "unknown" or similar (BLANK) counts as empty.
+
+Allergy entries
+    An entry made only of negations and words such as "known", "drug" or "allergy"
+    ("Nil known drug allergies", "N.K.D.A.") lists no allergen. A closing remark
+    that a drug is tolerated ("... (tolerates aspirin)", "... but aspirin OK")
+    exempts that drug from that entry only; any negation in the entry ("not",
+    "cannot", "poorly", "?") switches the exemption off.
+
+Drug names
+    ALIASES maps a few spellings, abbreviations and brands to one name. For
+    START_AND_STOP a trailing salt word is ignored unless what is left is a metal
+    ion ("potassium chloride"). Modified-release or coated forms stay distinct.
+
 Vague wording (VAGUE_WORDING)
     Only the phrases in VAGUE_PHRASES, matched on word boundaries with spaces or
-    hyphens between the words. Scanned: summary, the three notes, task title and
-    description, contingency condition and action, medication reason.
+    hyphens between the words. "keep an eye patch" (drops, ...), "when able to
+    <verb>" and "review soon after" are not flagged. Scanned: summary, the three
+    notes, task title and description, contingency condition and action,
+    medication reason.
 
 Padded reason (MEDICATION_PADDED_REASON). A reason is padded when any of these holds:
-    1. a word that is not a stopword and has no digit appears twice in a row;
+    1. a word that is not a stopword and has no digit appears twice in a row with no
+       punctuation between;
     2. it has at least 4 words that are not stopwords (numbers included) and no more
        than half of them are distinct;
-    3. nothing is left after removing the words of the drug name, the action words
+    3. it has at least 2 such words, all the same, with no digit;
+    4. nothing is left after removing the words of the drug name, the action words
        (ACTION_WORDS), STOPWORDS and FILLER_WORDS.
     There is no length threshold: "AKI" or "rash" is a reason.
-    A reason with no letters or digits at all counts as no reason.
+    A reason that is blank (see Placeholders) counts as no reason.
 
 PRN drug without an indication (PRN_NO_INDICATION)
-    Applies to START, INCREASE and DECREASE when dose, frequency, route or reason
-    carries a PRN marker. An indication is either a reason that says something
-    (rule 3 above, markers removed), words after the marker ("PRN pain") or "for" or
-    "if" before it ("for pain PRN"). Timing and route words are not an indication.
+    Applies to START, INCREASE and DECREASE when drug, dose, frequency, route or
+    reason carries a PRN marker ("PRN", "SOS", "as/if/when needed", ...). An
+    indication is a reason, or words after the marker ("PRN pain") or "for" or "if"
+    before it ("for pain PRN"), that are not the drug name, timing, amount, form,
+    route or prescribing words.
 
 Free text without a structured entry
-    A note is ignored if it only says nothing is there (EMPTY_NOTES). Otherwise it
-    needs to mention one structured drug (or a distinctive word of its name), or a
-    distinctive word of one LAB_TEST title. A note that names one listed and one unlisted thing is not caught.
+    A note is ignored if it only says nothing is there. A medication note needs to
+    mention one structured drug or a distinctive word of its name. A test note needs
+    a distinctive word of one LAB_TEST title (the whole title if every word in it is
+    generic), and no conflicting imaging type or body site. A note that names one
+    listed and one unlisted thing is not caught.
 """
 
 import re
@@ -72,6 +95,22 @@ DRUG_CLASSES = {
     ("amoxicillin",): ("co-amoxiclav", "amoxiclav", "augmentin"),
     ("sulfamethoxazole",): ("co-trimoxazole",),
     ("piperacillin",): ("tazocin",),
+    ("trimethoprim",): ("co-trimoxazole",),
+    ("codeine",): ("co-codamol",),
+}
+
+# ILLUSTRATIVE ONLY, like DRUG_CLASSES. Spellings, abbreviations and brands, each
+# written without spaces or punctuation, mapped to the words used for matching.
+ALIASES = {
+    "frusemide": ("furosemide",), "amoxycillin": ("amoxicillin",), "pcn": ("penicillin",),
+    "acetylsalicylicacid": ("aspirin",), "oramorph": ("morphine",),
+    "kcl": ("potassium", "chloride"), "vit": ("vitamin",),
+    "augmentin": ("coamoxiclav",), "amoxiclav": ("coamoxiclav",),
+    "coamoxiclav": ("coamoxiclav",),
+    "tazocin": ("piperacillin", "tazobactam"), "piptaz": ("piperacillin", "tazobactam"),
+    "bactrim": ("cotrimoxazole",), "septrin": ("cotrimoxazole",),
+    "tmpsmx": ("cotrimoxazole",), "trimethoprimsulfamethoxazole": ("cotrimoxazole",),
+    "trimethoprimsulphamethoxazole": ("cotrimoxazole",),
 }
 
 STOPWORDS = frozenset("""a an and are as at be because been being by due for from had has have he
@@ -86,38 +125,87 @@ routine same standard team therapy treatment""".split())
 
 ACTION_WORDS = frozenset("""start starts started starting restart restarted commence commenced
 commencing begin begins began begun stop stops stopped stopping discontinue discontinued cease
-ceased increase increases increased increasing decrease decreases decreased decreasing reduce
+ceased increase increases increased increasing reduction decrease decreases decreased decreasing reduce
 reduced reducing hold holds held holding withhold withheld up down""".split())
 
 # words around a drug name that are not the substance
 _AMOUNT = re.compile(r"\d+(?:mg|mcg|microgram|g|kg|ml|l|units?|iu)?")
 _NOT_SUBSTANCE = frozenset("""mg mcg g kg ml l unit units iu iv po im sc oral tablet tablets tab tabs
 capsule capsules cap caps injection inj infusion allergy allergies allergic drug drugs
-antibiotic antibiotics""".split())
+antibiotic antibiotics prn sos""".split())
 
-# an allergy entry or a note that only says there is nothing
-_NO_ALLERGEN = frozenset(("", "none", "nil", "na", "n a", "nka", "nkda", "none known",
-                          "no known allergies", "no known drug allergies"))
-EMPTY_NOTES = frozenset((
-    "", "no", "none", "nil", "na", "n a", "not applicable", "nothing", "no change",
-    "no changes", "nil changes", "none pending", "nil pending", "nothing pending",
-    "no pending tests", "no medication changes", "nil of note"))
+# a required text that holds only one of these is empty
+BLANK = frozenset(("", "none", "nil", "na", "n a", "not applicable", "tbc", "tbd",
+                   "to be confirmed", "unknown", "not known"))
+
+# an allergy entry made of these, with at least one negation, lists no allergen
+_NEGATIONS = frozenset("no nil none nka nkda nkfa".split())
+_NO_ALLERGY_WORDS = _NEGATIONS | frozenset(
+    "known drug drugs food or and allergy allergies allergic".split())
+
+# a note made of these, with at least one negation or "unchanged", says nothing is there
+_NOTHING = frozenset("no nil none nothing unchanged na".split())
+_NOTHING_WORDS = _NOTHING | frozenset("""not applicable new change changes to of note regular
+usual current meds medication medications medicines drugs test tests pending outstanding at
+present currently today this shift""".split())
+
+# entries after one of these say which drug is tolerated
+_TOLERANCE_BREAK = re.compile(r"[(;,]|\s[-\u2013\u2014]\s|\bbut\b")
+_TOLERATED = re.compile(
+    r"(?:(?:tolerates|tolerating|can take|can have) (?P<a>[^();,]+)"
+    r"|(?P<b>[^();,]+?) (?:is )?(?:ok|okay|fine|tolerated))")
+_NOT_TOLERATED = frozenset("""not no never cannot cant t unable poorly badly intolerant unsure
+unknown""".split())
 
 _GENERIC_DRUG_WORDS = frozenset("""acid calcium chloride hydrochloride magnesium phosphate
 potassium sodium sulfate sulphate vitamin""".split())
 
-_GENERIC_TEST_WORDS = frozenset("""a and the of for to in on test tests pending check repeat result
-results lab labs level levels blood serum sample urine am pm today tomorrow follow up chase
-review send morning""".split())
+_SALTS = frozenset("""sulfate sulphate tartrate succinate hydrochloride hcl sodium potassium
+maleate besylate mesylate citrate fumarate phosphate acetate""".split())
 
-_PRN = re.compile(r"\b(?:prn|p\.r\.n\.?|sos|as needed|as required|when required)(?!\w)")
+_IONS = frozenset("sodium potassium magnesium calcium ferrous ferric zinc ammonium".split())
+
+_INSULINS = frozenset("glargine aspart lispro detemir degludec isophane glulisine".split())
+
+_GENERIC_TEST_WORDS = frozenset("""a and the of for to in on at test pending check repeat result
+lab level blood serum sample urine am pm today tomorrow day morning follow up chase review send
+report scan""".split())
+
+# runs of words that name one test
+_TEST_NAMES = {
+    ("full", "blood", "count"): ("fbc",), ("u", "es"): ("ue",), ("u", "e"): ("ue",),
+    ("x", "ray"): ("xray",), ("cxr",): ("chest", "xray"), ("trop",): ("troponin",),
+    ("k",): ("potassium",),
+}
+
+_MODALITIES = frozenset("ct mri xray ultrasound uss echo ecg".split())
+_SITES = frozenset("head brain neck chest abdomen abdominal pelvis spine".split())
+
+_PRN = re.compile(
+    r"\b(?:prn|p\.r\.n\.?|sos|(?:as|if|when)[\s\-]+(?:needed|required|necessary))(?!\w)")
 _DOSING_WORDS = frozenset("""max maximum up to daily hourly hour hours hr hrs h times time dose doses
 day days week weeks mg mcg g ml in per q od bd bid tid tds qds qid nocte mane stat hrly every
 each weekly monthly night morning evening noon bedtime after before meals food iv po im sc pr sl
-oral mouth via neb inhaled topical only and not""".split())
+oral mouth via neb inhaled topical only and not once twice thrice one two three four five six
+seven eight nine ten twelve directed prescribed charted see chart tablet tablets tab tabs capsule
+capsules puff puffs drops spray sachet patch suppository sublingual buccal rectal nasal
+intranasal transdermal subcutaneous intravenous intramuscular unit units microgram micrograms
+milligrams gram grams minutes mins apart between interval needed required necessary""".split())
+# words that are no indication in a reason either, on top of the above
+_NOT_INDICATION = frozenset("new reduced step".split())
+
+# what may not follow a vague phrase for it to count as one
+_UNLESS_FOLLOWED_BY = {
+    "keep an eye": r"[\s\-]+(?:patch|pad|shield|drops?|ointment)\b",
+    "keeping an eye": r"[\s\-]+(?:patch|pad|shield|drops?|ointment)\b",
+    "when able": r"\s+to\s+[a-z]",
+    "review soon": r"\s+after\b",
+}
 
 _VAGUE = re.compile(r"\b(" + "|".join(
-    r"[\s\-]+".join(p.split()) for p in VAGUE_PHRASES) + r")\b")
+    r"[\s\-]+".join(p.split()) + r"\b" +
+    (f"(?!{_UNLESS_FOLLOWED_BY[p]})" if p in _UNLESS_FOLLOWED_BY else "")
+    for p in VAGUE_PHRASES) + r")")
 
 
 # ---------- reading odd input ----------
@@ -144,6 +232,28 @@ def _words(value: Any) -> List[str]:
         c if unicodedata.category(c)[0] in "LMN" else " " for c in _fold(value)).split()
 
 
+def _blank(value: Any) -> bool:
+    return " ".join(_words(value)) in BLANK
+
+
+def _says_no_allergy(value: Any) -> bool:
+    words = _words(value)
+    if " ".join(words) in ("", "none", "nil", "na", "n a", "not applicable"):
+        return True
+    # "N.K.D.A." splits into single letters
+    if all(len(w) == 1 for w in words):
+        words = ["".join(words)]
+    return bool(_NEGATIONS & set(words)) and set(words) <= _NO_ALLERGY_WORDS
+
+
+def _says_nothing(value: Any) -> bool:
+    """A note with no words, or whose every sentence or clause says nothing is there."""
+    if _blank(value) or _words(value) == ["no"]:
+        return True
+    clauses = [set(words) for words in map(_words, re.split(r"[.;,]", _fold(value))) if words]
+    return all(_NOTHING & words and words <= _NOTHING_WORDS for words in clauses)
+
+
 def _enum(value: Any) -> str:
     return _text(value).strip().upper()
 
@@ -167,9 +277,40 @@ def _short(value: Any) -> str:
 
 # ---------- drug matching ----------
 
+def _rename(words: List[str], names: dict, longest: int = 3) -> List[str]:
+    """words with each run found in names (longest first) replaced."""
+    out, i = [], 0
+    while i < len(words):
+        for n in range(min(longest, len(words) - i), 0, -1):
+            found = names.get(tuple(words[i:i + n]))
+            if found is None:
+                found = names.get("".join(words[i:i + n]))
+            if found is not None:
+                out += found
+                i += n
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return out
+
+
+def _drug_words(value: Any) -> List[str]:
+    return _rename(_words(value), ALIASES)
+
+
 def _substance(value: Any) -> List[str]:
-    return [w for w in _words(value)
-            if w not in _NOT_SUBSTANCE and not _AMOUNT.fullmatch(w)]
+    return _drug_words(" ".join(
+        w for w in _words(value)
+        if w not in _NOT_SUBSTANCE and not _AMOUNT.fullmatch(w)))
+
+
+def _identity(value: Any) -> str:
+    """The drug for START_AND_STOP: its name without trailing salt words."""
+    words = _substance(value)
+    while len(words) > 1 and words[-1] in _SALTS and words[-2] not in _IONS:
+        words = words[:-1]
+    return "".join(words)
 
 
 def _spans(words: List[str]) -> set:
@@ -184,8 +325,8 @@ def _same_substance(a: "_Name", b: "_Name") -> bool:
 
 
 _CLASSES = tuple(
-    (frozenset("".join(_words(n)) for n in names),
-     frozenset("".join(_words(m)) for m in members))
+    (frozenset("".join(_drug_words(n)) for n in names),
+     frozenset("".join(_drug_words(m)) for m in members))
     for names, members in DRUG_CLASSES.items())
 
 
@@ -205,6 +346,20 @@ def _name(value: Any) -> _Name:
     return _Name("".join(words), frozenset(_spans(words)))
 
 
+def _allergen(value: Any) -> Tuple[_Name, frozenset]:
+    """The allergen in an entry, and the keys of drugs the entry says are tolerated."""
+    text = " ".join(_fold(value).split())
+    if len(text) <= 200 and "?" not in text and not _NOT_TOLERATED & set(_words(text)):
+        for cut in _TOLERANCE_BREAK.finditer(text):
+            tail = text[cut.end():].strip(" .)")
+            found = _TOLERATED.fullmatch(tail)
+            main = _name(text[:cut.start()])
+            if found and main.key:
+                drugs = re.split(r"\band\b|&", found["a"] or found["b"])
+                return main, frozenset(_name(d).key for d in drugs) - {""}
+    return _name(value), frozenset()
+
+
 # ---------- reasons ----------
 
 def _informative(reason: str, drug: Any) -> List[str]:
@@ -213,29 +368,33 @@ def _informative(reason: str, drug: Any) -> List[str]:
 
 
 def _is_padded(reason: str, drug: Any) -> bool:
-    words = _words(reason)
-    plain = [None if w in STOPWORDS or any(c.isdigit() for c in w) else w for w in words]
-    if any(a is not None and a == b for a, b in zip(plain, plain[1:])):
-        return True
-    content = [w for w in words if w not in STOPWORDS]
+    for part in re.split(r"[,;:.!?()\[\]/]+|\s[-\u2013\u2014]+\s", _fold(reason)):
+        plain = [None if w in STOPWORDS or any(c.isdigit() for c in w) else w
+                 for w in _words(part)]
+        if any(a is not None and a == b for a, b in zip(plain, plain[1:])):
+            return True
+    content = [w for w in _words(reason) if w not in STOPWORDS]
     if len(content) >= 4 and len(set(content)) * 2 <= len(content):
+        return True
+    if len(content) >= 2 and len(set(content)) == 1 and not any(c.isdigit() for c in content[0]):
         return True
     return not _informative(reason, drug)
 
 
-def _says_what_for(text: str) -> bool:
-    return any(w not in _DOSING_WORDS and w not in STOPWORDS and w not in FILLER_WORDS
-               and not any(c.isdigit() for c in w) for w in _words(text))
+def _says_what_for(text: str, drug: Any) -> bool:
+    skip = (_DOSING_WORDS | _NOT_INDICATION | STOPWORDS | FILLER_WORDS | ACTION_WORDS
+            | BLANK | set(_words(drug)))
+    return any(w not in skip and not any(c.isdigit() for c in w) for w in _words(text))
 
 
-def _inline_indication(text: str) -> bool:
+def _inline_indication(text: str, drug: Any) -> bool:
     """Words after the PRN marker, or after a "for" or "if" that precedes it."""
     marker = _PRN.search(text)
     if not marker:
         return False
     before = re.split(r"\b(?:for|if)\b", text[:marker.start()], maxsplit=1)
-    return (_says_what_for(text[marker.end():])
-            or (len(before) == 2 and _says_what_for(before[1])))
+    return (_says_what_for(text[marker.end():], drug)
+            or (len(before) == 2 and _says_what_for(before[1], drug)))
 
 
 # ---------- the parsed view ----------
@@ -245,6 +404,7 @@ class _Med(NamedTuple):
     drug: str
     substance: _Name
     distinctive: frozenset  # words of the drug name
+    identity: str  # the name without its salt
     action: str  # "" if missing or unrecognised
     dose: str
     route: str
@@ -269,7 +429,7 @@ class _Ctx(NamedTuple):
     allergy_status: str
     deadline: Optional[datetime]
     meds: List[_Med]
-    allergens: List[Tuple[str, _Name]]
+    allergens: List[Tuple[str, _Name, frozenset]]  # label, allergen, tolerated
     contingencies: List[Tuple[str, str, str]]  # field, condition, action
     tasks: List[_Task]
 
@@ -285,14 +445,16 @@ def _parse(view: HandoffView, now: datetime) -> _Ctx:
             action = _enum(get("action"))
             meds.append(_Med(
                 name, _text(get("drug")).strip(), _name(get("drug")),
-                frozenset(_substance(get("drug"))) - _GENERIC_DRUG_WORDS,
+                frozenset(w for w in _substance(get("drug")) if len(w) > 1)
+                - _GENERIC_DRUG_WORDS,
+                "" if _blank(get("drug")) else _identity(get("drug")),
                 action if action in ("START", "STOP", "INCREASE", "DECREASE", "HOLD") else "",
                 _text(get("dose")), _text(get("route")), _text(get("frequency")),
                 _text(get("reason"))))
         elif kind == ALLERGY:
             substance = get("substance")
-            if " ".join(_words(substance)) not in _NO_ALLERGEN:
-                allergens.append((_short(substance), _name(substance)))
+            if not _says_no_allergy(substance):
+                allergens.append((_short(substance), *_allergen(substance)))
         elif kind == CONTINGENCY:
             contingencies.append((name, _text(get("condition")), _text(get("action"))))
     for task in view.tasks or ():
@@ -314,7 +476,8 @@ def _parse(view: HandoffView, now: datetime) -> _Ctx:
 
 
 def _has_plan(ctx: _Ctx) -> bool:
-    return any(_words(cond) and _words(action) for _, cond, action in ctx.contingencies)
+    return any(not _blank(cond) and not _blank(action)
+               for _, cond, action in ctx.contingencies)
 
 
 # ---------- rules: each yields (field, message, fix) ----------
@@ -329,7 +492,7 @@ def _no_severity(c: _Ctx) -> Iterator[Hit]:
 
 
 def _empty_summary(c: _Ctx) -> Iterator[Hit]:
-    if not _words(c.view.summary):
+    if _blank(c.view.summary):
         yield "summary", "The summary is empty.", "Write what is going on with the patient."
 
 
@@ -365,7 +528,7 @@ def _deadline_past(c: _Ctx) -> Iterator[Hit]:
 
 def _medication_incomplete(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
-        if not _words(m.drug):
+        if _blank(m.drug):
             yield f"{m.field}.drug", "A medication change names no drug.", "Name the drug."
         if not m.action:
             yield (f"{m.field}.action", "A medication change has no action.",
@@ -374,7 +537,7 @@ def _medication_incomplete(c: _Ctx) -> Iterator[Hit]:
 
 def _dose_missing(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
-        if m.action in ("START", "INCREASE") and not _words(m.dose):
+        if m.action in ("START", "INCREASE") and _blank(m.dose):
             yield (f"{m.field}.dose", f"No dose for {_short(m.drug) or 'the drug'}.",
                    "Give the dose.")
 
@@ -410,7 +573,9 @@ def _drug_allergy(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
         if m.action not in ("START", "INCREASE"):
             continue
-        for label, allergen in c.allergens:
+        for label, allergen, tolerated in c.allergens:
+            if m.substance.key in tolerated:
+                continue
             if _same_substance(m.substance, allergen) or _class_match(m.substance, allergen):
                 yield (f"{m.field}.drug",
                        f"{_short(m.drug)} conflicts with the listed allergy to {label}.",
@@ -419,10 +584,9 @@ def _drug_allergy(c: _Ctx) -> Iterator[Hit]:
 
 
 def _start_and_stop(c: _Ctx) -> Iterator[Hit]:
-    started = {m.substance.key for m in c.meds if m.action == "START"}
+    started = {m.identity for m in c.meds if m.action == "START"}
     for m in c.meds:
-        key = m.substance.key
-        if m.action == "STOP" and key and key in started:
+        if m.action == "STOP" and m.identity and m.identity in started:
             yield (f"{m.field}.action", f"{_short(m.drug)} is both started and stopped.",
                    "Keep one entry, or record a change of dose.")
 
@@ -440,14 +604,14 @@ def _stable_no_contingency(c: _Ctx) -> Iterator[Hit]:
 
 def _no_reason(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
-        if not _words(m.reason):
+        if _blank(m.reason):
             yield (f"{m.field}.reason", f"No reason for the change to {_short(m.drug)}.",
                    "Say why.")
 
 
 def _padded_reason(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
-        if _words(m.reason) and _is_padded(m.reason, m.drug):
+        if not _blank(m.reason) and _is_padded(m.reason, m.drug):
             yield (f"{m.field}.reason",
                    f"The reason for {_short(m.drug)} is repeated or says nothing new.",
                    "Give the clinical reason, for example the result or symptom behind it.")
@@ -487,32 +651,65 @@ def _prn_no_indication(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
         if m.action in ("STOP", "HOLD"):
             continue
-        texts = [_fold(x) for x in (m.dose, m.frequency, m.route, m.reason)]
+        texts = [_fold(x) for x in (m.drug, m.dose, m.frequency, m.route, m.reason)]
         if not any(_PRN.search(x) for x in texts):
             continue
-        said = _informative(_PRN.sub(" ", texts[3]), m.drug)
-        if not said and not any(_inline_indication(x) for x in texts):
+        said = _says_what_for(_PRN.sub(" ", texts[-1]), m.drug)
+        if not said and not any(_inline_indication(x, m.drug) for x in texts):
             yield (f"{m.field}.reason", f"PRN {_short(m.drug)} has no indication.",
                    "Say what it is to be given for.")
 
 
+def _mentions(words: List[str], spans: set, med: _Med) -> bool:
+    if med.substance.key in spans:
+        return True
+    found = med.distinctive & set(words)
+    # "insulin" alone does not cover a note about a different insulin
+    if found == {"insulin"} and set(words) & _INSULINS - med.distinctive:
+        return False
+    return bool(found)
+
+
 def _medication_notes(c: _Ctx) -> Iterator[Hit]:
-    words = _words(c.view.medication_notes)
-    if " ".join(words) in EMPTY_NOTES:
+    if _says_nothing(c.view.medication_notes):
         return
+    words = _drug_words(c.view.medication_notes)
     spans = _spans(words)
-    if not any(m.substance.key in spans or m.distinctive & set(words) for m in c.meds):
+    if not any(_mentions(words, spans, m) for m in c.meds):
         yield ("medication_changes",
                "The medication note matches no structured medication change.",
                "Add each change as a structured entry.")
 
 
+def _singular(word: str) -> str:
+    if word in ("bloods", "labs"):  # as a plural these name the test
+        return word
+    return word[:-1] if len(word) > 2 and word.endswith("s") and word[-2] != "s" else word
+
+
+def _test_words(value: Any) -> List[str]:
+    """Words of a test name or note, with plurals and common short forms evened out."""
+    words = _rename(_words(value), _TEST_NAMES)
+    return [_singular(w) for w in words]
+
+
+def _covers(note: List[str], title: List[str]) -> bool:
+    for kind in (_MODALITIES, _SITES):
+        ours, theirs = kind & set(note), kind & set(title)
+        if ours and theirs and not ours & theirs:
+            return False
+    distinctive = {w for w in title if len(w) > 1 and not w.isdigit()} - _GENERIC_TEST_WORDS
+    if distinctive:
+        return bool(distinctive & set(note))
+    return bool(title) and f" {' '.join(title)} " in f" {' '.join(note)} "
+
+
 def _pending_test_notes(c: _Ctx) -> Iterator[Hit]:
-    words = _words(c.view.pending_test_notes)
-    if " ".join(words) in EMPTY_NOTES:
+    if _says_nothing(c.view.pending_test_notes):
         return
-    listed = {w for t in c.tasks if t.item_type == "LAB_TEST" for w in _words(t.title)}
-    if not (listed - _GENERIC_TEST_WORDS) & set(words):
+    note = _test_words(c.view.pending_test_notes)
+    if not any(_covers(note, _test_words(t.title))
+               for t in c.tasks if t.item_type == "LAB_TEST"):
         yield ("pending_tests", "The pending test note matches no lab test task.",
                "Add each pending test as a lab test task.")
 
