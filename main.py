@@ -80,7 +80,7 @@ def build_web(web_dir: Path, rebuild: bool = False) -> bool:
 
     for command in commands:
         step = " ".join(["npm", *command[1:]])
-        print(f"Running '{step}' in {web_dir} ...")
+        print(f"Running '{step}' in {web_dir} ...", flush=True)
         if subprocess.run(command, cwd=web_dir).returncode != 0:
             print(f"'{step}' failed (see above). The API is still served under /api.")
             return False
