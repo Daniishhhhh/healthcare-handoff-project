@@ -39,7 +39,7 @@ Scope: admin sees all. Others see patients they created, or that appear in a han
 |---|---|
 | `GET /handoffs?status=&patient_id=` | list, scoped: sender, receiver, task owner, admin |
 | `POST /handoffs` | doctor, admin; must have access to the patient; the receiver must be an active user and not the sender |
-| `GET /handoffs/{id}` | sender, receiver, admin |
+| `GET /handoffs/{id}` | sender, receiver, task owner, admin |
 | `PATCH /handoffs/{id}` | sender, DRAFT only, partial body |
 | `POST /handoffs/{id}/submit` | sender; DRAFT to PENDING_REVIEW; runs the readiness gate (409 `HANDOFF_NOT_READY`, `details.failures`) |
 | `POST /handoffs/{id}/readiness-check` | sender, receiver, admin |
@@ -54,7 +54,7 @@ Handoff: `id, patient_id, patient_name, created_by, created_by_email, assigned_t
 ## Items (tasks)
 | Call | Who |
 |---|---|
-| `GET /handoffs/{id}/items` | sender, receiver, admin: `{handoff_id, item_count, items: [...]}` |
+| `GET /handoffs/{id}/items` | sender, receiver, admin: `{handoff_id, item_count, items: [...]}`; a task owner who is none of these gets only their own tasks, and `item_count` counts those |
 | `POST /handoffs/{id}/items` | sender, receiver, admin; never when COMPLETED (409) |
 | `GET /handoffs/{id}/items/{item_id}` | sender, receiver, admin, the item's assignee |
 | `PATCH /handoffs/{id}/items/{item_id}` `{status, expected_version?}` | same as above; never when COMPLETED (409) |
