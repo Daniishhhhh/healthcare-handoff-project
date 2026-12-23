@@ -75,6 +75,15 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
     return failure
   }
 
+  /** Reload after a change made elsewhere; no writes until the new version is here. */
+  const refresh = async () => {
+    running.current = true
+    setBusy('reload')
+    await reload()
+    running.current = false
+    setBusy('')
+  }
+
   const act = async (name: string, request: () => Promise<unknown>, success: string) =>
     setError(await run(name, request, success))
 
@@ -264,12 +273,12 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
             close()
             setError('')
             addToast('Draft saved', 'success')
-            void reload()
+            void refresh()
           }}
           onStale={(message) => {
             close()
             setError(message)
-            void reload()
+            void refresh()
           }}
         />
       </Modal>
@@ -315,7 +324,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           onClose={() => {
             close()
             // The check may have updated the handoff.
-            void reload()
+            void refresh()
           }}
         />
       )}

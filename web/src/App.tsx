@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Fragment } from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
@@ -15,8 +15,9 @@ import { HandoffDetailPage } from './pages/HandoffDetailPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth()
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" replace />
+  const { user } = useAuth()
+  // Keyed by user: nothing loaded or typed by one user survives into another's.
+  return user ? <Fragment key={user.id}>{children}</Fragment> : <Navigate to="/login" replace />
 }
 
 const AppContent: React.FC = () => {

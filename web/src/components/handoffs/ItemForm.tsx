@@ -1,6 +1,12 @@
 import React, { useState } from 'react'
 import type { CreateItemRequest, ItemType } from '../../types'
-import { fromLocalInput, ITEM_TYPE_LABELS } from '../../utils/format'
+import {
+  fromLocalInput,
+  INVALID_DATE_MESSAGE,
+  isValidLocalInput,
+  ITEM_TYPE_LABELS,
+  MAX_LOCAL_INPUT,
+} from '../../utils/format'
 import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
@@ -25,6 +31,10 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (dueDate && !isValidLocalInput(dueDate)) {
+      setError(`Due Date: ${INVALID_DATE_MESSAGE}`)
+      return
+    }
     setIsLoading(true)
     setError('')
     const failure = await onAdd({
@@ -96,6 +106,7 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
           <input
             {...props}
             type="datetime-local"
+            max={MAX_LOCAL_INPUT}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
             className="input-base"

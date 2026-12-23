@@ -55,3 +55,11 @@ export function toLocalInput(value: string | null): string {
 
 /** A datetime-local value (local time) as the UTC time the server stores. */
 export const fromLocalInput = (value: string) => new Date(value).toISOString()
+
+/** Inputs accept 5- and 6-digit years unless given a maximum. */
+export const MAX_LOCAL_INPUT = '9999-12-31T23:59'
+
+export const INVALID_DATE_MESSAGE = 'Enter a valid date and time, with a four-digit year.'
+
+export const isValidLocalInput = (value: string) =>
+  value <= MAX_LOCAL_INPUT && !Number.isNaN(new Date(value).getTime())

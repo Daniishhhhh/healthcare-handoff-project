@@ -68,6 +68,11 @@ export const HandoffsPage: React.FC = () => {
         </div>
 
         <ErrorMessage message={error} />
+        {error && !data && !isLoading && (
+          <Button variant="secondary" className="mt-4" onClick={() => void reload()}>
+            Try again
+          </Button>
+        )}
 
         {isLoading ? (
           <p className="text-center py-12 text-gray-600">Loading handoffs...</p>

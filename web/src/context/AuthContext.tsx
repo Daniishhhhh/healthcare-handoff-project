@@ -22,6 +22,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     )
   }, [])
 
+  // Requests always use the stored token, so when another tab signs in or out
+  // this one must show that user too.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      // A null key means the whole storage was cleared.
+      if (event.key === null || event.key === 'token' || event.key === 'user') {
+        setUser(loadSession()?.user ?? null)
+      }
+    }
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [])
+
   const login = (token: string, newUser: User) => {
     saveSession({ token, user: newUser })
     setUser(newUser)

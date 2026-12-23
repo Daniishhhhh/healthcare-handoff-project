@@ -24,7 +24,13 @@ export function useResource<T>(load: () => Promise<T>) {
       },
       (error: unknown) => {
         if (request === latest.current) {
-          setState((prev) => ({ data: prev.data, error: errorMessage(error), source: load }))
+          // Old data is kept only if the same request failed again: rows from
+          // another filter or page must not appear under this one.
+          setState((prev) => ({
+            data: prev.source === load ? prev.data : null,
+            error: errorMessage(error),
+            source: load,
+          }))
         }
       },
     )

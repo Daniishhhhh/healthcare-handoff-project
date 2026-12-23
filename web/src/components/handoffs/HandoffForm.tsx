@@ -3,8 +3,15 @@ import { api } from '../../api/client'
 import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../../api/errors'
 import { useAuth } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
-import type { Handoff, Priority, UpdateHandoffRequest } from '../../types'
-import { fromLocalInput, PRIORITY_LABELS, toLocalInput } from '../../utils/format'
+import type { Handoff, Patient, Priority, UpdateHandoffRequest } from '../../types'
+import {
+  fromLocalInput,
+  INVALID_DATE_MESSAGE,
+  isValidLocalInput,
+  MAX_LOCAL_INPUT,
+  PRIORITY_LABELS,
+  toLocalInput,
+} from '../../utils/format'
 import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
@@ -20,17 +27,24 @@ interface HandoffFormProps {
   onCancel: () => void
 }
 
-const loadPatients = () => api.listPatients({ limit: 100 })
+/** Every patient in scope: the server returns at most 100 at a time. */
+async function loadPatients() {
+  // By id: a patient added meanwhile can shift a row onto the next page.
+  const found = new Map<string, Patient>()
+  let offset = 0
+  for (;;) {
+    const page = await api.listPatients({ limit: 100, offset })
+    for (const patient of page.items) found.set(patient.id, patient)
+    offset += page.items.length
+    if (page.items.length === 0 || offset >= page.total) return [...found.values()]
+  }
+}
 
 function PatientSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { data, error } = useResource(loadPatients)
-  const more = data && data.total > data.items.length
 
   return (
-    <Field
-      label="Patient *"
-      hint={error || (more ? `Showing the first ${data.items.length} of ${data.total}.` : undefined)}
-    >
+    <Field label="Patient *" hint={error || undefined}>
       {(props) => (
         <select
           {...props}
@@ -40,7 +54,7 @@ function PatientSelect({ value, onChange }: { value: string; onChange: (id: stri
           required
         >
           <option value="">Select a patient</option>
-          {data?.items.map((patient) => (
+          {data?.map((patient) => (
             <option key={patient.id} value={patient.id}>
               {patient.name} (MRN: {patient.mrn})
             </option>
@@ -123,6 +137,13 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const deadline = values.follow_up_deadline
+    // An untouched deadline is not sent, so it is not checked either.
+    const changed = !original || deadline !== initialValues(original).follow_up_deadline
+    if (changed && !isValidLocalInput(deadline)) {
+      setError(`Follow-up Deadline: ${INVALID_DATE_MESSAGE}`)
+      return
+    }
     setIsLoading(true)
     setError('')
     try {
@@ -187,6 +208,7 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
           <input
             {...props}
             type="datetime-local"
+            max={MAX_LOCAL_INPUT}
             value={values.follow_up_deadline}
             onChange={(e) => set('follow_up_deadline', e.target.value)}
             className="input-base"
