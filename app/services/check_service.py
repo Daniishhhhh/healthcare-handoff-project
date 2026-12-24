@@ -14,7 +14,7 @@ a count of wrong answers.
 import hashlib
 import hmac
 import secrets
-from datetime import datetime
+from datetime import datetime, timezone, tzinfo
 from random import Random
 from typing import List, Optional
 
@@ -51,8 +51,12 @@ class CheckService:
 
     # ---------------------------------------------------------------- the receiver's calls
 
-    def start(self, handoff: Handoff, user_id: str) -> CheckResponse:
-        """Open a check, or return the one that is open or already passed."""
+    def start(self, handoff: Handoff, user_id: str,
+              zone: tzinfo = timezone.utc) -> CheckResponse:
+        """Open a check, or return the one that is open or already passed.
+
+        A new check writes its times in `zone`; an existing one stays as it was built.
+        """
         if user_id != handoff.assigned_to:
             raise Forbidden("Only the receiver can take the check")
         self._lock(Handoff, Handoff.id == handoff.id)
@@ -73,7 +77,7 @@ class CheckService:
         self._apply(handoff, current, custody.StartCheck(user_id, failed))
         if current is not None:
             return self._response(current)
-        return self._response(self._create(handoff, user_id))
+        return self._response(self._create(handoff, user_id, zone))
 
     def get(self, check_id: str, user_id: str) -> CheckResponse:
         check, handoff = self._own(check_id, user_id)
@@ -298,7 +302,7 @@ class CheckService:
                 raise InvalidStateTransition(current, wanted)
             raise Forbidden(refused.message)
 
-    def _create(self, handoff: Handoff, user_id: str) -> ReceiverCheck:
+    def _create(self, handoff: Handoff, user_id: str, zone: tzinfo) -> ReceiverCheck:
         history = (
             self.db.query(ReceiverCheckQuestion)
             .join(ReceiverCheck, ReceiverCheck.id == ReceiverCheckQuestion.check_id)
@@ -309,10 +313,11 @@ class CheckService:
         )
         try:
             # SystemRandom reads the operating system's source: no seed to guess
-            state = receiver_check.start(handoff_view(self.db, handoff), secrets.SystemRandom(),
+            view = handoff_view(self.db, handoff)
+            state = receiver_check.start(view, secrets.SystemRandom(),
                                          [(row.fact_ref, row.field) for row in history],
                                          _option_rng(handoff.id),
-                                         receiver_check.shown_text(history))
+                                         receiver_check.shown_text(history, view, zone), zone)
         except receiver_check.CheckError as error:
             raise BaseAPIException(error.code, "This handoff has too little to ask about.", 409)
 

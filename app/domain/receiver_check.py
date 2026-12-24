@@ -11,7 +11,7 @@ A service stores the records of ``records(state)`` as rows and rebuilds the stat
 import re
 import unicodedata
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone, tzinfo
 from functools import lru_cache
 from random import Random
 from typing import Callable, Iterable, List, Optional, Sequence, Tuple
@@ -181,8 +181,32 @@ def _words(text: str) -> set:
             if len(w) > 2 and w.isalpha() and w not in pools.STOPWORDS}
 
 
-def format_datetime(value: datetime) -> str:
-    return f"{value.day} {_MONTHS[value.month - 1]} {value.year}, {value:%H:%M} UTC"
+def _local(value: datetime, zone: tzinfo) -> datetime:
+    """A naive UTC time as an aware time in ``zone``; in UTC if the zone cannot hold it."""
+    aware = value.replace(tzinfo=timezone.utc)
+    try:
+        return aware.astimezone(zone)
+    except (OverflowError, ValueError):
+        return aware
+
+
+def format_datetime(value: datetime, zone: tzinfo = timezone.utc) -> str:
+    """"25 Dec 2026, 10:41 UTC+05:30", or "... UTC" when the offset is zero.
+
+    ``value`` is naive UTC. The web app writes times the same way.
+    """
+    local = _local(value, zone)
+    minutes = int(local.utcoffset().total_seconds() / 60)
+    offset = ""
+    if minutes:
+        hours, rest = divmod(abs(minutes), 60)
+        offset = f"{'-' if minutes < 0 else '+'}{hours:02d}:{rest:02d}"
+    return f"{_format_date(local)}, {local:%H:%M} UTC{offset}"
+
+
+def _zone_name(zone: tzinfo) -> str:
+    name = getattr(zone, "key", "UTC")
+    return name if name == "UTC" else f"{name} time"
 
 
 def _format_date(value: datetime) -> str:
@@ -237,7 +261,8 @@ def _find(view: HandoffView, ref: str):
     return None
 
 
-def source_line(view: HandoffView, fact_ref: str, field: str = "") -> str:
+def source_line(view: HandoffView, fact_ref: str, field: str = "",
+                zone: tzinfo = timezone.utc) -> str:
     """The one rendering of a fact. The web app's wording must match it.
 
     ``field`` only matters for ``illness_severity``, where "priority" has its own line.
@@ -251,10 +276,10 @@ def source_line(view: HandoffView, fact_ref: str, field: str = "") -> str:
         return f"Allergy status: {status}; allergies listed: {_allergy_count(view)}"
     if fact_ref == "follow_up_deadline":
         due = view.follow_up_deadline
-        return f"Follow-up deadline: {format_datetime(due) if due else NOT_RECORDED}"
+        return f"Follow-up deadline: {format_datetime(due, zone) if due else NOT_RECORDED}"
     record = _find(view, fact_ref)
     if isinstance(record, TaskView):
-        due = format_datetime(record.due_date) if record.due_date else NOT_RECORDED
+        due = format_datetime(record.due_date, zone) if record.due_date else NOT_RECORDED
         owner = _clean(record.owner_label) or NOT_RECORDED
         return f"Pending test: {_clean(record.title)}; due: {due}; owner: {owner}"
     if record.kind == MEDICATION:
@@ -453,10 +478,19 @@ def _shift(base: datetime, delta: timedelta) -> Optional[datetime]:
         return None
 
 
+def _minute(value: datetime) -> datetime:
+    return value.replace(second=0, microsecond=0)
+
+
 def _wrong_times(rng: Random, base: datetime, steps: Sequence[timedelta], render,
-                 true_values: Sequence[datetime] = ()) -> Optional[List[str]]:
-    """Four evenly spaced values with the right one at a random place, so all fit alike."""
-    taken = {render(v) for v in true_values} | {render(base)}
+                 true_values: Sequence[datetime] = (),
+                 key=_minute) -> Optional[List[str]]:
+    """Four evenly spaced values with the right one at a random place, so all fit alike.
+
+    Values are compared by ``key``, never as written: which ones are offered must not
+    depend on the zone they are written in.
+    """
+    taken = {key(v) for v in true_values} | {key(base)}
     ranks = rng.sample(range(4), 4)
     steps = rng.sample(list(steps), len(steps))
     for rank in ranks:
@@ -464,9 +498,8 @@ def _wrong_times(rng: Random, base: datetime, steps: Sequence[timedelta], render
             values = [_shift(base, step * (i - rank)) for i in range(4) if i != rank]
             if any(v is None for v in values):
                 continue
-            texts = [render(v) for v in values]
-            if not taken & set(texts):
-                return texts
+            if not taken & {key(v) for v in values}:
+                return [render(v) for v in values]
     return None
 
 
@@ -494,7 +527,8 @@ def _fields(view: HandoffView, fact: AskableFact) -> List[str]:
     return ["title", "due_date", "owner"]
 
 
-def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: str):
+def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: str,
+           zone: tzinfo):
     """(prompt, correct text, three wrong texts), or None if this cannot be asked."""
     if fact.kind == ILLNESS_SEVERITY:
         if field == "priority":
@@ -525,15 +559,20 @@ def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: 
 
     if fact.kind == DEADLINE:
         due = view.follow_up_deadline
+        # the zone by name: the offset on the day would hint at which side of a clock
+        # change the answer is
         prompt = ("When is the follow-up deadline?" if field == "due"
-                  else "On which date (UTC) does the follow-up fall due?")
+                  else f"On which date ({_zone_name(zone)}) does the follow-up fall due?")
         if due is None:
             wrong = (["Within 6 hours", "Within 12 hours", "Within 24 hours"] if field == "due"
                      else ["Today", "Tomorrow", "In 2 days"])
             return prompt, NOT_RECORDED, wrong
-        render, steps = ((format_datetime, _HOUR_STEPS) if field == "due"
-                         else (_format_date, _DAY_STEPS))
-        wrong = _wrong_times(rng, due, steps, render)
+        if field == "due":
+            render, steps, key = (lambda v: format_datetime(v, zone)), _HOUR_STEPS, _minute
+        else:  # whole days on the local calendar, so that a clock change cannot uneven them
+            due = _local(due, zone).replace(tzinfo=None)
+            render, steps, key = _format_date, _DAY_STEPS, datetime.date
+        wrong = _wrong_times(rng, due, steps, render, key=key)
         return None if wrong is None else (prompt, render(due), wrong)
 
     record = _find(view, fact.ref)
@@ -547,11 +586,12 @@ def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: 
         if field == "due_date":
             if record.due_date is None:
                 return None
-            wrong = _wrong_times(rng, record.due_date, _HOUR_STEPS, format_datetime,
+            wrong = _wrong_times(rng, record.due_date, _HOUR_STEPS,
+                                 lambda v: format_datetime(v, zone),
                                  [t.due_date for t in same if t.due_date])
             return None if wrong is None else (
                 f"When is the pending test \"{title}\" due?",
-                format_datetime(record.due_date), wrong)
+                format_datetime(record.due_date, zone), wrong)
         owner = _clean(record.owner_label)
         if not owner:
             return None
@@ -649,8 +689,9 @@ OptionRng = Callable[[str, str], Random]
 
 
 def _build(view, fact, field, rng, blob, option_rng: Optional[OptionRng] = None,
-           is_follow_up=False) -> Optional[Question]:
-    draft = _draft(view, fact, field, option_rng(fact.ref, field) if option_rng else rng, blob)
+           is_follow_up=False, zone: tzinfo = timezone.utc) -> Optional[Question]:
+    draft = _draft(view, fact, field, option_rng(fact.ref, field) if option_rng else rng, blob,
+                   zone)
     if draft is None:
         return None
     prompt, correct, wrong = draft
@@ -664,7 +705,7 @@ def _build(view, fact, field, rng, blob, option_rng: Optional[OptionRng] = None,
     return Question(
         id=_new_id(rng), fact_ref=fact.ref, kind=fact.kind, field=field, prompt=prompt,
         options=tuple(options), correct_option_id=correct_id,
-        source_line=source_line(view, fact.ref, field), is_follow_up=is_follow_up)
+        source_line=source_line(view, fact.ref, field, zone), is_follow_up=is_follow_up)
 
 
 # ---------------------------------------------------------------- planning
@@ -680,14 +721,21 @@ def _shown_by_prompt(question: Question) -> str:
     return question.prompt
 
 
-def shown_text(questions: Iterable) -> str:
+def shown_text(questions: Iterable, view: Optional[HandoffView] = None,
+               zone: tzinfo = timezone.utc) -> str:
     """What a receiver has read by being asked these: each prompt, and the source line of
-    each one answered wrongly. Takes anything with the fields of a stored question."""
+    each one answered wrongly. Takes anything with the fields of a stored question.
+
+    With ``view`` those lines are also written in ``zone``, so that a time read in an
+    earlier check's zone is still known as read.
+    """
     parts = []
     for question in questions:
         parts.append(_shown_by_prompt(question))
         if question.is_correct is False:
             parts.append(question.source_line)
+            if view is not None:
+                parts.append(source_line(view, question.fact_ref, question.field, zone))
     return " | ".join(parts)
 
 
@@ -745,7 +793,8 @@ def _field_order(view, fact, asked_fields: dict, rng: Random) -> List[str]:
 def build_check(view: HandoffView, rng: Random,
                 history: Iterable[Tuple[str, str]] = (),
                 option_rng: Optional[OptionRng] = None,
-                shown: str = "") -> Tuple[Question, ...]:
+                shown: str = "",
+                zone: tzinfo = timezone.utc) -> Tuple[Question, ...]:
     """The planned questions, each carrying its follow-up (or None).
 
     ``history``: (fact_ref, field) pairs already asked on this content.
@@ -774,7 +823,7 @@ def build_check(view: HandoffView, rng: Random,
         for field in sorted(_field_order(view, fact, asked_fields, rng),
                             key=lambda f: (asked_fields.get((fact.ref, f), 0),
                                            (fact.kind, f) in _WEAK_FIELDS)):
-            question = _build(view, fact, field, rng, blob, option_rng)
+            question = _build(view, fact, field, rng, blob, option_rng, zone=zone)
             if question is None or not _compatible(question, chosen):
                 continue
             if burnt(question):
@@ -804,7 +853,7 @@ def build_check(view: HandoffView, rng: Random,
             if field == question.field:
                 continue
             extra = _build(view, facts[question.fact_ref], field, rng, blob, option_rng,
-                           is_follow_up=True)
+                           is_follow_up=True, zone=zone)
             if (extra and not _gives_away(extra, extra)
                     and not any(_gives_away(extra, q) for q in others)):
                 options.append(extra)
@@ -818,8 +867,9 @@ def build_check(view: HandoffView, rng: Random,
 
 def start(view: HandoffView, rng: Random,
           history: Iterable[Tuple[str, str]] = (),
-          option_rng: Optional[OptionRng] = None, shown: str = "") -> CheckState:
-    return CheckState(build_check(view, rng, history, option_rng, shown))
+          option_rng: Optional[OptionRng] = None, shown: str = "",
+          zone: tzinfo = timezone.utc) -> CheckState:
+    return CheckState(build_check(view, rng, history, option_rng, shown, zone))
 
 
 def records(state: CheckState) -> Tuple[Question, ...]:
