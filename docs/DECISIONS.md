@@ -22,3 +22,5 @@ Choices made overnight without asking, newest last. "IST" is the machine's local
 | 16 | Idea A was narrowed and idea B is no longer claimed as new. | `shift-handoff-kit` (December 2026) already blocks acceptance on a checked read-back. See `docs/NOVELTY.md`. |
 | 17 | The evaluation protocol got one amendment before any result existed: a "read-back or tick" comparator. | The closest prior design is a fairer comparison than no check at all. |
 | 18 | The Ambe et al. 2026 paper is kept. | It exists: Emergency Medicine Australasia, doi 10.1111/1742-6723.70247, confirmed with Crossref. It argues against checklist-style handover, so it is cited as criticism of our approach. |
+| 19 | From 08:12 no subagent runs on Opus. | The owner asked for it. Three workflows were stopped and the unfinished work restarted on Sonnet; finished work was kept. |
+| 20 | The 10:00 stop no longer applies. Everything else in the brief does, including no pushing. | The owner's later message asked for most of the work to be finished by the time they return from college. |
