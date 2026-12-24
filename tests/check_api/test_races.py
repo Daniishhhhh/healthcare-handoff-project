@@ -121,3 +121,29 @@ def test_two_starts_at_the_same_moment_give_one_check(sessions):
         assert first.id == second.id
         with sessions() as db:
             assert db.query(ReceiverCheck).filter_by(handoff_id=handoff_id).count() == 1
+
+
+def test_no_pass_survives_voiding_during_the_final_answer(sessions):
+    def void(handoff_id):
+        with sessions() as db:
+            with unit_of_work(db):
+                CheckService(db).void_open(db.get(Handoff, handoff_id), "Returned")
+
+    for _ in range(20):
+        handoff_id = new_handoff(sessions)
+        with sessions() as db:
+            check = start(db, handoff_id)
+        for _ in range(check.budget - 1):
+            right, _wrong = options(sessions, check.question.id)
+            check = answer(sessions, check.id, check.question.id, right).check
+        right, _wrong = options(sessions, check.question.id)
+
+        answered, voided = both_at_once(
+            lambda: answer(sessions, check.id, check.question.id, right),
+            lambda: void(handoff_id))
+
+        assert voided is None, voided
+        assert not isinstance(answered, Exception) or isinstance(answered, NotCurrentQuestion), (
+            answered)
+        with sessions() as db:
+            assert db.get(ReceiverCheck, check.id).status.value == "VOID"

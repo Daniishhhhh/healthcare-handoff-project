@@ -137,6 +137,8 @@ class CheckService:
     def void_open(self, handoff: Handoff, reason: str) -> None:
         """Void the open check and any unused pass, as custody does on return."""
         self.db.flush()
+        # or a final answer could commit a pass between the read and the update
+        self._lock(Handoff, Handoff.id == handoff.id)
         for check in self._live(handoff.id):
             self._void(check, None, reason)
 
