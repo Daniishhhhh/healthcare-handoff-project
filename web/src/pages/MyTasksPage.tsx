@@ -1,6 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
+import { PageHeading } from '../components/common/PageHeading'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { TaskCard } from '../components/handoffs/TaskCard'
@@ -76,8 +77,8 @@ export const MyTasksPage: React.FC = () => {
   return (
     <Layout>
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold">My tasks</h1>
-        <ErrorMessage message={error} />
+        <PageHeading className="text-2xl font-bold">My tasks</PageHeading>
+        <ErrorMessage message={error} quiet={!!data} />
         {!data && isLoading && <p>Loading...</p>}
         {data && (
           <>

@@ -1,5 +1,6 @@
 import React from 'react'
-import type { Fact, Handoff } from '../../types'
+import type { Fact, Handoff, HandoffItem } from '../../types'
+import { fieldLabel } from '../../utils/findings'
 import {
   ALLERGY_STATUS_LABELS,
   formatDateTime,
@@ -48,7 +49,10 @@ const Facts: React.FC<{ title: string; facts: Fact[]; empty: string }> = ({
   </div>
 )
 
-export const HandoffContent: React.FC<{ handoff: Handoff }> = ({ handoff }) => {
+export const HandoffContent: React.FC<{ handoff: Handoff; items: HandoffItem[] }> = ({
+  handoff,
+  items,
+}) => {
   const of = (kind: Fact['kind']) => handoff.facts.filter((f) => f.kind === kind)
   const details = [
     [
@@ -105,7 +109,8 @@ export const HandoffContent: React.FC<{ handoff: Handoff }> = ({ handoff }) => {
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {handoff.acknowledged_warnings.map((w) => (
               <li key={`${w.code}|${w.field}`}>
-                {w.code.replace(/_/g, ' ').toLowerCase()}: {w.reason}
+                <strong>{fieldLabel(w.field, handoff.facts, items)}</strong>
+                {` (${w.code.replace(/_/g, ' ').toLowerCase()}): ${w.reason}`}
               </li>
             ))}
           </ul>

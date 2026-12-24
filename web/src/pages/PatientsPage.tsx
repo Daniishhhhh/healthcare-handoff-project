@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { api } from '../api/client'
 import { Button } from '../components/common/Button'
+import { PageHeading } from '../components/common/PageHeading'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Modal } from '../components/common/Modal'
 import { Navbar } from '../components/common/Navbar'
@@ -27,7 +28,7 @@ export const PatientsPage: React.FC = () => {
       <Navbar />
       <main className="max-w-7xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold">Patients</h1>
+          <PageHeading className="text-3xl font-bold">Patients</PageHeading>
           {mayCreate && (
             <Button onClick={() => setShowForm(true)}>
               <Plus size={20} aria-hidden="true" /> New Patient

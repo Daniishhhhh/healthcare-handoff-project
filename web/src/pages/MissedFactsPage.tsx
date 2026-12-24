@@ -1,5 +1,6 @@
 import React from 'react'
 import { api } from '../api/client'
+import { PageHeading } from '../components/common/PageHeading'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { useResource } from '../hooks/useResource'
@@ -12,7 +13,7 @@ export const MissedFactsPage: React.FC = () => {
   return (
     <Layout>
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold">Missed facts</h1>
+        <PageHeading className="text-2xl font-bold">Missed facts</PageHeading>
         <p>
           What receivers of your handoffs answered wrongly on the first try, by kind of fact.
           Receivers are not named. This shows recall of selected facts, not understanding.

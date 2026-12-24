@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Button } from '../components/common/Button'
+import { PageHeading } from '../components/common/PageHeading'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Field } from '../components/common/Field'
 import { Navbar } from '../components/common/Navbar'
@@ -32,7 +33,7 @@ export const HandoffsPage: React.FC = () => {
       <Navbar />
       <main className="max-w-7xl mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="text-3xl font-bold">Handoffs</h1>
+          <PageHeading className="text-3xl font-bold">Handoffs</PageHeading>
           {mayCreate && (
             <Link to="/handoffs/new" className="btn-primary inline-flex items-center gap-2">
               <Plus size={20} aria-hidden="true" /> New handoff

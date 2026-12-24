@@ -128,6 +128,23 @@ export interface Handoff {
   acknowledged_warnings: AcknowledgedWarning[]
   check: CheckSummary
   override: Override | null
+  /** The latest return, while the handoff is a draft again. */
+  returned?: Returned | null
+  /** The latest escalation, while it is open. */
+  escalation?: Escalation | null
+}
+
+export interface Returned {
+  reason: string
+  at: string
+  by_email: string | null
+}
+
+export interface Escalation {
+  reason: string
+  action_taken: string | null
+  at: string
+  by_email: string | null
 }
 
 export interface AcknowledgedWarning {

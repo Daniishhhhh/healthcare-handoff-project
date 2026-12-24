@@ -2,12 +2,14 @@ import React, { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api, leaveForCheck } from '../api/client'
-import { errorMessage } from '../api/errors'
+import { errorCode, errorMessage } from '../api/errors'
 import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { Modal } from '../components/common/Modal'
+import { PageHeading } from '../components/common/PageHeading'
 import { HandoffContent } from '../components/handoffs/HandoffContent'
+import { HandoffNotices } from '../components/handoffs/HandoffNotices'
 import { ItemForm } from '../components/handoffs/ItemForm'
 import { OverrideForm } from '../components/handoffs/OverrideForm'
 import { ReasonForm } from '../components/handoffs/ReasonForm'
@@ -20,7 +22,7 @@ import { TaskCard } from '../components/handoffs/TaskCard'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
 import { useRun } from '../hooks/useRun'
-import type { User } from '../types'
+import type { HandoffItem, User } from '../types'
 import { STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
 
@@ -46,11 +48,21 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const itemsResource = useResource(loadItems)
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog>(null)
+  const [editing, setEditing] = useState<HandoffItem | null>(null)
+  // "check.passed" stays true once an accept has used the pass. After an escalation is
+  // resolved the handoff is pending again and needs a new one.
+  const [passUsed, setPassUsed] = useState(false)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
 
   const reload = () => Promise.all([handoffResource.reload(), itemsResource.reload()])
-  const { run: write, busy: writing } = useRun(reload)
+  // A refusal may name tasks: read their titles afresh.
+  const explain = async (failure: unknown) => {
+    if (errorCode(failure) === 'CHECK_REQUIRED') setPassUsed(true)
+    const fresh = await api.listItems(id).catch(() => null)
+    return errorMessage(failure, fresh?.items)
+  }
+  const { run: write, busy: writing } = useRun(reload, explain)
   const busy = starting ? 'check' : writing
 
   const run = (name: string, request: () => Promise<unknown>, success: string) => {
@@ -92,7 +104,10 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const can = handoffPermissions(handoff, user)
   const version = handoff.version
   const items = itemsResource.data?.items
-  const close = () => setDialog(null)
+  const close = () => {
+    setDialog(null)
+    setEditing(null)
+  }
 
   const names = new Map([
     [handoff.created_by, handoff.created_by_email],
@@ -112,15 +127,19 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
       <Back />
       <div className="space-y-6">
         <ErrorMessage message={error} />
-        <ErrorMessage message={handoffResource.error} />
+        <ErrorMessage message={handoffResource.error} quiet />
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-white p-6 shadow">
-          <h1 className="text-2xl font-bold">{handoff.patient_name ?? 'Patient handoff'}</h1>
+          <PageHeading className="text-2xl font-bold">
+            {handoff.patient_name ?? 'Patient handoff'}
+          </PageHeading>
           <p>
             Status:{' '}
             <span className={STATUS_BADGES[handoff.status]}>{STATUS_LABELS[handoff.status]}</span>
           </p>
         </div>
+
+        <HandoffNotices handoff={handoff} />
 
         {can.edit && (
           <Button
@@ -134,7 +153,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
 
         {(can.sender || can.admin || handoff.override) && <SafetyRecord handoff={handoff} />}
 
-        <HandoffContent handoff={handoff} />
+        <HandoffContent handoff={handoff} items={items ?? []} />
 
         <section aria-labelledby="tasks-title" className="space-y-3 rounded-lg bg-white p-6 shadow">
           <div className="flex items-center justify-between gap-2">
@@ -147,7 +166,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               </Button>
             )}
           </div>
-          <ErrorMessage message={itemsResource.error} />
+          <ErrorMessage message={itemsResource.error} quiet />
           {!items && itemsResource.isLoading && <p>Loading tasks...</p>}
           {items?.length === 0 && <p className="text-gray-600">No tasks yet</p>}
           <ul className="space-y-3">
@@ -161,6 +180,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
                 nameOf={(userId) => names.get(userId) ?? null}
                 disabled={!!busy}
                 run={run}
+                onEdit={can.edit ? () => setEditing(item) : undefined}
               />
             ))}
           </ul>
@@ -179,7 +199,9 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
 
         {can.review && items && (
           <ReceiverPanel
-            handoff={handoff}
+            handoff={
+              passUsed ? { ...handoff, check: { ...handoff.check, passed: false } } : handoff
+            }
             items={items}
             user={user}
             disabled={!!busy}
@@ -258,6 +280,22 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           onCancel={close}
           onAdd={(item) => runInDialog('item', () => api.addItem(id, item), 'Task added')}
         />
+      </Modal>
+
+      <Modal isOpen={!!editing} onClose={close} title="Edit Task">
+        {editing && (
+          <ItemForm
+            item={editing}
+            onCancel={close}
+            onSave={(changes) =>
+              runInDialog(
+                'edit',
+                () => api.editItem(id, editing.id, changes, editing.version),
+                'Task corrected',
+              )
+            }
+          />
+        )}
       </Modal>
 
       <Modal isOpen={dialog === 'escalate'} onClose={close} title="Escalate Handoff">

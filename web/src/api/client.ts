@@ -25,6 +25,7 @@ import type {
   User,
   UserSummary,
 } from '../types'
+import { browserTimeZone } from '../utils/format'
 import { lockedCheckId } from './errors'
 import { clearSession, getToken } from './session'
 
@@ -111,6 +112,17 @@ export const api = {
     post<HandoffItem>(`/handoffs/${handoffId}/items`, data),
   updateItemStatus: (handoffId: string, itemId: string, status: ItemStatus, version: number) =>
     patch<HandoffItem>(`/handoffs/${handoffId}/items/${itemId}`, { status, ...at(version) }),
+  /** The sender, while the handoff is a draft. `version` is the task's. */
+  editItem: (
+    handoffId: string,
+    itemId: string,
+    changes: Partial<CreateItemRequest>,
+    version: number,
+  ) =>
+    patch<HandoffItem>(`/handoffs/${handoffId}/items/${itemId}`, {
+      ...changes,
+      ...at(version),
+    }),
   decideItem: (handoffId: string, itemId: string, decision: Decision, note?: string) =>
     post(`/handoffs/${handoffId}/items/${itemId}/decision`, { decision, note }),
   replyItem: (handoffId: string, itemId: string, note: string) =>
@@ -121,7 +133,8 @@ export const api = {
     post(`/handoffs/${handoffId}/items/${itemId}/reassign`, { to, reason }),
   myTasks: () => get<MyTasks>('/me/tasks'),
 
-  startCheck: (handoffId: string) => post<Check>(`/handoffs/${handoffId}/checks`),
+  startCheck: (handoffId: string) =>
+    post<Check>(`/handoffs/${handoffId}/checks`, { timezone: browserTimeZone() }),
   getCheck: (checkId: string) => get<Check>(`/checks/${encodeURIComponent(checkId)}`),
   answerCheck: (checkId: string, questionId: string, optionId: string) =>
     post<CheckAnswer>(`/checks/${encodeURIComponent(checkId)}/answers`, {

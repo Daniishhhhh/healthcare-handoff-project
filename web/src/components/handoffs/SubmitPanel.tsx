@@ -71,7 +71,7 @@ export const SubmitPanel: React.FC<SubmitPanelProps> = ({
             : data &&
               `${data.blocks.length} problem(s) that stop submission, ${data.warnings.length} warning(s).`}
         </p>
-        <ErrorMessage message={error} />
+        <ErrorMessage message={error} quiet />
 
         {data && data.blocks.length > 0 && (
           <div className="rounded-lg border-2 border-red-400 bg-red-50 p-4 text-red-900">

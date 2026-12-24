@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Button } from '../common/Button'
 import { UserPicker, type PickedUser } from '../common/UserPicker'
 import { NoteForm } from './NoteForm'
@@ -15,8 +15,10 @@ export const ReassignForm: React.FC<ReassignFormProps> = ({ label, disabled, onS
   const [open, setOpen] = useState(false)
   const [user, setUser] = useState<PickedUser | null>(null)
 
+  const place = useRef<HTMLDivElement>(null)
+
   return (
-    <div className="space-y-2">
+    <div ref={place} className="space-y-2">
       <Button variant="secondary" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
         {label}
       </Button>
@@ -31,7 +33,11 @@ export const ReassignForm: React.FC<ReassignFormProps> = ({ label, disabled, onS
             onSubmit={async (reason) => {
               if (!user) return 'Choose a person first.'
               const failure = await onSubmit(user.id, reason)
-              if (!failure) setOpen(false)
+              if (!failure) {
+                // The focused button is about to close: go back to the one that opened it.
+                place.current?.querySelector('button')?.focus()
+                setOpen(false)
+              }
               return failure
             }}
           />
