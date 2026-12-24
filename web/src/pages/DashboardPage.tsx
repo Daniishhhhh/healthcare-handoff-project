@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { Users, ClipboardList, Clock, AlertCircle } from 'lucide-react'
 import { api } from '../api/client'
+import { PageHeading } from '../components/common/PageHeading'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Navbar } from '../components/common/Navbar'
 import { useAuth } from '../hooks/useAuth'
@@ -39,7 +40,7 @@ export const DashboardPage: React.FC = () => {
     <>
       <Navbar />
       <main className="max-w-7xl mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-8">Welcome, {user?.email}!</h1>
+        <PageHeading className="text-3xl font-bold mb-8">Welcome, {user?.email}!</PageHeading>
 
         <ErrorMessage message={error} />
 

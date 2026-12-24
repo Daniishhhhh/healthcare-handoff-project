@@ -7,6 +7,7 @@ import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { Modal } from '../components/common/Modal'
+import { PageHeading } from '../components/common/PageHeading'
 import { HandoffContent } from '../components/handoffs/HandoffContent'
 import { HandoffNotices } from '../components/handoffs/HandoffNotices'
 import { ItemForm } from '../components/handoffs/ItemForm'
@@ -51,7 +52,12 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const [error, setError] = useState('')
 
   const reload = () => Promise.all([handoffResource.reload(), itemsResource.reload()])
-  const { run: write, busy: writing } = useRun(reload)
+  // A refusal may name tasks: read their titles afresh.
+  const explain = async (failure: unknown) => {
+    const fresh = await api.listItems(id).catch(() => null)
+    return errorMessage(failure, fresh?.items)
+  }
+  const { run: write, busy: writing } = useRun(reload, explain)
   const busy = starting ? 'check' : writing
 
   const run = (name: string, request: () => Promise<unknown>, success: string) => {
@@ -113,10 +119,12 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
       <Back />
       <div className="space-y-6">
         <ErrorMessage message={error} />
-        <ErrorMessage message={handoffResource.error} />
+        <ErrorMessage message={handoffResource.error} quiet />
 
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-white p-6 shadow">
-          <h1 className="text-2xl font-bold">{handoff.patient_name ?? 'Patient handoff'}</h1>
+          <PageHeading className="text-2xl font-bold">
+            {handoff.patient_name ?? 'Patient handoff'}
+          </PageHeading>
           <p>
             Status:{' '}
             <span className={STATUS_BADGES[handoff.status]}>{STATUS_LABELS[handoff.status]}</span>
@@ -150,7 +158,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               </Button>
             )}
           </div>
-          <ErrorMessage message={itemsResource.error} />
+          <ErrorMessage message={itemsResource.error} quiet />
           {!items && itemsResource.isLoading && <p>Loading tasks...</p>}
           {items?.length === 0 && <p className="text-gray-600">No tasks yet</p>}
           <ul className="space-y-3">

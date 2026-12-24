@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { PageHeading } from '../components/common/PageHeading'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { HandoffEditor } from '../components/handoffs/HandoffEditor'
@@ -25,7 +26,7 @@ export const HandoffEditorPage: React.FC = () => {
 
   return (
     <Layout>
-      <h1 className="mb-6 text-2xl font-bold">{id ? 'Edit draft' : 'New handoff'}</h1>
+      <PageHeading className="mb-6 text-2xl font-bold">{id ? 'Edit draft' : 'New handoff'}</PageHeading>
       {id ? (
         <ExistingDraft key={id} id={id} onSaved={saved} />
       ) : refused ? (

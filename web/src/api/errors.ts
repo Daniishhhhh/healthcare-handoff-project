@@ -20,8 +20,11 @@ function describe(value: unknown): string {
   return JSON.stringify(value)
 }
 
-/** The server's own explanation of a failed request, one point per line. */
-export function errorMessage(error: unknown): string {
+/**
+ * The server's own explanation of a failed request, one point per line.
+ * Tasks it names by id are written by title, taken from `items`.
+ */
+export function errorMessage(error: unknown, items: { id: string; title: string }[] = []): string {
   if (!isAxiosError<ErrorBody>(error)) return 'Something went wrong.'
   if (!error.response) return 'Cannot reach the server.'
 
@@ -34,6 +37,16 @@ export function errorMessage(error: unknown): string {
     lines.push(...findings.map(describe))
   } else if (body?.details && error.response.status === 422) {
     lines.push(...Object.entries(body.details).map(([field, why]) => `${field}: ${describe(why)}`))
+  }
+
+  const tasks = body?.details?.item_ids
+  if (Array.isArray(tasks)) {
+    lines.push(
+      ...tasks.map((id) => {
+        const item = items.find((i) => i.id === id)
+        return item ? `Task "${item.title}"` : 'A task not shown here'
+      }),
+    )
   }
 
   // FastAPI's default shape.
