@@ -282,9 +282,13 @@ class HandoffService:
 
     # ---------------------------------------------------------------- tasks
 
-    def _ready_again(self, handoff: Handoff):
+    def _ready_again(self, handoff: Handoff, new_item: Optional[HandoffItem] = None):
         """Once submitted, is_ready says whether the handoff still passes the gate."""
         def finish(_effects):
+            if new_item is not None:
+                # the gate reads with queries and autoflush is off. Only the new row: a
+                # full flush here would bump the handoff's version twice.
+                self.db.flush([new_item])
             if handoff.status != HandoffStatusEnum.DRAFT:
                 handoff.is_ready = not self.findings(handoff)[0]
         return finish
@@ -318,7 +322,7 @@ class HandoffService:
             status=ItemStatusEnum.OPEN,
         )
         self.custody.run(handoff, [custody.AddTask(user_id, item.id)], new_item=item,
-                         finish=self._ready_again(handoff))
+                         finish=self._ready_again(handoff, item))
         return item
 
     def update_item(
@@ -361,6 +365,8 @@ class HandoffService:
             touch(item)
         if status is not None:
             events.append(custody.SetTaskStatus(user_id, item_id, status))
+        if not events:  # everything sent is already so: no new version, nothing to record
+            return item
 
         self.custody.run(handoff, events, finish=self._ready_again(handoff))
         if content:
