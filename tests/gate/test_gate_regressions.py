@@ -270,3 +270,87 @@ def test_an_unnamed_allergy_after_a_negation_is_kept(entry):
 @pytest.mark.parametrize("entry", ["NKDA, NKFA", "No drug allergies, no food allergies", "N. K. D. A."])
 def test_several_negative_clauses_list_no_allergen(entry):
     assert "ALLERGY_CONTRADICTION" not in codes(with_facts(med(), allergy(entry)))
+
+
+# last repair before the freeze
+@pytest.mark.parametrize("entry", [
+    "No known medication allergies", "No known medicine allergies", "No allergies reported",
+    "None reported", "Denies any drug allergies", "No known drug allergies or intolerances",
+    "No known adverse drug reactions", "NKDA - confirmed with patient", "NKDA (confirmed)",
+    "NKDA, confirmed with family", "Drug allergies - none", "No known allergies to any medication",
+])
+def test_recording_words_do_not_make_an_allergen(entry):
+    assert "ALLERGY_CONTRADICTION" not in codes(with_facts(med(), allergy(entry)))
+
+
+@pytest.mark.parametrize("entry", [
+    "NKDA except penicillin", "NKDA, food allergy", "NKDA not confirmed",
+    "Penicillin - confirmed with patient", "Adverse reaction reported",
+])
+def test_an_entry_with_more_than_that_is_still_an_allergy(entry):
+    assert "ALLERGY_CONTRADICTION" in codes(with_facts(med(), allergy(entry)))
+
+
+@pytest.mark.parametrize("entry", [
+    "Penicillin tolerates amoxicillin", "Penicillin (has tolerated amoxicillin)",
+    "Penicillin (previously tolerated amoxicillin)",
+    "Penicillin (not severe; tolerates amoxicillin)",
+    "Penicillin (tolerates amoxicillin, cefalexin)",
+])
+def test_more_tolerance_phrasings(entry):
+    assert "DRUG_ALLERGY" not in codes(with_allergy(entry, drug="amoxicillin"))
+    assert "DRUG_ALLERGY" in codes(with_allergy(entry, drug="flucloxacillin"))
+
+
+@pytest.mark.parametrize("entry", [
+    "Penicillin never tolerated amoxicillin", "Penicillin has not tolerated amoxicillin",
+    "Penicillin unclear if tolerates amoxicillin", "Penicillin doesnt tolerate amoxicillin",
+    "Penicillin (tolerates amoxicillin with rash)",
+    "Penicillin (tolerates cefalexin), amoxicillin",
+])
+def test_doubtful_tolerance_still_blocks(entry):
+    assert "DRUG_ALLERGY" in codes(with_allergy(entry, drug="amoxicillin"))
+
+
+def both(stopped, started):
+    return codes(with_facts(med(drug=stopped, action="STOP"), med("m2", drug=started)))
+
+
+@pytest.mark.parametrize("stopped,started", [
+    ("digoxin 125 micrograms", "digoxin"), ("digoxin 125 \u00b5g", "digoxin"),
+    ("amlodipine besilate", "amlodipine"), ("salbutamol inhaler", "salbutamol"),
+    ("fentanyl", "fentanyl patch"), ("salbutamol nebs", "salbutamol nebules"),
+])
+def test_start_and_stop_with_a_unit_salt_or_form_on_one_side(stopped, started):
+    assert "START_AND_STOP" in both(stopped, started)
+
+
+@pytest.mark.parametrize("stopped,started", [
+    ("salbutamol inhaler", "salbutamol nebules"), ("morphine MR", "morphine"),
+    ("isosorbide mononitrate", "isosorbide dinitrate"),
+])
+def test_different_forms_or_drugs_are_not_start_and_stop(stopped, started):
+    assert "START_AND_STOP" not in both(stopped, started)
+
+
+@pytest.mark.parametrize("frequency", [
+    "PRN p.o.", "PRN b.d.", "PRN q.d.s.", "PRN i.v.", "PRN before bed", "PRN overnight",
+    "PRN orally", "PRN inhaler", "PRN nebs", "PRN liquid",
+])
+def test_dosing_and_form_words_are_no_indication(frequency):
+    found = codes(with_facts(med(drug="morphine", reason="", frequency=frequency)))
+    assert "PRN_NO_INDICATION" in found
+
+
+@pytest.mark.parametrize("text", ["as charted", "As per drug chart", "see chart", "as prescribed"])
+def test_a_pointer_does_not_fill_a_required_text(text):
+    assert "DOSE_MISSING" in codes(with_facts(med(dose=text)))
+    assert "MEDICATION_INCOMPLETE" in codes(with_facts(med(drug=text)))
+    assert "EMPTY_SUMMARY" in codes(replace(CLEAN, summary=text))
+    assert "NO_CONTINGENCY" in codes(replace(
+        CLEAN, facts=(plan("BP falls", text),), illness_severity="WATCHER"))
+
+
+def test_a_pointer_with_content_still_counts():
+    assert "DOSE_MISSING" not in codes(with_facts(med(dose="5 mg as charted")))
+    assert "EMPTY_SUMMARY" not in codes(replace(CLEAN, summary="Sepsis, treated as per protocol"))
