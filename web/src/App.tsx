@@ -12,6 +12,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { PatientsPage } from './pages/PatientsPage'
 import { HandoffsPage } from './pages/HandoffsPage'
 import { HandoffDetailPage } from './pages/HandoffDetailPage'
+import { HandoffEditorPage } from './pages/HandoffEditorPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -52,6 +53,24 @@ const AppContent: React.FC = () => {
           element={
             <ProtectedRoute>
               <HandoffsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/handoffs/new"
+          element={
+            <ProtectedRoute>
+              <HandoffEditorPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/handoffs/:id/edit"
+          element={
+            <ProtectedRoute>
+              <HandoffEditorPage />
             </ProtectedRoute>
           }
         />

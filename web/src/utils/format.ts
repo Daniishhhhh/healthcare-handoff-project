@@ -1,4 +1,11 @@
-import type { HandoffStatus, ItemStatus, ItemType, Priority } from '../types'
+import type {
+  AllergyStatus,
+  HandoffStatus,
+  ItemStatus,
+  ItemType,
+  Priority,
+  Severity,
+} from '../types'
 
 // Every status is written out, so colour is never the only cue.
 export const STATUS_LABELS: Record<HandoffStatus, string> = {
@@ -63,3 +70,15 @@ export const INVALID_DATE_MESSAGE = 'Enter a valid date and time, with a four-di
 
 export const isValidLocalInput = (value: string) =>
   value <= MAX_LOCAL_INPUT && !Number.isNaN(new Date(value).getTime())
+
+export const SEVERITY_LABELS: Record<Severity, string> = {
+  STABLE: 'Stable',
+  WATCHER: 'Watcher',
+  UNSTABLE: 'Unstable',
+}
+
+export const ALLERGY_STATUS_LABELS: Record<AllergyStatus, string> = {
+  UNKNOWN: 'Unknown (not yet established)',
+  NONE_KNOWN: 'No known allergies',
+  HAS_ALLERGIES: 'Has allergies (list them below)',
+}

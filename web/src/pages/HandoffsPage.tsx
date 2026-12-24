@@ -1,17 +1,15 @@
 import React, { useCallback, useState } from 'react'
 import { Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Field } from '../components/common/Field'
-import { Modal } from '../components/common/Modal'
 import { Navbar } from '../components/common/Navbar'
 import { Pager } from '../components/common/Pager'
 import { HandoffCard } from '../components/handoffs/HandoffCard'
-import { HandoffForm } from '../components/handoffs/HandoffForm'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
-import { useToast } from '../hooks/useToast'
 import type { HandoffStatus } from '../types'
 import { STATUS_LABELS } from '../utils/format'
 import { canCreateRecords } from '../utils/permissions'
@@ -19,11 +17,9 @@ import { canCreateRecords } from '../utils/permissions'
 const PAGE_SIZE = 12
 
 export const HandoffsPage: React.FC = () => {
-  const [showForm, setShowForm] = useState(false)
   const [status, setStatus] = useState<HandoffStatus | ''>('')
   const [offset, setOffset] = useState(0)
   const { user } = useAuth()
-  const { addToast } = useToast()
   const load = useCallback(
     () => api.listHandoffs({ status: status || undefined, limit: PAGE_SIZE, offset }),
     [status, offset],
@@ -38,9 +34,9 @@ export const HandoffsPage: React.FC = () => {
         <div className="flex items-center justify-between mb-8">
           <h1 className="text-3xl font-bold">Handoffs</h1>
           {mayCreate && (
-            <Button onClick={() => setShowForm(true)}>
-              <Plus size={20} aria-hidden="true" /> New Handoff
-            </Button>
+            <Link to="/handoffs/new" className="btn-primary inline-flex items-center gap-2">
+              <Plus size={20} aria-hidden="true" /> New handoff
+            </Link>
           )}
         </div>
 
@@ -90,21 +86,6 @@ export const HandoffsPage: React.FC = () => {
           <Pager total={data.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />
         )}
 
-        <Modal
-          isOpen={showForm}
-          onClose={() => setShowForm(false)}
-          title="Create New Handoff"
-          size="lg"
-        >
-          <HandoffForm
-            onSaved={() => {
-              setShowForm(false)
-              addToast('Handoff created successfully', 'success')
-              void reload()
-            }}
-            onCancel={() => setShowForm(false)}
-          />
-        </Modal>
       </main>
     </>
   )

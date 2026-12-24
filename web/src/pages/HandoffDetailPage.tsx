@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api } from '../api/client'
 import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../api/errors'
@@ -7,7 +7,6 @@ import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Modal } from '../components/common/Modal'
 import { Navbar } from '../components/common/Navbar'
-import { HandoffForm } from '../components/handoffs/HandoffForm'
 import { ItemForm } from '../components/handoffs/ItemForm'
 import { ItemList } from '../components/handoffs/ItemList'
 import { ReadinessModal } from '../components/handoffs/ReadinessModal'
@@ -19,7 +18,7 @@ import type { Handoff, User } from '../types'
 import { formatDateTime, PRIORITY_LABELS, STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
 
-type Dialog = 'edit' | 'item' | 'escalate' | 'resolve' | 'readiness' | null
+type Dialog = 'item' | 'escalate' | 'resolve' | 'readiness' | null
 
 export const HandoffDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -46,6 +45,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const handoffResource = useResource(loadHandoff)
   const itemsResource = useResource(loadItems)
   const { addToast } = useToast()
+  const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -198,7 +198,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               variant="secondary"
               className="w-full"
               disabled={!!busy}
-              onClick={() => setDialog('edit')}
+              onClick={() => navigate(`/handoffs/${id}/edit`)}
             >
               Edit Draft
             </Button>
@@ -264,24 +264,6 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           )}
         </div>
       </div>
-
-      <Modal isOpen={dialog === 'edit'} onClose={close} title="Edit Draft" size="lg">
-        <HandoffForm
-          draft={handoff}
-          onCancel={close}
-          onSaved={() => {
-            close()
-            setError('')
-            addToast('Draft saved', 'success')
-            void refresh()
-          }}
-          onStale={(message) => {
-            close()
-            setError(message)
-            void refresh()
-          }}
-        />
-      </Modal>
 
       <Modal isOpen={dialog === 'item'} onClose={close} title="Add Task">
         <ItemForm

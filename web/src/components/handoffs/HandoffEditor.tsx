@@ -3,29 +3,30 @@ import { api } from '../../api/client'
 import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../../api/errors'
 import { useAuth } from '../../hooks/useAuth'
 import { useResource } from '../../hooks/useResource'
-import type { Handoff, Patient, Priority, UpdateHandoffRequest } from '../../types'
+import type {
+  AllergyStatus,
+  Handoff,
+  Patient,
+  Priority,
+  Severity,
+  UpdateHandoffRequest,
+} from '../../types'
+import { FACT_GROUPS, toFacts, toRows } from '../../utils/facts'
 import {
+  ALLERGY_STATUS_LABELS,
   fromLocalInput,
   INVALID_DATE_MESSAGE,
   isValidLocalInput,
   MAX_LOCAL_INPUT,
   PRIORITY_LABELS,
+  SEVERITY_LABELS,
   toLocalInput,
 } from '../../utils/format'
-import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
 import { UserPicker, type PickedUser } from '../common/UserPicker'
-
-interface HandoffFormProps {
-  /** Edit this draft; omit to create a new handoff. */
-  draft?: Handoff
-  onSaved: () => void
-  /** The draft on screen is out of date: close, reload and show the message. */
-  onStale?: (message: string) => void
-  onCancel: () => void
-}
+import { FactRows } from './FactRows'
 
 /** Every patient in scope: the server returns at most 100 at a time. */
 async function loadPatients() {
@@ -66,14 +67,16 @@ function PatientSelect({ value, onChange }: { value: string; onChange: (id: stri
 }
 
 const TEXT_FIELDS = [
-  { name: 'pending_tests', label: 'Pending Tests', max: 1000 },
-  { name: 'medication_changes', label: 'Medication Changes', max: 1000 },
-  { name: 'additional_notes', label: 'Additional Notes', max: 2000 },
+  { name: 'pending_tests', label: 'Notes on pending tests', max: 1000 },
+  { name: 'medication_changes', label: 'Notes on medication changes', max: 1000 },
+  { name: 'additional_notes', label: 'Additional notes', max: 2000 },
 ] as const
 
 function initialValues(draft?: Handoff) {
   return {
     priority: draft?.priority ?? ('MEDIUM' as Priority),
+    illness_severity: (draft?.illness_severity ?? '') as Severity | '',
+    allergy_status: draft?.allergy_status ?? ('UNKNOWN' as AllergyStatus),
     diagnosis_summary: draft?.diagnosis_summary ?? '',
     follow_up_deadline: toLocalInput(draft?.follow_up_deadline ?? null),
     pending_tests: draft?.pending_tests ?? '',
@@ -82,34 +85,41 @@ function initialValues(draft?: Handoff) {
   }
 }
 
-export const HandoffForm: React.FC<HandoffFormProps> = ({
-  draft,
-  onSaved,
-  onStale,
-  onCancel,
-}) => {
+interface EditorProps {
+  /** Edit this draft; omit to create a new handoff. */
+  draft?: Handoff
+  onSaved: (id: string) => void
+  onCancel: () => void
+}
+
+export const HandoffEditor: React.FC<EditorProps> = ({ draft, onSaved, onCancel }) => {
   const { user } = useAuth()
   // The draft as it was when the form opened: its version is what was edited.
   const [original] = useState(draft)
   const [values, setValues] = useState(() => initialValues(draft))
+  const [rows, setRows] = useState(() => toRows(draft?.facts))
   const [patientId, setPatientId] = useState('')
   const [receiver, setReceiver] = useState<PickedUser | null>(
     draft ? { id: draft.assigned_to, email: draft.assigned_to_email ?? draft.assigned_to } : null,
   )
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
-  useBlockClose(isLoading)
 
   const set = (name: keyof typeof values, value: string) =>
     setValues((prev) => ({ ...prev, [name]: value }))
 
   const save = () => {
     const receiverId = receiver!.id
+    const facts = toFacts(rows)
+    const severity = values.illness_severity || undefined
     if (!original) {
       return api.createHandoff({
         patient_id: patientId,
         assigned_to: receiverId,
         priority: values.priority,
+        illness_severity: severity,
+        allergy_status: values.allergy_status,
+        facts,
         diagnosis_summary: values.diagnosis_summary,
         follow_up_deadline: fromLocalInput(values.follow_up_deadline),
         pending_tests: values.pending_tests || undefined,
@@ -118,11 +128,18 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
       })
     }
 
-    // Send only what changed.
+    // Send only what changed; sending facts replaces the whole list.
     const before = initialValues(original)
     const changes: UpdateHandoffRequest = { expected_version: original.version }
     if (receiverId !== original.assigned_to) changes.assigned_to = receiverId
     if (values.priority !== before.priority) changes.priority = values.priority
+    if (values.illness_severity !== before.illness_severity) changes.illness_severity = severity
+    if (values.allergy_status !== before.allergy_status) {
+      changes.allergy_status = values.allergy_status
+    }
+    if (JSON.stringify(facts) !== JSON.stringify(toFacts(toRows(original.facts)))) {
+      changes.facts = facts
+    }
     if (values.diagnosis_summary !== before.diagnosis_summary) {
       changes.diagnosis_summary = values.diagnosis_summary
     }
@@ -130,7 +147,7 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
       changes.follow_up_deadline = fromLocalInput(values.follow_up_deadline)
     }
     for (const { name } of TEXT_FIELDS) {
-      if (values[name] !== before[name]) changes[name] = values[name]
+      if (values[name] !== before[name]) changes[name] = values[name] || null
     }
     return api.updateHandoff(original.id, changes)
   }
@@ -141,55 +158,70 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
     // An untouched deadline is not sent, so it is not checked either.
     const changed = !original || deadline !== initialValues(original).follow_up_deadline
     if (changed && !isValidLocalInput(deadline)) {
-      setError(`Follow-up Deadline: ${INVALID_DATE_MESSAGE}`)
+      setError(`Follow-up deadline: ${INVALID_DATE_MESSAGE}`)
       return
     }
     setIsLoading(true)
     setError('')
     try {
       const saved = await save()
-      if (original && saved.assigned_to !== receiver!.id) {
-        onStale?.('Saved, but the server did not change the receiver.')
-      } else {
-        onSaved()
-      }
+      onSaved(saved.id)
     } catch (err) {
-      if (isVersionConflict(err) && onStale) {
-        onStale(CONFLICT_MESSAGE)
-        return
-      }
-      setError(errorMessage(err))
+      setError(
+        isVersionConflict(err)
+          ? `${CONFLICT_MESSAGE.split('.')[0]}. Reload the page before editing again.`
+          : errorMessage(err),
+      )
       setIsLoading(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <ErrorMessage message={error} />
-
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-lg bg-white p-6 shadow">
       {!original && <PatientSelect value={patientId} onChange={setPatientId} />}
 
       <UserPicker label="Receiver" value={receiver} onChange={setReceiver} excludeId={user?.id} />
 
-      <Field label="Priority *">
-        {(props) => (
-          <select
-            {...props}
-            value={values.priority}
-            onChange={(e) => set('priority', e.target.value)}
-            className="input-base"
-            required
-          >
-            {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Priority *">
+          {(props) => (
+            <select
+              {...props}
+              value={values.priority}
+              onChange={(e) => set('priority', e.target.value)}
+              className="input-base"
+              required
+            >
+              {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
 
-      <Field label="Diagnosis Summary *" hint={`${values.diagnosis_summary.length}/500`}>
+        <Field label="Illness severity" hint="Needed before the handoff can be submitted.">
+          {(props) => (
+            <select
+              {...props}
+              value={values.illness_severity}
+              onChange={(e) => set('illness_severity', e.target.value)}
+              className="input-base"
+            >
+              {/* A severity can be changed but not removed once saved. */}
+              {!original?.illness_severity && <option value="">Not set</option>}
+              {Object.entries(SEVERITY_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+
+      <Field label="Diagnosis summary *" hint={`${values.diagnosis_summary.length}/500`}>
         {(props) => (
           <textarea
             {...props}
@@ -203,7 +235,35 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
         )}
       </Field>
 
-      <Field label="Follow-up Deadline *" hint="Your local time.">
+      <Field label="Allergy status *">
+        {(props) => (
+          <select
+            {...props}
+            value={values.allergy_status}
+            onChange={(e) => set('allergy_status', e.target.value)}
+            className="input-base"
+          >
+            {Object.entries(ALLERGY_STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+
+      {FACT_GROUPS.map(({ kind, title, noun, columns }) => (
+        <FactRows
+          key={kind}
+          title={title}
+          noun={noun}
+          columns={columns}
+          rows={rows[kind]}
+          onChange={(next) => setRows((prev) => ({ ...prev, [kind]: next }))}
+        />
+      ))}
+
+      <Field label="Follow-up deadline *" hint="Your local time.">
         {(props) => (
           <input
             {...props}
@@ -232,9 +292,11 @@ export const HandoffForm: React.FC<HandoffFormProps> = ({
         </Field>
       ))}
 
+      <p className="text-sm text-gray-600">Tasks, including pending tests, are added on the draft page.</p>
+      <ErrorMessage message={error} />
       <div className="flex gap-2">
         <Button type="submit" isLoading={isLoading} className="flex-1">
-          {original ? 'Save Changes' : 'Create Handoff'}
+          {original ? 'Save changes' : 'Create draft'}
         </Button>
         <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
