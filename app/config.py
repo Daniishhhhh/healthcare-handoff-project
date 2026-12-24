@@ -53,7 +53,6 @@ class Settings:
         self.bcrypt_rounds: int = max(4, int(os.getenv("BCRYPT_ROUNDS", "12")))
 
         # Features
-        self.enable_background_jobs: bool = os.getenv("ENABLE_BACKGROUND_JOBS", "False").lower() == "true"
         self.notification_service_enabled: bool = (
             os.getenv("NOTIFICATION_SERVICE_ENABLED", "False").lower() == "true"
         )
