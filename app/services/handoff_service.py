@@ -38,7 +38,7 @@ def finding_dict(finding) -> dict:
 
 def _trim(value):
     """For comparing: rows stored before texts were trimmed may have spaces around them."""
-    return value.strip() if isinstance(value, str) else value
+    return (value.strip() or None) if isinstance(value, str) else value
 
 
 def _facts(facts: Sequence[Tuple[str, dict]]) -> List[dict]:
@@ -159,7 +159,7 @@ class HandoffService:
         for field, value in changes.items():
             if field not in CONTENT_FIELDS and field != "priority":
                 continue
-            if field in CONTENT_FIELDS and _trim(getattr(handoff, field)) != value:
+            if field in CONTENT_FIELDS and _trim(getattr(handoff, field)) != _trim(value):
                 content_changed = True
             setattr(handoff, field, value)
 
@@ -356,7 +356,7 @@ class HandoffService:
                 raise Forbidden("Only the sender can edit a handoff")
             # what is sent as it already is changes nothing: it is no new content
             content = {k: v for k, v in content.items()
-                       if (getattr(item, k).value if k == "item_type" else _trim(getattr(item, k))) != v}
+                       if (getattr(item, k).value if k == "item_type" else _trim(getattr(item, k))) != _trim(v)}
         if content:
             events.append(custody.EditContent(user_id))
             for field, value in content.items():

@@ -1,7 +1,9 @@
 """Regressions for the low findings of the security review."""
 
 import pytest
+from fastapi.testclient import TestClient
 
+from app import main
 from app.config import Settings
 from app.domain.text import visible_length
 from tests import helpers
@@ -145,3 +147,35 @@ def test_the_api_documentation_is_for_development(monkeypatch, url, debug, shown
     monkeypatch.setenv("DATABASE_URL", url)
     monkeypatch.setenv("DEBUG", debug)
     assert Settings().docs_enabled is shown
+
+
+@pytest.mark.parametrize("field", ["pending_tests", "medication_changes", "additional_notes"])
+def test_blank_in_an_empty_field_is_not_new_content_but_clearing_one_is(client, field):
+    url, sender, _, _, _ = _submitted(client)
+
+    def version(value):
+        response = client.patch(url, headers=sender, json={field: value})
+        assert response.status_code == 200, response.text
+        return response.json()["content_version"]
+
+    start = client.get(url, headers=sender).json()["content_version"]
+    assert version("  ") == start
+    assert version(None) == start
+    assert version("Synthetic note") == start + 1
+    assert version("   ") == start + 2
+
+
+def test_a_blank_description_of_a_task_without_one_is_not_new_content(client):
+    url, sender, _, _, _ = _submitted(client)
+    item = client.post(f"{url}/items", headers=sender, json=helpers.item_body()).json()
+    before = client.get(url, headers=sender).json()["content_version"]
+    changed = client.patch(f"{url}/items/{item['id']}", headers=sender,
+                           json={"description": "   "})
+    assert changed.status_code == 200, changed.text
+    assert client.get(url, headers=sender).json()["content_version"] == before
+
+
+def test_outside_development_the_documentation_pages_are_not_served(monkeypatch):
+    monkeypatch.setattr(main.settings, "docs_enabled", False)
+    served = TestClient(main.create_app())
+    assert [served.get(p).status_code for p in ("/docs", "/redoc", "/openapi.json")] == [404] * 3
