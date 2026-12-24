@@ -23,10 +23,16 @@ def i2(before, after, name, actor):
             continue
         if was is None:
             fine = name.startswith("add_task") and actor == owner
-        elif name.startswith(("accept", "decide_accept")):
-            fine = actor == owner and was["proposed_to"] == owner
+        elif name.startswith("accept"):
+            fine = (actor == owner and was["proposed_to"] == owner
+                    and was["pending"] == "ACCEPT")
+        elif name == "decide_accept":
+            fine = (actor == owner and was["proposed_to"] == owner
+                    and before["status"] == "ACCEPTED")
+        elif name == "reassign_handoff":
+            fine = actor == "A" and was["owner"] == before["responsible"]
         else:
-            fine = name.startswith("reassign_") and actor == "A"
+            fine = name == "reassign_task" and actor == "A"
         if not fine:
             problems.append(f"{owner} got a task without taking it")
     return problems
@@ -64,8 +70,9 @@ def i5(before, after, name, actor):
         return []
     if name == "accept_override" and actor == "R":
         new = after["audit"][len(before["audit"]):]
-        return [] if any(r["action"] == "ACCEPT_OVERRIDE" for r in new) else [
-            "override without an audit record"]
+        records = [r for r in new if r["action"] == "ACCEPT_OVERRIDE"]
+        return [] if len(records) == 1 and len(records[0]["reason"].strip()) >= 10 else [
+            "override without an audited reason"]
     if name == "accept" and actor == "R" and before["passed_now"]:
         return []
     return ["accepted without a passed check on this content or an override"]

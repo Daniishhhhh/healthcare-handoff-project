@@ -141,6 +141,8 @@ def explore(adapter, hid, raw, max_tasks, max_states, time_limit) -> dict:
         if broken[inv]:
             return {"result": "violated", "violating_transitions": broken[inv],
                     "problems": examples[inv]}
+        if truncated:
+            return {"result": f"none found, search truncated by the {truncated}"}
         return {"result": "no violation found"}
 
     return {

@@ -341,9 +341,10 @@ class Final(Stabilised):
         obs["failed"] = min(3, sum(s == "FAILED" and v == version for s, v in checks))
         obs["audit"] = [
             {"rowid": r, "action": a, "entity": e, "entity_id": i,
-             "old": json.loads(o) if o else {}, "new": json.loads(n) if n else {}}
-            for r, a, e, i, o, n in self.query(
-                "SELECT rowid, action, entity_type, entity_id, old_values, new_values "
+             "old": json.loads(o) if o else {}, "new": json.loads(n) if n else {},
+             "reason": why or ""}
+            for r, a, e, i, o, n, why in self.query(
+                "SELECT rowid, action, entity_type, entity_id, old_values, new_values, reason "
                 "FROM audit_logs ORDER BY rowid", ())]
         return obs
 
