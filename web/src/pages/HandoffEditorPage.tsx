@@ -4,14 +4,19 @@ import { api } from '../api/client'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { HandoffEditor } from '../components/handoffs/HandoffEditor'
+import { HandoffNotices } from '../components/handoffs/HandoffNotices'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
 import { useToast } from '../hooks/useToast'
+import { canCreateRecords } from '../utils/permissions'
 
 export const HandoffEditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { addToast } = useToast()
+  const { user } = useAuth()
+  // Reached by address: the server refuses other roles, so do not offer the form.
+  const refused = !id && !canCreateRecords(user!)
 
   const saved = (handoffId: string) => {
     addToast('Draft saved', 'success')
@@ -23,6 +28,13 @@ export const HandoffEditorPage: React.FC = () => {
       <h1 className="mb-6 text-2xl font-bold">{id ? 'Edit draft' : 'New handoff'}</h1>
       {id ? (
         <ExistingDraft key={id} id={id} onSaved={saved} />
+      ) : refused ? (
+        <p>
+          Only doctors and admins can start a handoff.{' '}
+          <Link to="/handoffs" className="text-blue-700 underline">
+            Back to handoffs
+          </Link>
+        </p>
       ) : (
         <HandoffEditor onSaved={saved} onCancel={() => navigate('/handoffs')} />
       )}
@@ -52,10 +64,14 @@ const ExistingDraft: React.FC<{ id: string; onSaved: (id: string) => void }> = (
     )
   }
   return (
-    <HandoffEditor
-      draft={data}
-      onSaved={onSaved}
-      onCancel={() => navigate(`/handoffs/${id}`)}
-    />
+    <div className="space-y-4">
+      {/* The reason for a return is wanted while correcting the draft. */}
+      <HandoffNotices handoff={data} />
+      <HandoffEditor
+        draft={data}
+        onSaved={onSaved}
+        onCancel={() => navigate(`/handoffs/${id}`)}
+      />
+    </div>
   )
 }

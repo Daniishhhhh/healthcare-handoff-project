@@ -30,9 +30,11 @@ const StepHeading: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const QuestionForm: React.FC<{
   question: CheckQuestion
+  /** Its place among the questions; follow-ups are not counted. */
+  number: number
   disabled: boolean
   onAnswer: (optionId: string) => void
-}> = ({ question, disabled, onAnswer }) => {
+}> = ({ question, number, disabled, onAnswer }) => {
   const name = useId()
   const [selected, setSelected] = useState('')
   const [missing, setMissing] = useState(false)
@@ -48,7 +50,7 @@ const QuestionForm: React.FC<{
       }}
     >
       <StepHeading>
-        {question.is_follow_up ? 'Follow-up question (it does not count)' : 'Question'}
+        {question.is_follow_up ? 'Follow-up question (it does not count)' : `Question ${number}`}
       </StepHeading>
       <fieldset className="space-y-2">
         <legend className="mb-2 text-lg font-medium">{question.prompt}</legend>
@@ -246,6 +248,7 @@ const CheckView: React.FC<{ id: string }> = ({ id }) => {
             <QuestionForm
               key={check.question.id}
               question={check.question}
+              number={check.asked}
               disabled={busy}
               onAnswer={(optionId) => void answer(check.question!.id, optionId)}
             />

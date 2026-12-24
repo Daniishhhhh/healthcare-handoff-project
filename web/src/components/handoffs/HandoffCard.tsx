@@ -51,10 +51,15 @@ const FullCard: React.FC<{ handoff: Handoff }> = ({ handoff }) => (
           Readiness checks passed
         </p>
       )}
+      {handoff.returned && (
+        <p className="rounded border border-yellow-400 bg-yellow-50 p-2 break-words">
+          Returned: {handoff.returned.reason}
+        </p>
+      )}
       {handoff.status === 'ESCALATED' && (
         <p className="flex items-center gap-2 rounded border border-red-200 bg-red-50 p-2 text-red-700">
           <AlertCircle size={16} aria-hidden="true" />
-          Needs attention
+          Needs attention{handoff.escalation && `: ${handoff.escalation.reason}`}
         </p>
       )}
     </div>

@@ -8,6 +8,7 @@ import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
 import { Modal } from '../components/common/Modal'
 import { HandoffContent } from '../components/handoffs/HandoffContent'
+import { HandoffNotices } from '../components/handoffs/HandoffNotices'
 import { ItemForm } from '../components/handoffs/ItemForm'
 import { OverrideForm } from '../components/handoffs/OverrideForm'
 import { ReasonForm } from '../components/handoffs/ReasonForm'
@@ -122,6 +123,8 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           </p>
         </div>
 
+        <HandoffNotices handoff={handoff} />
+
         {can.edit && (
           <Button
             variant="secondary"
@@ -134,7 +137,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
 
         {(can.sender || can.admin || handoff.override) && <SafetyRecord handoff={handoff} />}
 
-        <HandoffContent handoff={handoff} />
+        <HandoffContent handoff={handoff} items={items ?? []} />
 
         <section aria-labelledby="tasks-title" className="space-y-3 rounded-lg bg-white p-6 shadow">
           <div className="flex items-center justify-between gap-2">
