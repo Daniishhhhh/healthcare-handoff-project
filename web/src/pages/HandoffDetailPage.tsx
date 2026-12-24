@@ -1,8 +1,8 @@
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api, leaveForCheck } from '../api/client'
-import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../api/errors'
+import { errorMessage } from '../api/errors'
 import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
@@ -11,13 +11,15 @@ import { HandoffContent } from '../components/handoffs/HandoffContent'
 import { ItemForm } from '../components/handoffs/ItemForm'
 import { OverrideForm } from '../components/handoffs/OverrideForm'
 import { ReasonForm } from '../components/handoffs/ReasonForm'
+import { NoteForm } from '../components/handoffs/NoteForm'
+import { ReassignForm } from '../components/handoffs/ReassignForm'
 import { ReceiverPanel } from '../components/handoffs/ReceiverPanel'
 import { SafetyRecord } from '../components/handoffs/SafetyRecord'
 import { SubmitPanel } from '../components/handoffs/SubmitPanel'
 import { TaskCard } from '../components/handoffs/TaskCard'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
-import { useToast } from '../hooks/useToast'
+import { useRun } from '../hooks/useRun'
 import type { User } from '../types'
 import { STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
@@ -42,35 +44,18 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const loadItems = useCallback(() => api.listItems(id), [id])
   const handoffResource = useResource(loadHandoff)
   const itemsResource = useResource(loadItems)
-  const { addToast } = useToast()
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog>(null)
-  const [busy, setBusy] = useState('')
+  const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
-  const running = useRef(false)
 
   const reload = () => Promise.all([handoffResource.reload(), itemsResource.reload()])
+  const { run: write, busy: writing } = useRun(reload)
+  const busy = starting ? 'check' : writing
 
-  /**
-   * Run one write at a time, then reload so the next one has the new version.
-   * Resolves to the error message, or '' on success.
-   */
-  const run = async (name: string, request: () => Promise<unknown>, success: string) => {
-    if (running.current) return 'Another action is still running.'
-    running.current = true
-    setBusy(name)
+  const run = (name: string, request: () => Promise<unknown>, success: string) => {
     setError('')
-    let failure = ''
-    try {
-      await request()
-      addToast(success, 'success')
-    } catch (err) {
-      failure = isVersionConflict(err) ? CONFLICT_MESSAGE : errorMessage(err)
-    }
-    await reload()
-    running.current = false
-    setBusy('')
-    return failure
+    return write(name, request, success)
   }
 
   const act = async (name: string, request: () => Promise<unknown>, success: string) =>
@@ -78,17 +63,15 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
 
   // Not through run(): nothing of the handoff may be loaded once the check is open.
   const startCheck = async () => {
-    if (running.current) return
-    running.current = true
-    setBusy('check')
+    if (busy) return
+    setStarting(true)
     setError('')
     try {
       leaveForCheck((await api.startCheck(id)).id)
     } catch (err) {
       setError(errorMessage(err))
       await reload()
-      running.current = false
-      setBusy('')
+      setStarting(false)
     }
   }
 
@@ -202,6 +185,38 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
             disabled={!!busy}
             onStartCheck={() => void startCheck()}
             onAccept={() => void act('accept', () => api.accept(id, version), 'Handoff accepted')}
+          />
+        )}
+
+        {can.returnToSender && (
+          <section aria-labelledby="return-title" className="rounded-lg bg-white p-6 shadow">
+            <h2 id="return-title" className="mb-2 text-lg font-bold">
+              Return to sender
+            </h2>
+            <p className="mb-3">
+              Sends the handoff back to a draft so that the sender can change it. Recorded
+              decisions and any check are discarded.
+            </p>
+            <NoteForm
+              label="Reason for returning"
+              submitLabel="Return to sender"
+              variant="secondary"
+              maxLength={255}
+              disabled={!!busy}
+              onSubmit={(reason) =>
+                run('return', () => api.returnToSender(id, reason), 'Handoff returned')
+              }
+            />
+          </section>
+        )}
+
+        {can.reassign && (
+          <ReassignForm
+            label="Reassign responsibility and that person's open tasks (admin)"
+            disabled={!!busy}
+            onSubmit={(to, reason) =>
+              run('reassign', () => api.reassignHandoff(id, to, reason), 'Handoff reassigned')
+            }
           />
         )}
 

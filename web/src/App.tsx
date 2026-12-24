@@ -14,6 +14,7 @@ import { PatientsPage } from './pages/PatientsPage'
 import { HandoffsPage } from './pages/HandoffsPage'
 import { HandoffDetailPage } from './pages/HandoffDetailPage'
 import { HandoffEditorPage } from './pages/HandoffEditorPage'
+import { MyTasksPage } from './pages/MyTasksPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -90,6 +91,15 @@ const AppContent: React.FC = () => {
           element={
             <ProtectedRoute>
               <CheckPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/tasks"
+          element={
+            <ProtectedRoute>
+              <MyTasksPage />
             </ProtectedRoute>
           }
         />
