@@ -11,7 +11,6 @@ import contextlib
 import importlib.util
 import mimetypes
 import os
-import runpy
 import shutil
 import subprocess
 import sys
@@ -181,15 +180,10 @@ def seed_demo() -> None:
         )
         return
 
-    saved_argv = sys.argv
-    sys.argv = ["app.seed", "demo"]
-    try:
-        runpy.run_module("app.seed", run_name="__main__", alter_sys=True)
-    except SystemExit as exit_:
-        if exit_.code not in (None, 0):
-            raise
-    finally:
-        sys.argv = saved_argv
+    # not runpy: the module is imported above, and running it again warns
+    code = seed.main(["demo"])
+    if code:
+        raise SystemExit(code)
 
 
 # --- server ------------------------------------------------------------------

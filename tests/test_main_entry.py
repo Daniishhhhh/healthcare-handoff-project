@@ -286,7 +286,7 @@ def test_demo_carries_on_when_the_accounts_exist(monkeypatch, capsys):
 
     monkeypatch.setattr(seed, "demo_accounts_exist", lambda: True)
     ran = []
-    monkeypatch.setattr(main.runpy, "run_module", lambda *a, **k: ran.append(a))
+    monkeypatch.setattr(seed, "main", lambda argv: ran.append(argv))
 
     main.seed_demo()
 
@@ -297,11 +297,8 @@ def test_demo_carries_on_when_the_accounts_exist(monkeypatch, capsys):
 def test_demo_still_stops_on_any_other_refusal(monkeypatch):
     from app import seed
 
-    def refuse(*args, **kwargs):
-        raise SystemExit(1)
-
     monkeypatch.setattr(seed, "demo_accounts_exist", lambda: False)
-    monkeypatch.setattr(main.runpy, "run_module", refuse)
+    monkeypatch.setattr(seed, "main", lambda argv: 1)
     with pytest.raises(SystemExit):
         main.seed_demo()
 
