@@ -161,10 +161,14 @@ def downgrade() -> None:
     op.drop_table('receiver_checks')
     op.drop_table('handoff_facts')
 
+    # After acceptance a proposal is only an offer: the owner has not changed. accepted_at
+    # alone does not tell, because escalating and resolving clears it; the audit record stays.
     op.execute("UPDATE handoff_items SET owner_id = proposed_to "
                "WHERE transfer_state = 'PROPOSED' AND proposed_to IS NOT NULL "
-               # after acceptance a proposal is only an offer: the owner has not changed
-               "AND handoff_id IN (SELECT id FROM handoffs WHERE accepted_at IS NULL)")
+               "AND handoff_id IN (SELECT h.id FROM handoffs h WHERE h.accepted_at IS NULL "
+               "AND NOT EXISTS (SELECT 1 FROM audit_logs a WHERE a.entity_type = 'HANDOFF' "
+               "AND a.entity_id = h.id "
+               "AND CAST(a.action AS VARCHAR(20)) IN ('ACCEPT', 'ACCEPT_OVERRIDE')))")
 
     with op.batch_alter_table('handoff_items') as batch:
         batch.drop_index('ix_handoff_items_proposed_to')

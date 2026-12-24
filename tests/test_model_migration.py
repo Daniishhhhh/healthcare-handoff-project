@@ -72,7 +72,7 @@ def test_downgrade_restores_the_old_shape_and_upgrades_again(old_database):
     command.upgrade(alembic_config(), "head")
     run(old_database,
         "INSERT INTO audit_logs (id, entity_type, entity_id, action, reason, created_at) "
-        "VALUES ('b', 'HANDOFF', 'draft', 'ACCEPT_OVERRIDE', 'urgent', :at)", at=WHEN)
+        "VALUES ('b', 'HANDOFF', 'accepted', 'ACCEPT_OVERRIDE', 'urgent', :at)", at=WHEN)
 
     # offered back to the sender after acceptance, so still the owner's task
     run(old_database, "UPDATE handoff_items SET transfer_state = 'PROPOSED', proposed_to = 'sender' "
@@ -91,6 +91,24 @@ def test_downgrade_restores_the_old_shape_and_upgrades_again(old_database):
 
     command.upgrade(alembic_config(), "head")
     assert schema_differences(old_database) == []
+
+
+@pytest.mark.parametrize("action", ["ACCEPT", "ACCEPT_OVERRIDE"])
+def test_downgrade_keeps_the_owner_after_an_accept_that_resolve_cleared(old_database, action):
+    """Accepted, escalated and resolved: accepted_at is empty, and a later offer of a task
+    is still only an offer."""
+    command.upgrade(alembic_config(), "head")
+    run(old_database,
+        "INSERT INTO audit_logs (id, entity_type, entity_id, action, created_at) "
+        "VALUES ('b', 'HANDOFF', 'pending', :action, :at)", action=action, at=WHEN)
+    run(old_database, "UPDATE handoff_items SET owner_id = 'other', proposed_to = 'sender', "
+                      "transfer_state = 'PROPOSED' WHERE id = 'item_pending'")
+
+    command.downgrade(alembic_config(), "0001")
+
+    items = rows(old_database, "SELECT id, assigned_to FROM handoff_items")
+    assert items["item_pending"] == ("other",)
+    assert items["item_draft"] == ("receiver",)  # never accepted, as before
 
 
 def test_only_one_check_of_a_handoff_can_be_open(old_database):
