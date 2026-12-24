@@ -285,23 +285,37 @@ def _blob(view: HandoffView) -> str:
 # ---------------------------------------------------------------- wrong options
 
 def _match_case(candidate: str, correct: str) -> str:
-    if correct.islower():
-        return candidate.lower()
+    if correct[:1].islower():
+        return " ".join(w if sum(c.isupper() for c in w) > 1 or w == "C" else w.lower()
+                        for w in candidate.split())
     if correct[:1].isupper():
         return candidate[:1].upper() + candidate[1:]
     return candidate
 
 
-def _pick(rng: Random, candidates: Sequence[str], correct: str) -> Optional[List[str]]:
-    """Three candidates among those closest in length to the right answer."""
+def _style(text: str) -> tuple:
+    return (bool(re.search(r"[<>=/+,;()&?]", text)),
+            bool(re.search(r"\b[A-Z]{2,4}s?\b", text)),
+            min(len(text.split()), 7) // 2)
+
+
+def _pick(rng: Random, candidates: Sequence[str], correct: str,
+          nearest: int = 8) -> Optional[List[str]]:
+    """Three candidates among those written most like the right answer."""
     if len(candidates) < 3:
         return None
-    near = sorted(candidates, key=lambda c: abs(len(c) - len(correct)))[:8]
-    return rng.sample(near, 3)
+    shape = _style(correct)
+
+    def distance(candidate):
+        other = _style(candidate)
+        return (2 * (other[0] != shape[0]) + 2 * (other[1] != shape[1])
+                + abs(other[2] - shape[2]), abs(len(candidate) - len(correct)))
+
+    return rng.sample(sorted(candidates, key=distance)[:nearest], 3)
 
 
 def _from_pool(rng: Random, pool: Sequence[str], correct: str, blob: str,
-               related: Iterable[str] = ()) -> Optional[List[str]]:
+               related: Iterable[str] = (), nearest: int = 8) -> Optional[List[str]]:
     """Pool entries that nothing in the handoff could make true."""
     concepts = _concepts(blob) | _concepts(correct)
     words = _words(blob) | _words(correct)
@@ -311,16 +325,8 @@ def _from_pool(rng: Random, pool: Sequence[str], correct: str, blob: str,
               if not contains(blob, c) and normalise(c) != normalise(correct)
               and not contains(correct, c) and not contains(c, correct)
               and not (_concepts(c) & concepts) and not (_words(c) & words)]
-    chosen = _pick(rng, usable, correct)
+    chosen = _pick(rng, usable, correct, nearest)
     return None if chosen is None else [_match_case(c, correct) for c in chosen]
-
-
-def _ranked(rng: Random, lower: Sequence, higher: Sequence) -> Optional[list]:
-    """Three values around the right one, so its rank among the four is random."""
-    if len(lower) + len(higher) < 3:
-        return None
-    k = rng.choice([k for k in range(4) if k <= len(lower) and 3 - k <= len(higher)])
-    return rng.sample(list(lower), k) + rng.sample(list(higher), 3 - k)
 
 
 def _number(value: float) -> str:
@@ -346,12 +352,16 @@ def _wrong_doses(rng: Random, correct: str, true_doses: Sequence[str],
         return [v for v in values
                 if _number(v) != "0" and _dose_key(v, unit) not in taken]
 
-    values = usable(v for v in pools.DOSE_LADDERS[unit] if amount / 5 <= v <= amount * 5)
+    values = usable(v for v in pools.DOSE_LADDERS[unit] if amount / 8 <= v <= amount * 8)
     if len(values) < 3:
         values = usable(amount * f for f in (0.25, 0.5, 1.5, 2, 3, 4, 5, 6, 8, 10))
-    chosen = _ranked(rng, [v for v in values if v < amount], [v for v in values if v > amount])
-    if chosen is None:
+    lower = sorted(v for v in values if v < amount)
+    higher = sorted(v for v in values if v > amount)
+    ranks = [k for k in range(4) if k <= len(lower) and 3 - k <= len(higher)]
+    if not ranks:
         return None
+    k = rng.choice(ranks)  # four neighbouring strengths
+    chosen = lower[len(lower) - k:] + higher[:3 - k]
     return [f"{_number(v)}{space}{_inflect(written, unit, v)}" for v in chosen]
 
 
@@ -365,6 +375,42 @@ def _inflect(written: str, unit: str, amount: float) -> str:
     return word.capitalize() if written[:1].isupper() else word
 
 
+_THRESHOLD = re.compile(r"(?<![\w./:-])\d+(?:\.\d+)?(?![\w:-]|\.\d)")
+
+
+def _wrong_numbers(rng: Random, correct: str, blob: str,
+                   related: Sequence[str]) -> Optional[List[str]]:
+    """The same sentence with another number, when it holds exactly one threshold or amount."""
+    found = list(_THRESHOLD.finditer(correct))
+    if len(found) != 1:
+        return None
+    start, end = found[0].span()
+    text = found[0].group()
+    value = float(text)
+    if not 0 < value <= 1e6:
+        return None
+    over = re.match(r"/(\d+)", correct[end:])
+    top = float(over.group(1)) if over else (
+        100.0 if re.match(r"\s*(%|percent)", correct[end:]) else None)
+    decimals = len(text.partition(".")[2])
+    if decimals:
+        steps = [0.5, 1.0]
+    else:
+        steps = next(s for limit, s in ((12, [1]), (30, [2, 3]), (60, [5]), (150, [5, 10]),
+                                        (400, [25, 50]), (1e7, [50, 100])) if value <= limit)
+    ranks = rng.sample(range(4), 4)
+    for rank in ranks:
+        for step in rng.sample(steps, len(steps)):
+            values = [value + step * (i - rank) for i in range(4) if i != rank]
+            if any(v <= 0 or (top is not None and v > top) for v in values):
+                continue
+            texts = [f"{correct[:start]}{v:.{decimals}f}{correct[end:]}" for v in values]
+            if not any(contains(blob, t) or any(contains(r, t) for r in related)
+                       for t in texts):
+                return texts
+    return None
+
+
 def _wrong_coded(rng: Random, table: dict, groups, correct: str,
                  true_values: Sequence[str], blob: str) -> Optional[List[str]]:
     """Route and frequency: only asked for recognised values, answered in the same style."""
@@ -373,6 +419,11 @@ def _wrong_coded(rng: Random, table: dict, groups, correct: str,
         return None
     style = 0 if len(correct) <= 4 else 1
     taken = {table.get(normalise(v)) for v in true_values} | {index}
+    if table is _FREQUENCY_INDEX:  # q8h is three times daily; at night is once daily
+        for pair in (("TDS", "q8h"), ("QDS", "q6h"), ("OD", "ON")):
+            both = {table[normalise(v)] for v in pair}
+            if both & taken:
+                taken |= both
     usable = [group[style] for i, group in enumerate(groups)
               if i not in taken and not any(contains(blob, word) for word in group)]
     chosen = _pick(rng, usable, correct)
@@ -388,20 +439,24 @@ def _shift(base: datetime, delta: timedelta) -> Optional[datetime]:
 
 def _wrong_times(rng: Random, base: datetime, steps: Sequence[timedelta], render,
                  true_values: Sequence[datetime] = ()) -> Optional[List[str]]:
+    """Four evenly spaced values with the right one at a random place, so all fit alike."""
     taken = {render(v) for v in true_values} | {render(base)}
-    lower, higher = [], []
-    for step in steps:
-        for side, delta in ((lower, -step), (higher, step)):
-            value = _shift(base, delta)
-            if value is not None and render(value) not in taken:
-                side.append(value)
-    chosen = _ranked(rng, lower, higher)
-    return None if chosen is None else [render(v) for v in chosen]
+    ranks = rng.sample(range(4), 4)
+    steps = rng.sample(list(steps), len(steps))
+    for rank in ranks:
+        for step in steps:
+            values = [_shift(base, step * (i - rank)) for i in range(4) if i != rank]
+            if any(v is None for v in values):
+                continue
+            texts = [render(v) for v in values]
+            if not taken & set(texts):
+                return texts
+    return None
 
 
 # every pair differs by at least 2 hours
-_HOUR_STEPS = tuple(timedelta(hours=h) for h in (2, 4, 6, 8, 12, 24))
-_DAY_STEPS = tuple(timedelta(days=d) for d in (1, 2, 3, 4, 5))
+_HOUR_STEPS = tuple(timedelta(hours=h) for h in (2, 3, 4, 6))
+_DAY_STEPS = tuple(timedelta(days=d) for d in (1, 2, 3))
 
 
 # ---------------------------------------------------------------- questions
@@ -454,7 +509,7 @@ def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: 
     if fact.kind == DEADLINE:
         due = view.follow_up_deadline
         prompt = ("When is the follow-up deadline?" if field == "due"
-                  else "On which date does the follow-up fall due?")
+                  else "On which date (UTC) does the follow-up fall due?")
         if due is None:
             wrong = (["Within 6 hours", "Within 12 hours", "Within 24 hours"] if field == "due"
                      else ["Today", "Tomorrow", "In 2 days"])
@@ -499,6 +554,13 @@ def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: 
     if fact.kind == MEDICATION:
         drug = _value(record, "drug")
         same = [f for f in peers if normalise(_value(f, "drug")) == normalise(drug)]
+        if field != "drug" and len({normalise(_action(f) if field == "action"
+                                              else _value(f, field)) for f in same}) > 1:
+            return None
+        parsed = parse_dose(correct) if field == "dose" else None
+        if parsed and 0.001 <= parsed[0] <= 1e6:  # "05 mg", "5.0 mg", "1,000 mg"
+            correct = f"{_number(parsed[0])}{parsed[1]}{parsed[2]}"
+        stopped = _action(record) in ("Stop", "Hold")
         if field == "drug":
             phrase = {"Start": "to be started", "Stop": "to be stopped",
                       "Increase dose": "to have its dose increased",
@@ -521,15 +583,17 @@ def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: 
                              else (_FREQUENCY_INDEX, pools.FREQUENCIES))
             wrong = _wrong_coded(rng, table, groups, correct,
                                  [_value(f, field) for f in same], blob)
-            prompt = (f"By which route is {drug} to be given?" if field == "route"
-                      else f"How often is {drug} to be given?")
+            if stopped:  # nothing is to be given: ask what is written
+                prompt = (f"Which route is written for {drug}?" if field == "route"
+                          else f"What frequency is written for {drug}?")
+            else:
+                prompt = (f"By which route is {drug} to be given?" if field == "route"
+                          else f"How often is {drug} to be given?")
     elif fact.kind == ALLERGY:
         substance = _value(record, "substance")
         if field == "substance":
-            allergens = {normalise(a) for a in pools.NON_DRUG_ALLERGENS}
-            pool = (pools.NON_DRUG_ALLERGENS if normalise(correct) in allergens
-                    else pools.DRUGS)
-            wrong = _from_pool(rng, pool, correct, blob)
+            # wide, so that a short word is not always among short foods
+            wrong = _from_pool(rng, pools.ALLERGENS, correct, blob, nearest=24)
             prompt = "Which of these is recorded as an allergy for this patient?"
         elif field == "reaction":
             if not correct:
@@ -543,15 +607,17 @@ def _draft(view: HandoffView, fact: AskableFact, field: str, rng: Random, blob: 
                     if normalise(_value(f, "substance")) == normalise(substance)}
             options = (*ALLERGY_SEVERITY_LABELS.values(), NOT_RECORDED)
             wrong = [v for v in options if v != correct] if len(same) == 1 else None
-            prompt = f"How severe is the recorded {substance} allergy?"
+            prompt = f"What severity is recorded for the {substance} allergy?"
     else:
         related = [_value(f, field) for f in peers]
         if field == "condition":
-            wrong = _from_pool(rng, pools.CONDITIONS, correct, blob, related)
-            prompt = (f"In the contingency plan, which situation calls for this step: "
+            wrong = (_wrong_numbers(rng, correct, blob, related)
+                     or _from_pool(rng, pools.CONDITIONS, correct, blob, related))
+            prompt = (f"In the contingency plan, which situation is written for this step: "
                       f"\"{_value(record, 'action')}\"?")
         else:
-            wrong = _from_pool(rng, pools.ACTIONS, correct, blob, related)
+            wrong = (_wrong_numbers(rng, correct, blob, related)
+                     or _from_pool(rng, pools.ACTIONS, correct, blob, related))
             prompt = (f"In the contingency plan, what should be done if "
                       f"\"{_value(record, 'condition')}\"?")
     return None if wrong is None else (prompt, correct, wrong)
@@ -618,6 +684,8 @@ def _ordered(facts: Sequence[AskableFact], asked: dict, rng: Random) -> List[Ask
     rng.shuffle(shuffled)
     kinds = list(HIGH_RISK_KINDS + ALWAYS_KINDS)
     rng.shuffle(kinds)
+    # asked only when there is no allergy to ask about, so "none" is nearly always right
+    kinds.sort(key=lambda k: k == ALLERGY_STATUS)
     shuffled.sort(key=lambda f: asked.get(f.ref, 0))
     seen: dict = {}
     keys = {}
@@ -627,6 +695,11 @@ def _ordered(facts: Sequence[AskableFact], asked: dict, rng: Random) -> List[Ask
         keys[fact.ref] = (0 if high else 1, turn if high else 0,
                           asked.get(fact.ref, 0), kinds.index(fact.kind))
     return sorted(shuffled, key=lambda f: keys[f.ref])
+
+
+# fields a receiver can often answer unread: the budget shows the severity, the sender owns new
+# tasks, and a drug's route is mostly ordinary clinical knowledge
+_WEAK_FIELDS = {(ILLNESS_SEVERITY, "severity"), (PENDING_TEST, "owner"), (MEDICATION, "route")}
 
 
 def _field_order(view, fact, asked_fields: dict, rng: Random) -> List[str]:
@@ -654,7 +727,8 @@ def build_check(view: HandoffView, rng: Random,
         if len(chosen) >= limit:
             break
         fallback = None
-        for field in _field_order(view, fact, asked_fields, rng):
+        for field in sorted(_field_order(view, fact, asked_fields, rng),
+                            key=lambda f: (fact.kind, f) in _WEAK_FIELDS):
             question = _build(view, fact, field, rng, blob)
             if question is None or not _compatible(question, chosen):
                 continue
