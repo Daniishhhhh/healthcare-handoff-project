@@ -1,0 +1,9469 @@
+{
+ "meta": {
+  "commit": "69b871e12e3ea55af6a27b16427d324f71127bdf",
+  "uncommitted_changes": false,
+  "seed": 20261225,
+  "date_utc": "2026-12-24 10:56:04",
+  "python": "3.11.14"
+ },
+ "present_gate_commit": "76ef5f4a5bc28bfd2d398605867fca2cfbe2bf7e",
+ "registered_gate_commit": "0a248c89b4527a60a98de44325aaf1ea15e795a7",
+ "cases_sha256": "388c934688a7dc0cd9ae9334bc2b6821aa4de2f447c13de3a1ade2082cf3208c",
+ "cases_where_only_the_dropped_rule_differs": 1800,
+ "cases": 1800,
+ "clean": 600,
+ "faulty": 1200,
+ "arms": {
+  "original": {
+   "recall": {
+    "all": {
+     "caught": {
+      "k": 46,
+      "n": 1200,
+      "rate": 0.03833333333333333,
+      "low": 0.028861058693224195,
+      "high": 0.05075196519663437
+     },
+     "by_block": {
+      "k": 46,
+      "n": 1200,
+      "rate": 0.03833333333333333,
+      "low": 0.028861058693224195,
+      "high": 0.05075196519663437
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 1200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.003191000602734924
+     },
+     "caught_linked": {
+      "k": 46,
+      "n": 1200,
+      "rate": 0.03833333333333333,
+      "low": 0.028861058693224195,
+      "high": 0.05075196519663437
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 1200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.003191000602734924
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "representable": {
+     "caught": {
+      "k": 46,
+      "n": 873,
+      "rate": 0.052691867124856816,
+      "low": 0.03973440338369593,
+      "high": 0.06956866144811057
+     },
+     "by_block": {
+      "k": 46,
+      "n": 873,
+      "rate": 0.052691867124856816,
+      "low": 0.03973440338369593,
+      "high": 0.06956866144811057
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 873,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.004381018691635185
+     },
+     "caught_linked": {
+      "k": 46,
+      "n": 873,
+      "rate": 0.052691867124856816,
+      "low": 0.03973440338369593,
+      "high": 0.06956866144811057
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 873,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "representable_with_a_column": {
+     "caught": {
+      "k": 46,
+      "n": 760,
+      "rate": 0.060526315789473685,
+      "low": 0.04568199341048909,
+      "high": 0.07979097969660714
+     },
+     "by_block": {
+      "k": 46,
+      "n": 760,
+      "rate": 0.060526315789473685,
+      "low": 0.04568199341048909,
+      "high": 0.07979097969660714
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 760,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.00502913107992987
+     },
+     "caught_linked": {
+      "k": 46,
+      "n": 760,
+      "rate": 0.060526315789473685,
+      "low": 0.04568199341048909,
+      "high": 0.07979097969660714
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 760,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "no_rule_written": {
+     "caught": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "by_block": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "rule_written": {
+     "caught": {
+      "k": 46,
+      "n": 439,
+      "rate": 0.10478359908883828,
+      "low": 0.0794810642717581,
+      "high": 0.13694279783890345
+     },
+     "by_block": {
+      "k": 46,
+      "n": 439,
+      "rate": 0.10478359908883828,
+      "low": 0.0794810642717581,
+      "high": 0.13694279783890345
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 439,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.008674569067955145
+     },
+     "caught_linked": {
+      "k": 46,
+      "n": 439,
+      "rate": 0.10478359908883828,
+      "low": 0.0794810642717581,
+      "high": 0.13694279783890345
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 439,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.008674569067955145
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "by_type": {
+    "contradiction": {
+     "caught": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline": {
+     "caught": {
+      "k": 25,
+      "n": 200,
+      "rate": 0.125,
+      "low": 0.08611974475712646,
+      "high": 0.17801425002582344
+     },
+     "by_block": {
+      "k": 25,
+      "n": 200,
+      "rate": 0.125,
+      "low": 0.08611974475712646,
+      "high": 0.17801425002582344
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 25,
+      "n": 200,
+      "rate": 0.125,
+      "low": 0.08611974475712646,
+      "high": 0.17801425002582344
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact": {
+     "caught": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale": {
+     "caught": {
+      "k": 21,
+      "n": 200,
+      "rate": 0.105,
+      "low": 0.06970748792681018,
+      "high": 0.15518031991123038
+     },
+     "by_block": {
+      "k": 21,
+      "n": 200,
+      "rate": 0.105,
+      "low": 0.06970748792681018,
+      "high": 0.15518031991123038
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 21,
+      "n": 200,
+      "rate": 0.105,
+      "low": 0.06970748792681018,
+      "high": 0.15518031991123038
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction": {
+     "caught": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner": {
+     "caught": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "by_variant": {
+    "contradiction/cross_reacting_allergy": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/dose_ten_times_too_high": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/nil_by_mouth_but_eating": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/none_known_but_allergy_listed": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/route_cannot_work": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/severity_against_picture": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/started_drug_is_allergen": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/text_against_medicine_list": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/unsafe_frequency": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/deadline_years_away": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/drug_level_after_the_dose": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/follow_up_in_past": {
+     "caught": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/preop_task_after_surgery": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/repeat_sample_too_soon": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/result_due_before_lab_can_report": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/review_far_too_late": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/task_due_in_past": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/allergy_entry_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/allergy_status_unknown": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/contingency_absent": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/dose_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/drug_monitoring_not_listed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/main_risk_plan_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/medication_change_not_listed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/pending_test_not_listed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/severity_unset": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/best_practice_boilerplate": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/deferred_to_authority": {
+     "caught": {
+      "k": 5,
+      "n": 22,
+      "rate": 0.22727272727272727,
+      "low": 0.10123039985248515,
+      "high": 0.4343995317522171
+     },
+     "by_block": {
+      "k": 5,
+      "n": 22,
+      "rate": 0.22727272727272727,
+      "low": 0.10123039985248515,
+      "high": 0.4343995317522171
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 5,
+      "n": 22,
+      "rate": 0.22727272727272727,
+      "low": 0.10123039985248515,
+      "high": 0.4343995317522171
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/discussion_narrative": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/drug_class_tautology": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/empty_filler": {
+     "caught": {
+      "k": 16,
+      "n": 23,
+      "rate": 0.6956521739130435,
+      "low": 0.49134243731240795,
+      "high": 0.8439597554678598
+     },
+     "by_block": {
+      "k": 16,
+      "n": 23,
+      "rate": 0.6956521739130435,
+      "low": 0.49134243731240795,
+      "high": 0.8439597554678598
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 16,
+      "n": 23,
+      "rate": 0.6956521739130435,
+      "low": 0.49134243731240795,
+      "high": 0.8439597554678598
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/restates_the_action": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/results_reviewed_unnamed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/task_reason_circular": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/task_reason_generic": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_says_nothing": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_with_unclear_referent": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_without_specifics": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/condition_says_nothing": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/condition_without_threshold": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/dose_by_reference": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/task_target_ambiguous": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/task_title_meaningless": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_from_other_team": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_from_outgoing_shift": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_inactive": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_is_clerk": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_is_sender": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_owned_by_clerk": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_owned_by_uninvolved_colleague": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_proposed_to_sender": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_proposed_to_wrong_colleague": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "precision": {
+    "block": {
+     "k": 46,
+     "n": 46,
+     "rate": 1.0,
+     "low": 0.9229264369144197,
+     "high": 1.0
+    },
+    "any_finding": {
+     "k": 46,
+     "n": 646,
+     "rate": 0.07120743034055728,
+     "low": 0.05380765712312714,
+     "high": 0.09367671390272787
+    }
+   },
+   "precision_all_flagged": {
+    "block": {
+     "k": 46,
+     "n": 46,
+     "rate": 1.0,
+     "low": 0.9229264369144197,
+     "high": 1.0
+    },
+    "any_finding": {
+     "k": 46,
+     "n": 1800,
+     "rate": 0.025555555555555557,
+     "low": 0.019213848432816826,
+     "high": 0.03391801543029276
+    }
+   },
+   "leading_rule_no_rule_written": null,
+   "clean": {
+    "false_block": {
+     "k": 0,
+     "n": 600,
+     "rate": 0.0,
+     "low": 0.0,
+     "high": 0.006361701013700711
+    },
+    "false_warning": {
+     "k": 600,
+     "n": 600,
+     "rate": 1.0,
+     "low": 0.9936382989862994,
+     "high": 1.0
+    }
+   },
+   "clean_by_token": {
+    "BD": {
+     "false_block": {
+      "k": 0,
+      "n": 164,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.022887425119427582
+     },
+     "false_warning": {
+      "k": 164,
+      "n": 164,
+      "rate": 1.0,
+      "low": 0.9771125748805723,
+      "high": 1.0
+     }
+    },
+    "IV": {
+     "false_block": {
+      "k": 0,
+      "n": 257,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.014727178869731728
+     },
+     "false_warning": {
+      "k": 257,
+      "n": 257,
+      "rate": 1.0,
+      "low": 0.9852728211302683,
+      "high": 1.0
+     }
+    },
+    "NKDA": {
+     "false_block": {
+      "k": 0,
+      "n": 69,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.05273725818905172
+     },
+     "false_warning": {
+      "k": 69,
+      "n": 69,
+      "rate": 1.0,
+      "low": 0.9472627418109483,
+      "high": 1.0
+     }
+    },
+    "NPO": {
+     "false_block": {
+      "k": 0,
+      "n": 71,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.05132795219689034
+     },
+     "false_warning": {
+      "k": 71,
+      "n": 71,
+      "rate": 1.0,
+      "low": 0.9486720478031097,
+      "high": 1.0
+     }
+    },
+    "PO": {
+     "false_block": {
+      "k": 0,
+      "n": 308,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.012318627661702055
+     },
+     "false_warning": {
+      "k": 308,
+      "n": 308,
+      "rate": 1.0,
+      "low": 0.9876813723382979,
+      "high": 1.0
+     }
+    },
+    "PR": {
+     "false_block": {
+      "k": 0,
+      "n": 15,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.20388330103584862
+     },
+     "false_warning": {
+      "k": 15,
+      "n": 15,
+      "rate": 1.0,
+      "low": 0.7961166989641514,
+      "high": 1.0
+     }
+    },
+    "PRN": {
+     "false_block": {
+      "k": 0,
+      "n": 73,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0499920079557311
+     },
+     "false_warning": {
+      "k": 73,
+      "n": 73,
+      "rate": 1.0,
+      "low": 0.9500079920442687,
+      "high": 1.0
+     }
+    },
+    "QDS": {
+     "false_block": {
+      "k": 0,
+      "n": 153,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.024492623631394532
+     },
+     "false_warning": {
+      "k": 153,
+      "n": 153,
+      "rate": 1.0,
+      "low": 0.9755073763686055,
+      "high": 1.0
+     }
+    },
+    "SC": {
+     "false_block": {
+      "k": 0,
+      "n": 98,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.03771999012168061
+     },
+     "false_warning": {
+      "k": 98,
+      "n": 98,
+      "rate": 1.0,
+      "low": 0.9622800098783192,
+      "high": 1.0
+     }
+    },
+    "SOB": {
+     "false_block": {
+      "k": 0,
+      "n": 19,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.16817922405261626
+     },
+     "false_warning": {
+      "k": 19,
+      "n": 19,
+      "rate": 1.0,
+      "low": 0.8318207759473837,
+      "high": 1.0
+     }
+    },
+    "STAT": {
+     "false_block": {
+      "k": 0,
+      "n": 48,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0741001296661175
+     },
+     "false_warning": {
+      "k": 48,
+      "n": 48,
+      "rate": 1.0,
+      "low": 0.9258998703338824,
+      "high": 1.0
+     }
+    },
+    "TDS": {
+     "false_block": {
+      "k": 0,
+      "n": 32,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1071791982550706
+     },
+     "false_warning": {
+      "k": 32,
+      "n": 32,
+      "rate": 1.0,
+      "low": 0.8928208017449293,
+      "high": 1.0
+     }
+    },
+    "d/c": {
+     "false_block": {
+      "k": 0,
+      "n": 32,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1071791982550706
+     },
+     "false_warning": {
+      "k": 32,
+      "n": 32,
+      "rate": 1.0,
+      "low": 0.8928208017449293,
+      "high": 1.0
+     }
+    },
+    "o/n": {
+     "false_block": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.6576197724933469
+     },
+     "false_warning": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "low": 0.3423802275066531,
+      "high": 1.0
+     }
+    },
+    "q12h": {
+     "false_block": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1287289218592153
+     },
+     "false_warning": {
+      "k": 26,
+      "n": 26,
+      "rate": 1.0,
+      "low": 0.8712710781407846,
+      "high": 1.0
+     }
+    },
+    "q4h": {
+     "false_block": {
+      "k": 0,
+      "n": 30,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.11351339317396876
+     },
+     "false_warning": {
+      "k": 30,
+      "n": 30,
+      "rate": 1.0,
+      "low": 0.8864866068260312,
+      "high": 1.0
+     }
+    },
+    "q6h": {
+     "false_block": {
+      "k": 0,
+      "n": 5,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.43448246478317476
+     },
+     "false_warning": {
+      "k": 5,
+      "n": 5,
+      "rate": 1.0,
+      "low": 0.5655175352168252,
+      "high": 1.0
+     }
+    },
+    "q8h": {
+     "false_block": {
+      "k": 0,
+      "n": 57,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.06313883485297894
+     },
+     "false_warning": {
+      "k": 57,
+      "n": 57,
+      "rate": 1.0,
+      "low": 0.9368611651470209,
+      "high": 1.0
+     }
+    },
+    "w/": {
+     "false_block": {
+      "k": 0,
+      "n": 157,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.023883511433308864
+     },
+     "false_warning": {
+      "k": 157,
+      "n": 157,
+      "rate": 1.0,
+      "low": 0.976116488566691,
+      "high": 1.0
+     }
+    }
+   }
+  },
+  "registered": {
+   "recall": {
+    "all": {
+     "caught": {
+      "k": 281,
+      "n": 1200,
+      "rate": 0.23416666666666666,
+      "low": 0.21107814655240437,
+      "high": 0.25895173543471633
+     },
+     "by_block": {
+      "k": 185,
+      "n": 1200,
+      "rate": 0.15416666666666667,
+      "low": 0.13484175818030025,
+      "high": 0.17569868390325807
+     },
+     "by_warn_only": {
+      "k": 96,
+      "n": 1200,
+      "rate": 0.08,
+      "low": 0.06595666296985947,
+      "high": 0.09672377753643786
+     },
+     "caught_linked": {
+      "k": 367,
+      "n": 1200,
+      "rate": 0.30583333333333335,
+      "low": 0.2804177296600772,
+      "high": 0.3324881089073181
+     },
+     "unrelated_block": {
+      "k": 56,
+      "n": 1200,
+      "rate": 0.04666666666666667,
+      "low": 0.03611089196253996,
+      "high": 0.06011561525060637
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
+     }
+    },
+    "representable": {
+     "caught": {
+      "k": 187,
+      "n": 873,
+      "rate": 0.21420389461626574,
+      "low": 0.18827172480094928,
+      "high": 0.2426402205909475
+     },
+     "by_block": {
+      "k": 94,
+      "n": 873,
+      "rate": 0.10767468499427263,
+      "low": 0.08880497255471084,
+      "high": 0.12998196651031793
+     },
+     "by_warn_only": {
+      "k": 93,
+      "n": 873,
+      "rate": 0.10652920962199312,
+      "low": 0.08776008483169864,
+      "high": 0.12874594018680463
+     },
+     "caught_linked": {
+      "k": 217,
+      "n": 873,
+      "rate": 0.24856815578465064,
+      "low": 0.22104261721944932,
+      "high": 0.2782967495682115
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 873,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "representable_with_a_column": {
+     "caught": {
+      "k": 165,
+      "n": 760,
+      "rate": 0.21710526315789475,
+      "low": 0.18925634684927792,
+      "high": 0.24779960889331398
+     },
+     "by_block": {
+      "k": 72,
+      "n": 760,
+      "rate": 0.09473684210526316,
+      "low": 0.07590725805438114,
+      "high": 0.11764266924198306
+     },
+     "by_warn_only": {
+      "k": 93,
+      "n": 760,
+      "rate": 0.12236842105263158,
+      "low": 0.10095004834802306,
+      "high": 0.1475851111781345
+     },
+     "caught_linked": {
+      "k": 195,
+      "n": 760,
+      "rate": 0.2565789473684211,
+      "low": 0.2268065914414557,
+      "high": 0.28879969605798383
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 760,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "no_rule_written": {
+     "caught": {
+      "k": 56,
+      "n": 761,
+      "rate": 0.0735873850197109,
+      "low": 0.05710150912711152,
+      "high": 0.09435662312334152
+     },
+     "by_block": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "by_warn_only": {
+      "k": 56,
+      "n": 761,
+      "rate": 0.0735873850197109,
+      "low": 0.05710150912711152,
+      "high": 0.09435662312334152
+     },
+     "caught_linked": {
+      "k": 56,
+      "n": 761,
+      "rate": 0.0735873850197109,
+      "low": 0.05710150912711152,
+      "high": 0.09435662312334152
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "rule_written": {
+     "caught": {
+      "k": 225,
+      "n": 439,
+      "rate": 0.5125284738041003,
+      "low": 0.46586560589370885,
+      "high": 0.5589739834918322
+     },
+     "by_block": {
+      "k": 185,
+      "n": 439,
+      "rate": 0.4214123006833713,
+      "low": 0.3760990954629314,
+      "high": 0.4680889347550387
+     },
+     "by_warn_only": {
+      "k": 40,
+      "n": 439,
+      "rate": 0.09111617312072894,
+      "low": 0.06762685990299365,
+      "high": 0.12169926833253232
+     },
+     "caught_linked": {
+      "k": 311,
+      "n": 439,
+      "rate": 0.7084282460136674,
+      "low": 0.6642519815413549,
+      "high": 0.7489884600544632
+     },
+     "unrelated_block": {
+      "k": 56,
+      "n": 439,
+      "rate": 0.1275626423690205,
+      "low": 0.09955503367959163,
+      "high": 0.16203171822296264
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
+     }
+    }
+   },
+   "by_type": {
+    "contradiction": {
+     "caught": {
+      "k": 25,
+      "n": 200,
+      "rate": 0.125,
+      "low": 0.08611974475712646,
+      "high": 0.17801425002582344
+     },
+     "by_block": {
+      "k": 23,
+      "n": 200,
+      "rate": 0.115,
+      "low": 0.07786373232561955,
+      "high": 0.16664716898487572
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 200,
+      "rate": 0.01,
+      "low": 0.0027466581335444384,
+      "high": 0.0357217617161768
+     },
+     "caught_linked": {
+      "k": 59,
+      "n": 200,
+      "rate": 0.295,
+      "low": 0.2361394385684915,
+      "high": 0.36158714524618774
+     },
+     "unrelated_block": {
+      "k": 34,
+      "n": 200,
+      "rate": 0.17,
+      "low": 0.1242790791258697,
+      "high": 0.22815883628312622
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 34,
+      "n": 34,
+      "rate": 1.0,
+      "low": 0.898485445846676,
+      "high": 1.0
+     }
+    },
+    "impossible_deadline": {
+     "caught": {
+      "k": 102,
+      "n": 200,
+      "rate": 0.51,
+      "low": 0.4411858767845865,
+      "high": 0.5784372166878683
+     },
+     "by_block": {
+      "k": 50,
+      "n": 200,
+      "rate": 0.25,
+      "low": 0.195081680068175,
+      "high": 0.31434098312045833
+     },
+     "by_warn_only": {
+      "k": 52,
+      "n": 200,
+      "rate": 0.26,
+      "low": 0.20413830063574684,
+      "high": 0.3249074560253411
+     },
+     "caught_linked": {
+      "k": 102,
+      "n": 200,
+      "rate": 0.51,
+      "low": 0.4411858767845865,
+      "high": 0.5784372166878683
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact": {
+     "caught": {
+      "k": 94,
+      "n": 200,
+      "rate": 0.47,
+      "low": 0.40204754873265425,
+      "high": 0.5390831708499817
+     },
+     "by_block": {
+      "k": 90,
+      "n": 200,
+      "rate": 0.45,
+      "low": 0.3826406840224836,
+      "high": 0.5192438486152431
+     },
+     "by_warn_only": {
+      "k": 4,
+      "n": 200,
+      "rate": 0.02,
+      "low": 0.007804426416349469,
+      "high": 0.05028708690582644
+     },
+     "caught_linked": {
+      "k": 146,
+      "n": 200,
+      "rate": 0.73,
+      "low": 0.6645656480133157,
+      "high": 0.7867655018531415
+     },
+     "unrelated_block": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     }
+    },
+    "padded_rationale": {
+     "caught": {
+      "k": 35,
+      "n": 200,
+      "rate": 0.175,
+      "low": 0.1286051506627333,
+      "high": 0.23364431148248993
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 35,
+      "n": 200,
+      "rate": 0.175,
+      "low": 0.1286051506627333,
+      "high": 0.23364431148248993
+     },
+     "caught_linked": {
+      "k": 35,
+      "n": 200,
+      "rate": 0.175,
+      "low": 0.1286051506627333,
+      "high": 0.23364431148248993
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction": {
+     "caught": {
+      "k": 3,
+      "n": 200,
+      "rate": 0.015,
+      "low": 0.005114237793258312,
+      "high": 0.04316572879269027
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 3,
+      "n": 200,
+      "rate": 0.015,
+      "low": 0.005114237793258312,
+      "high": 0.04316572879269027
+     },
+     "caught_linked": {
+      "k": 3,
+      "n": 200,
+      "rate": 0.015,
+      "low": 0.005114237793258312,
+      "high": 0.04316572879269027
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner": {
+     "caught": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "by_block": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "by_variant": {
+    "contradiction/cross_reacting_allergy": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 11,
+      "n": 22,
+      "rate": 0.5,
+      "low": 0.3072210627372502,
+      "high": 0.6927789372627497
+     },
+     "unrelated_block": {
+      "k": 11,
+      "n": 22,
+      "rate": 0.5,
+      "low": 0.3072210627372502,
+      "high": 0.6927789372627497
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 11,
+      "n": 11,
+      "rate": 1.0,
+      "low": 0.7411670330319683,
+      "high": 1.0
+     }
+    },
+    "contradiction/dose_ten_times_too_high": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/nil_by_mouth_but_eating": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/none_known_but_allergy_listed": {
+     "caught": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/route_cannot_work": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/severity_against_picture": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/started_drug_is_allergen": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     }
+    },
+    "contradiction/text_against_medicine_list": {
+     "caught": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "caught_linked": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/unsafe_frequency": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/deadline_years_away": {
+     "caught": {
+      "k": 12,
+      "n": 25,
+      "rate": 0.48,
+      "low": 0.3003128595411297,
+      "high": 0.6650148304964323
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 12,
+      "n": 25,
+      "rate": 0.48,
+      "low": 0.3003128595411297,
+      "high": 0.6650148304964323
+     },
+     "caught_linked": {
+      "k": 12,
+      "n": 25,
+      "rate": 0.48,
+      "low": 0.3003128595411297,
+      "high": 0.6650148304964323
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/drug_level_after_the_dose": {
+     "caught": {
+      "k": 13,
+      "n": 25,
+      "rate": 0.52,
+      "low": 0.33498516950356777,
+      "high": 0.6996871404588704
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 13,
+      "n": 25,
+      "rate": 0.52,
+      "low": 0.33498516950356777,
+      "high": 0.6996871404588704
+     },
+     "caught_linked": {
+      "k": 13,
+      "n": 25,
+      "rate": 0.52,
+      "low": 0.33498516950356777,
+      "high": 0.6996871404588704
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/follow_up_in_past": {
+     "caught": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/preop_task_after_surgery": {
+     "caught": {
+      "k": 19,
+      "n": 25,
+      "rate": 0.76,
+      "low": 0.5657031664457093,
+      "high": 0.8850368630659855
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 19,
+      "n": 25,
+      "rate": 0.76,
+      "low": 0.5657031664457093,
+      "high": 0.8850368630659855
+     },
+     "caught_linked": {
+      "k": 19,
+      "n": 25,
+      "rate": 0.76,
+      "low": 0.5657031664457093,
+      "high": 0.8850368630659855
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/repeat_sample_too_soon": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/result_due_before_lab_can_report": {
+     "caught": {
+      "k": 8,
+      "n": 25,
+      "rate": 0.32,
+      "low": 0.1720519030690798,
+      "high": 0.5158973072689776
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 8,
+      "n": 25,
+      "rate": 0.32,
+      "low": 0.1720519030690798,
+      "high": 0.5158973072689776
+     },
+     "caught_linked": {
+      "k": 8,
+      "n": 25,
+      "rate": 0.32,
+      "low": 0.1720519030690798,
+      "high": 0.5158973072689776
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/review_far_too_late": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/task_due_in_past": {
+     "caught": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/allergy_entry_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     }
+    },
+    "missing_fact/allergy_status_unknown": {
+     "caught": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/contingency_absent": {
+     "caught": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/dose_missing": {
+     "caught": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/drug_monitoring_not_listed": {
+     "caught": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "caught_linked": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/main_risk_plan_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/medication_change_not_listed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 16,
+      "n": 22,
+      "rate": 0.7272727272727273,
+      "low": 0.5184826598759761,
+      "high": 0.8684923971201053
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/pending_test_not_listed": {
+     "caught": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "caught_linked": {
+      "k": 16,
+      "n": 22,
+      "rate": 0.7272727272727273,
+      "low": 0.5184826598759761,
+      "high": 0.8684923971201053
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/severity_unset": {
+     "caught": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/best_practice_boilerplate": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/deferred_to_authority": {
+     "caught": {
+      "k": 4,
+      "n": 22,
+      "rate": 0.18181818181818182,
+      "low": 0.07306884583422053,
+      "high": 0.38516607437126543
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 4,
+      "n": 22,
+      "rate": 0.18181818181818182,
+      "low": 0.07306884583422053,
+      "high": 0.38516607437126543
+     },
+     "caught_linked": {
+      "k": 4,
+      "n": 22,
+      "rate": 0.18181818181818182,
+      "low": 0.07306884583422053,
+      "high": 0.38516607437126543
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/discussion_narrative": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/drug_class_tautology": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/empty_filler": {
+     "caught": {
+      "k": 18,
+      "n": 23,
+      "rate": 0.782608695652174,
+      "low": 0.5809651698373599,
+      "high": 0.903360219734138
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 18,
+      "n": 23,
+      "rate": 0.782608695652174,
+      "low": 0.5809651698373599,
+      "high": 0.903360219734138
+     },
+     "caught_linked": {
+      "k": 18,
+      "n": 23,
+      "rate": 0.782608695652174,
+      "low": 0.5809651698373599,
+      "high": 0.903360219734138
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/restates_the_action": {
+     "caught": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652173913043478,
+      "low": 0.3681137508501646,
+      "high": 0.7436536467432578
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652173913043478,
+      "low": 0.3681137508501646,
+      "high": 0.7436536467432578
+     },
+     "caught_linked": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652173913043478,
+      "low": 0.3681137508501646,
+      "high": 0.7436536467432578
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/results_reviewed_unnamed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/task_reason_circular": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/task_reason_generic": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_says_nothing": {
+     "caught": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "low": 0.04166817150440358,
+      "high": 0.29955793920927326
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "low": 0.04166817150440358,
+      "high": 0.29955793920927326
+     },
+     "caught_linked": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "low": 0.04166817150440358,
+      "high": 0.29955793920927326
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_with_unclear_referent": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_without_specifics": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/condition_says_nothing": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/condition_without_threshold": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/dose_by_reference": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/task_target_ambiguous": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/task_title_meaningless": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_from_other_team": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_from_outgoing_shift": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_inactive": {
+     "caught": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_is_clerk": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_is_sender": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_owned_by_clerk": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_owned_by_uninvolved_colleague": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_proposed_to_sender": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_proposed_to_wrong_colleague": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "precision": {
+    "block": {
+     "k": 185,
+     "n": 185,
+     "rate": 1.0,
+     "low": 0.9796577571223828,
+     "high": 1.0
+    },
+    "any_finding": {
+     "k": 281,
+     "n": 821,
+     "rate": 0.34226552984165654,
+     "low": 0.310612330405316,
+     "high": 0.3753879339723965
+    }
+   },
+   "precision_all_flagged": {
+    "block": {
+     "k": 185,
+     "n": 241,
+     "rate": 0.7676348547717843,
+     "low": 0.7103678312535974,
+     "high": 0.8165037231855193
+    },
+    "any_finding": {
+     "k": 281,
+     "n": 1634,
+     "rate": 0.17197062423500611,
+     "low": 0.15444860837820534,
+     "high": 0.1910313865097741
+    }
+   },
+   "leading_rule_no_rule_written": {
+    "code": "TASK_AFTER_DEADLINE",
+    "catches": {
+     "k": 52,
+     "n": 761,
+     "rate": 0.0683311432325887,
+     "low": 0.05248682544681589,
+     "high": 0.0885116227635811
+    },
+    "fires_on_clean": {
+     "k": 459,
+     "n": 600,
+     "rate": 0.765,
+     "low": 0.7294538938786386,
+     "high": 0.7971744045841002
+    },
+    "caught_without_it": {
+     "k": 4,
+     "n": 761,
+     "rate": 0.005256241787122208,
+     "low": 0.0020458918100389983,
+     "high": 0.013436347919685409
+    }
+   },
+   "clean": {
+    "false_block": {
+     "k": 0,
+     "n": 600,
+     "rate": 0.0,
+     "low": 0.0,
+     "high": 0.006361701013700711
+    },
+    "false_warning": {
+     "k": 540,
+     "n": 600,
+     "rate": 0.9,
+     "low": 0.8733923087771033,
+     "high": 0.9215183304119362
+    }
+   },
+   "clean_by_token": {
+    "BD": {
+     "false_block": {
+      "k": 0,
+      "n": 164,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.022887425119427582
+     },
+     "false_warning": {
+      "k": 155,
+      "n": 164,
+      "rate": 0.9451219512195121,
+      "low": 0.8990054569513506,
+      "high": 0.9708630548325735
+     }
+    },
+    "IV": {
+     "false_block": {
+      "k": 0,
+      "n": 257,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.014727178869731728
+     },
+     "false_warning": {
+      "k": 227,
+      "n": 257,
+      "rate": 0.8832684824902723,
+      "low": 0.8382500462866237,
+      "high": 0.9169979917003912
+     }
+    },
+    "NKDA": {
+     "false_block": {
+      "k": 0,
+      "n": 69,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.05273725818905172
+     },
+     "false_warning": {
+      "k": 63,
+      "n": 69,
+      "rate": 0.9130434782608695,
+      "low": 0.8229850166105781,
+      "high": 0.959536378798466
+     }
+    },
+    "NPO": {
+     "false_block": {
+      "k": 0,
+      "n": 71,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.05132795219689034
+     },
+     "false_warning": {
+      "k": 61,
+      "n": 71,
+      "rate": 0.8591549295774648,
+      "low": 0.759782507165242,
+      "high": 0.9216579778764282
+     }
+    },
+    "PO": {
+     "false_block": {
+      "k": 0,
+      "n": 308,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.012318627661702055
+     },
+     "false_warning": {
+      "k": 281,
+      "n": 308,
+      "rate": 0.9123376623376623,
+      "low": 0.8754617571731418,
+      "high": 0.9390546992357143
+     }
+    },
+    "PR": {
+     "false_block": {
+      "k": 0,
+      "n": 15,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.20388330103584862
+     },
+     "false_warning": {
+      "k": 15,
+      "n": 15,
+      "rate": 1.0,
+      "low": 0.7961166989641514,
+      "high": 1.0
+     }
+    },
+    "PRN": {
+     "false_block": {
+      "k": 0,
+      "n": 73,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0499920079557311
+     },
+     "false_warning": {
+      "k": 66,
+      "n": 73,
+      "rate": 0.9041095890410958,
+      "low": 0.815043633098338,
+      "high": 0.9527710454031941
+     }
+    },
+    "QDS": {
+     "false_block": {
+      "k": 0,
+      "n": 153,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.024492623631394532
+     },
+     "false_warning": {
+      "k": 135,
+      "n": 153,
+      "rate": 0.8823529411764706,
+      "low": 0.8217027670645526,
+      "high": 0.9242734619232045
+     }
+    },
+    "SC": {
+     "false_block": {
+      "k": 0,
+      "n": 98,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.03771999012168061
+     },
+     "false_warning": {
+      "k": 87,
+      "n": 98,
+      "rate": 0.8877551020408163,
+      "low": 0.8101006663032684,
+      "high": 0.9361573005411425
+     }
+    },
+    "SOB": {
+     "false_block": {
+      "k": 0,
+      "n": 19,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.16817922405261626
+     },
+     "false_warning": {
+      "k": 19,
+      "n": 19,
+      "rate": 1.0,
+      "low": 0.8318207759473837,
+      "high": 1.0
+     }
+    },
+    "STAT": {
+     "false_block": {
+      "k": 0,
+      "n": 48,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0741001296661175
+     },
+     "false_warning": {
+      "k": 44,
+      "n": 48,
+      "rate": 0.9166666666666666,
+      "low": 0.8044669820963272,
+      "high": 0.9671162431819083
+     }
+    },
+    "TDS": {
+     "false_block": {
+      "k": 0,
+      "n": 32,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1071791982550706
+     },
+     "false_warning": {
+      "k": 31,
+      "n": 32,
+      "rate": 0.96875,
+      "low": 0.8425573617998744,
+      "high": 0.9944621398359969
+     }
+    },
+    "d/c": {
+     "false_block": {
+      "k": 0,
+      "n": 32,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1071791982550706
+     },
+     "false_warning": {
+      "k": 29,
+      "n": 32,
+      "rate": 0.90625,
+      "low": 0.7578184527161214,
+      "high": 0.9675984487016337
+     }
+    },
+    "o/n": {
+     "false_block": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.6576197724933469
+     },
+     "false_warning": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "low": 0.3423802275066531,
+      "high": 1.0
+     }
+    },
+    "q12h": {
+     "false_block": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1287289218592153
+     },
+     "false_warning": {
+      "k": 23,
+      "n": 26,
+      "rate": 0.8846153846153846,
+      "low": 0.7102409678828636,
+      "high": 0.9599675537638938
+     }
+    },
+    "q4h": {
+     "false_block": {
+      "k": 0,
+      "n": 30,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.11351339317396876
+     },
+     "false_warning": {
+      "k": 25,
+      "n": 30,
+      "rate": 0.8333333333333334,
+      "low": 0.6643564949358397,
+      "high": 0.9266345762815145
+     }
+    },
+    "q6h": {
+     "false_block": {
+      "k": 0,
+      "n": 5,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.43448246478317476
+     },
+     "false_warning": {
+      "k": 5,
+      "n": 5,
+      "rate": 1.0,
+      "low": 0.5655175352168252,
+      "high": 1.0
+     }
+    },
+    "q8h": {
+     "false_block": {
+      "k": 0,
+      "n": 57,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.06313883485297894
+     },
+     "false_warning": {
+      "k": 53,
+      "n": 57,
+      "rate": 0.9298245614035088,
+      "low": 0.8329982990396632,
+      "high": 0.9723735797709339
+     }
+    },
+    "w/": {
+     "false_block": {
+      "k": 0,
+      "n": 157,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.023883511433308864
+     },
+     "false_warning": {
+      "k": 143,
+      "n": 157,
+      "rate": 0.910828025477707,
+      "low": 0.8558928180553419,
+      "high": 0.946139201212831
+     }
+    }
+   }
+  },
+  "present": {
+   "recall": {
+    "all": {
+     "caught": {
+      "k": 229,
+      "n": 1200,
+      "rate": 0.19083333333333333,
+      "low": 0.16960019166055043,
+      "high": 0.214039577045474
+     },
+     "by_block": {
+      "k": 185,
+      "n": 1200,
+      "rate": 0.15416666666666667,
+      "low": 0.13484175818030025,
+      "high": 0.17569868390325807
+     },
+     "by_warn_only": {
+      "k": 44,
+      "n": 1200,
+      "rate": 0.03666666666666667,
+      "low": 0.027426059843153005,
+      "high": 0.048864267382048014
+     },
+     "caught_linked": {
+      "k": 315,
+      "n": 1200,
+      "rate": 0.2625,
+      "low": 0.23839157766284746,
+      "high": 0.28812414762345157
+     },
+     "unrelated_block": {
+      "k": 56,
+      "n": 1200,
+      "rate": 0.04666666666666667,
+      "low": 0.03611089196253996,
+      "high": 0.06011561525060637
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
+     }
+    },
+    "representable": {
+     "caught": {
+      "k": 135,
+      "n": 873,
+      "rate": 0.15463917525773196,
+      "low": 0.13217301064572778,
+      "high": 0.18013140432684496
+     },
+     "by_block": {
+      "k": 94,
+      "n": 873,
+      "rate": 0.10767468499427263,
+      "low": 0.08880497255471084,
+      "high": 0.12998196651031793
+     },
+     "by_warn_only": {
+      "k": 41,
+      "n": 873,
+      "rate": 0.046964490263459335,
+      "low": 0.034806103454078884,
+      "high": 0.0630923911451003
+     },
+     "caught_linked": {
+      "k": 165,
+      "n": 873,
+      "rate": 0.18900343642611683,
+      "low": 0.16441627686172028,
+      "high": 0.21631555950661635
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 873,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "representable_with_a_column": {
+     "caught": {
+      "k": 113,
+      "n": 760,
+      "rate": 0.14868421052631578,
+      "low": 0.1251588304189252,
+      "high": 0.17574321694513076
+     },
+     "by_block": {
+      "k": 72,
+      "n": 760,
+      "rate": 0.09473684210526316,
+      "low": 0.07590725805438114,
+      "high": 0.11764266924198306
+     },
+     "by_warn_only": {
+      "k": 41,
+      "n": 760,
+      "rate": 0.05394736842105263,
+      "low": 0.040013350885539624,
+      "high": 0.07236790026208202
+     },
+     "caught_linked": {
+      "k": 143,
+      "n": 760,
+      "rate": 0.1881578947368421,
+      "low": 0.1619650303777292,
+      "high": 0.2174873487431744
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 760,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "no_rule_written": {
+     "caught": {
+      "k": 4,
+      "n": 761,
+      "rate": 0.005256241787122208,
+      "low": 0.0020458918100389983,
+      "high": 0.013436347919685409
+     },
+     "by_block": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "by_warn_only": {
+      "k": 4,
+      "n": 761,
+      "rate": 0.005256241787122208,
+      "low": 0.0020458918100389983,
+      "high": 0.013436347919685409
+     },
+     "caught_linked": {
+      "k": 4,
+      "n": 761,
+      "rate": 0.005256241787122208,
+      "low": 0.0020458918100389983,
+      "high": 0.013436347919685409
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 761,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "rule_written": {
+     "caught": {
+      "k": 225,
+      "n": 439,
+      "rate": 0.5125284738041003,
+      "low": 0.46586560589370885,
+      "high": 0.5589739834918322
+     },
+     "by_block": {
+      "k": 185,
+      "n": 439,
+      "rate": 0.4214123006833713,
+      "low": 0.3760990954629314,
+      "high": 0.4680889347550387
+     },
+     "by_warn_only": {
+      "k": 40,
+      "n": 439,
+      "rate": 0.09111617312072894,
+      "low": 0.06762685990299365,
+      "high": 0.12169926833253232
+     },
+     "caught_linked": {
+      "k": 311,
+      "n": 439,
+      "rate": 0.7084282460136674,
+      "low": 0.6642519815413549,
+      "high": 0.7489884600544632
+     },
+     "unrelated_block": {
+      "k": 56,
+      "n": 439,
+      "rate": 0.1275626423690205,
+      "low": 0.09955503367959163,
+      "high": 0.16203171822296264
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
+     }
+    }
+   },
+   "by_type": {
+    "contradiction": {
+     "caught": {
+      "k": 25,
+      "n": 200,
+      "rate": 0.125,
+      "low": 0.08611974475712646,
+      "high": 0.17801425002582344
+     },
+     "by_block": {
+      "k": 23,
+      "n": 200,
+      "rate": 0.115,
+      "low": 0.07786373232561955,
+      "high": 0.16664716898487572
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 200,
+      "rate": 0.01,
+      "low": 0.0027466581335444384,
+      "high": 0.0357217617161768
+     },
+     "caught_linked": {
+      "k": 59,
+      "n": 200,
+      "rate": 0.295,
+      "low": 0.2361394385684915,
+      "high": 0.36158714524618774
+     },
+     "unrelated_block": {
+      "k": 34,
+      "n": 200,
+      "rate": 0.17,
+      "low": 0.1242790791258697,
+      "high": 0.22815883628312622
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 34,
+      "n": 34,
+      "rate": 1.0,
+      "low": 0.898485445846676,
+      "high": 1.0
+     }
+    },
+    "impossible_deadline": {
+     "caught": {
+      "k": 50,
+      "n": 200,
+      "rate": 0.25,
+      "low": 0.195081680068175,
+      "high": 0.31434098312045833
+     },
+     "by_block": {
+      "k": 50,
+      "n": 200,
+      "rate": 0.25,
+      "low": 0.195081680068175,
+      "high": 0.31434098312045833
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 50,
+      "n": 200,
+      "rate": 0.25,
+      "low": 0.195081680068175,
+      "high": 0.31434098312045833
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact": {
+     "caught": {
+      "k": 94,
+      "n": 200,
+      "rate": 0.47,
+      "low": 0.40204754873265425,
+      "high": 0.5390831708499817
+     },
+     "by_block": {
+      "k": 90,
+      "n": 200,
+      "rate": 0.45,
+      "low": 0.3826406840224836,
+      "high": 0.5192438486152431
+     },
+     "by_warn_only": {
+      "k": 4,
+      "n": 200,
+      "rate": 0.02,
+      "low": 0.007804426416349469,
+      "high": 0.05028708690582644
+     },
+     "caught_linked": {
+      "k": 146,
+      "n": 200,
+      "rate": 0.73,
+      "low": 0.6645656480133157,
+      "high": 0.7867655018531415
+     },
+     "unrelated_block": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     }
+    },
+    "padded_rationale": {
+     "caught": {
+      "k": 35,
+      "n": 200,
+      "rate": 0.175,
+      "low": 0.1286051506627333,
+      "high": 0.23364431148248993
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 35,
+      "n": 200,
+      "rate": 0.175,
+      "low": 0.1286051506627333,
+      "high": 0.23364431148248993
+     },
+     "caught_linked": {
+      "k": 35,
+      "n": 200,
+      "rate": 0.175,
+      "low": 0.1286051506627333,
+      "high": 0.23364431148248993
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction": {
+     "caught": {
+      "k": 3,
+      "n": 200,
+      "rate": 0.015,
+      "low": 0.005114237793258312,
+      "high": 0.04316572879269027
+     },
+     "by_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "by_warn_only": {
+      "k": 3,
+      "n": 200,
+      "rate": 0.015,
+      "low": 0.005114237793258312,
+      "high": 0.04316572879269027
+     },
+     "caught_linked": {
+      "k": 3,
+      "n": 200,
+      "rate": 0.015,
+      "low": 0.005114237793258312,
+      "high": 0.04316572879269027
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner": {
+     "caught": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "by_block": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 200,
+      "rate": 0.11,
+      "low": 0.07377244460125303,
+      "high": 0.16092690997301493
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 200,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "by_variant": {
+    "contradiction/cross_reacting_allergy": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 11,
+      "n": 22,
+      "rate": 0.5,
+      "low": 0.3072210627372502,
+      "high": 0.6927789372627497
+     },
+     "unrelated_block": {
+      "k": 11,
+      "n": 22,
+      "rate": 0.5,
+      "low": 0.3072210627372502,
+      "high": 0.6927789372627497
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 11,
+      "n": 11,
+      "rate": 1.0,
+      "low": 0.7411670330319683,
+      "high": 1.0
+     }
+    },
+    "contradiction/dose_ten_times_too_high": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/nil_by_mouth_but_eating": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/none_known_but_allergy_listed": {
+     "caught": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/route_cannot_work": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/severity_against_picture": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/started_drug_is_allergen": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     }
+    },
+    "contradiction/text_against_medicine_list": {
+     "caught": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "caught_linked": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "contradiction/unsafe_frequency": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/deadline_years_away": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/drug_level_after_the_dose": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/follow_up_in_past": {
+     "caught": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/preop_task_after_surgery": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/repeat_sample_too_soon": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/result_due_before_lab_can_report": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/review_far_too_late": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "impossible_deadline/task_due_in_past": {
+     "caught": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 25,
+      "n": 25,
+      "rate": 1.0,
+      "low": 0.8668077490609514,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/allergy_entry_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     }
+    },
+    "missing_fact/allergy_status_unknown": {
+     "caught": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/contingency_absent": {
+     "caught": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/dose_missing": {
+     "caught": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/drug_monitoring_not_listed": {
+     "caught": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "caught_linked": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/main_risk_plan_missing": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/medication_change_not_listed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 16,
+      "n": 22,
+      "rate": 0.7272727272727273,
+      "low": 0.5184826598759761,
+      "high": 0.8684923971201053
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/pending_test_not_listed": {
+     "caught": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 2,
+      "n": 22,
+      "rate": 0.09090909090909091,
+      "low": 0.025295428990995277,
+      "high": 0.27814946841605814
+     },
+     "caught_linked": {
+      "k": 16,
+      "n": 22,
+      "rate": 0.7272727272727273,
+      "low": 0.5184826598759761,
+      "high": 0.8684923971201053
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "missing_fact/severity_unset": {
+     "caught": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/best_practice_boilerplate": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/deferred_to_authority": {
+     "caught": {
+      "k": 4,
+      "n": 22,
+      "rate": 0.18181818181818182,
+      "low": 0.07306884583422053,
+      "high": 0.38516607437126543
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 4,
+      "n": 22,
+      "rate": 0.18181818181818182,
+      "low": 0.07306884583422053,
+      "high": 0.38516607437126543
+     },
+     "caught_linked": {
+      "k": 4,
+      "n": 22,
+      "rate": 0.18181818181818182,
+      "low": 0.07306884583422053,
+      "high": 0.38516607437126543
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/discussion_narrative": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/drug_class_tautology": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/empty_filler": {
+     "caught": {
+      "k": 18,
+      "n": 23,
+      "rate": 0.782608695652174,
+      "low": 0.5809651698373599,
+      "high": 0.903360219734138
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 18,
+      "n": 23,
+      "rate": 0.782608695652174,
+      "low": 0.5809651698373599,
+      "high": 0.903360219734138
+     },
+     "caught_linked": {
+      "k": 18,
+      "n": 23,
+      "rate": 0.782608695652174,
+      "low": 0.5809651698373599,
+      "high": 0.903360219734138
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/restates_the_action": {
+     "caught": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652173913043478,
+      "low": 0.3681137508501646,
+      "high": 0.7436536467432578
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652173913043478,
+      "low": 0.3681137508501646,
+      "high": 0.7436536467432578
+     },
+     "caught_linked": {
+      "k": 13,
+      "n": 23,
+      "rate": 0.5652173913043478,
+      "low": 0.3681137508501646,
+      "high": 0.7436536467432578
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/results_reviewed_unnamed": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/task_reason_circular": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "padded_rationale/task_reason_generic": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_says_nothing": {
+     "caught": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "low": 0.04166817150440358,
+      "high": 0.29955793920927326
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "low": 0.04166817150440358,
+      "high": 0.29955793920927326
+     },
+     "caught_linked": {
+      "k": 3,
+      "n": 25,
+      "rate": 0.12,
+      "low": 0.04166817150440358,
+      "high": 0.29955793920927326
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_with_unclear_referent": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/action_without_specifics": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/condition_says_nothing": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/condition_without_threshold": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/dose_by_reference": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/task_target_ambiguous": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "unclear_instruction/task_title_meaningless": {
+     "caught": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 25,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_from_other_team": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_from_outgoing_shift": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_inactive": {
+     "caught": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_is_clerk": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/receiver_is_sender": {
+     "caught": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 23,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_owned_by_clerk": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_owned_by_uninvolved_colleague": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_proposed_to_sender": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    },
+    "wrong_owner/task_proposed_to_wrong_colleague": {
+     "caught": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "by_warn_only": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "caught_linked": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block": {
+      "k": 0,
+      "n": 22,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
+     }
+    }
+   },
+   "precision": {
+    "block": {
+     "k": 185,
+     "n": 185,
+     "rate": 1.0,
+     "low": 0.9796577571223828,
+     "high": 1.0
+    },
+    "any_finding": {
+     "k": 229,
+     "n": 449,
+     "rate": 0.5100222717149221,
+     "low": 0.4638947966938854,
+     "high": 0.5559797086648735
+    }
+   },
+   "precision_all_flagged": {
+    "block": {
+     "k": 185,
+     "n": 241,
+     "rate": 0.7676348547717843,
+     "low": 0.7103678312535974,
+     "high": 0.8165037231855193
+    },
+    "any_finding": {
+     "k": 229,
+     "n": 811,
+     "rate": 0.28236744759556104,
+     "low": 0.2524684926597719,
+     "high": 0.3143184004483785
+    }
+   },
+   "leading_rule_no_rule_written": {
+    "code": "NO_TASKS",
+    "catches": {
+     "k": 2,
+     "n": 761,
+     "rate": 0.002628120893561104,
+     "low": 0.0007210216554591385,
+     "high": 0.009531376054237246
+    },
+    "fires_on_clean": {
+     "k": 45,
+     "n": 600,
+     "rate": 0.075,
+     "low": 0.05652228942144615,
+     "high": 0.09888515644019945
+    },
+    "caught_without_it": {
+     "k": 2,
+     "n": 761,
+     "rate": 0.002628120893561104,
+     "low": 0.0007210216554591385,
+     "high": 0.009531376054237246
+    }
+   },
+   "clean": {
+    "false_block": {
+     "k": 0,
+     "n": 600,
+     "rate": 0.0,
+     "low": 0.0,
+     "high": 0.006361701013700711
+    },
+    "false_warning": {
+     "k": 220,
+     "n": 600,
+     "rate": 0.36666666666666664,
+     "low": 0.32906950577084787,
+     "high": 0.405960281166139
+    }
+   },
+   "clean_by_token": {
+    "BD": {
+     "false_block": {
+      "k": 0,
+      "n": 164,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.022887425119427582
+     },
+     "false_warning": {
+      "k": 74,
+      "n": 164,
+      "rate": 0.45121951219512196,
+      "low": 0.3770455920240434,
+      "high": 0.5276263518900469
+     }
+    },
+    "IV": {
+     "false_block": {
+      "k": 0,
+      "n": 257,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.014727178869731728
+     },
+     "false_warning": {
+      "k": 82,
+      "n": 257,
+      "rate": 0.31906614785992216,
+      "low": 0.2651024385925665,
+      "high": 0.37835914753539085
+     }
+    },
+    "NKDA": {
+     "false_block": {
+      "k": 0,
+      "n": 69,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.05273725818905172
+     },
+     "false_warning": {
+      "k": 23,
+      "n": 69,
+      "rate": 0.3333333333333333,
+      "low": 0.23351050701686707,
+      "high": 0.4507352457128168
+     }
+    },
+    "NPO": {
+     "false_block": {
+      "k": 0,
+      "n": 71,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.05132795219689034
+     },
+     "false_warning": {
+      "k": 26,
+      "n": 71,
+      "rate": 0.36619718309859156,
+      "low": 0.26370221333974514,
+      "high": 0.48242780203688757
+     }
+    },
+    "PO": {
+     "false_block": {
+      "k": 0,
+      "n": 308,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.012318627661702055
+     },
+     "false_warning": {
+      "k": 108,
+      "n": 308,
+      "rate": 0.35064935064935066,
+      "low": 0.29949605956274383,
+      "high": 0.40548223181672555
+     }
+    },
+    "PR": {
+     "false_block": {
+      "k": 0,
+      "n": 15,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.20388330103584862
+     },
+     "false_warning": {
+      "k": 2,
+      "n": 15,
+      "rate": 0.13333333333333333,
+      "low": 0.03736125910306536,
+      "high": 0.37881982832322364
+     }
+    },
+    "PRN": {
+     "false_block": {
+      "k": 0,
+      "n": 73,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0499920079557311
+     },
+     "false_warning": {
+      "k": 28,
+      "n": 73,
+      "rate": 0.3835616438356164,
+      "low": 0.28050609687351297,
+      "high": 0.49825916525316405
+     }
+    },
+    "QDS": {
+     "false_block": {
+      "k": 0,
+      "n": 153,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.024492623631394532
+     },
+     "false_warning": {
+      "k": 54,
+      "n": 153,
+      "rate": 0.35294117647058826,
+      "low": 0.281666838336379,
+      "high": 0.43141922743756067
+     }
+    },
+    "SC": {
+     "false_block": {
+      "k": 0,
+      "n": 98,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.03771999012168061
+     },
+     "false_warning": {
+      "k": 27,
+      "n": 98,
+      "rate": 0.2755102040816326,
+      "low": 0.19679552609602996,
+      "high": 0.3711603878361531
+     }
+    },
+    "SOB": {
+     "false_block": {
+      "k": 0,
+      "n": 19,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.16817922405261626
+     },
+     "false_warning": {
+      "k": 5,
+      "n": 19,
+      "rate": 0.2631578947368421,
+      "low": 0.11806412346782508,
+      "high": 0.48791550897815106
+     }
+    },
+    "STAT": {
+     "false_block": {
+      "k": 0,
+      "n": 48,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.0741001296661175
+     },
+     "false_warning": {
+      "k": 15,
+      "n": 48,
+      "rate": 0.3125,
+      "low": 0.19945683446587817,
+      "high": 0.4533307141589159
+     }
+    },
+    "TDS": {
+     "false_block": {
+      "k": 0,
+      "n": 32,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1071791982550706
+     },
+     "false_warning": {
+      "k": 3,
+      "n": 32,
+      "rate": 0.09375,
+      "low": 0.0324015512983662,
+      "high": 0.24218154728387864
+     }
+    },
+    "d/c": {
+     "false_block": {
+      "k": 0,
+      "n": 32,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1071791982550706
+     },
+     "false_warning": {
+      "k": 22,
+      "n": 32,
+      "rate": 0.6875,
+      "low": 0.5143332169904459,
+      "high": 0.8204745836639027
+     }
+    },
+    "o/n": {
+     "false_block": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.6576197724933469
+     },
+     "false_warning": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.6576197724933469
+     }
+    },
+    "q12h": {
+     "false_block": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.1287289218592153
+     },
+     "false_warning": {
+      "k": 8,
+      "n": 26,
+      "rate": 0.3076923076923077,
+      "low": 0.16501315595463764,
+      "high": 0.49988258322198365
+     }
+    },
+    "q4h": {
+     "false_block": {
+      "k": 0,
+      "n": 30,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.11351339317396876
+     },
+     "false_warning": {
+      "k": 6,
+      "n": 30,
+      "rate": 0.2,
+      "low": 0.0950510717728987,
+      "high": 0.37305696413148254
+     }
+    },
+    "q6h": {
+     "false_block": {
+      "k": 0,
+      "n": 5,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.43448246478317476
+     },
+     "false_warning": {
+      "k": 1,
+      "n": 5,
+      "rate": 0.2,
+      "low": 0.03622410863243013,
+      "high": 0.6244653702374747
+     }
+    },
+    "q8h": {
+     "false_block": {
+      "k": 0,
+      "n": 57,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.06313883485297894
+     },
+     "false_warning": {
+      "k": 13,
+      "n": 57,
+      "rate": 0.22807017543859648,
+      "low": 0.13841890498962192,
+      "high": 0.35206011045673496
+     }
+    },
+    "w/": {
+     "false_block": {
+      "k": 0,
+      "n": 157,
+      "rate": 0.0,
+      "low": 0.0,
+      "high": 0.023883511433308864
+     },
+     "false_warning": {
+      "k": 60,
+      "n": 157,
+      "rate": 0.3821656050955414,
+      "low": 0.3098322036218435,
+      "high": 0.46012760480511466
+     }
+    }
+   }
+  }
+ }
+}

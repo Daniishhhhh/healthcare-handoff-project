@@ -1,6 +1,6 @@
 # Results
 
-Written by `python -m experiments.run_all`. Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, master seed 20261224, 2026-12-24 08:26:33 UTC, Python 3.11.14. Each section states the commit, seed and date of its own run.
+Written by `python -m experiments.run_all`. Commit 69b871e12e3ea55af6a27b16427d324f71127bdf, master seed 20261224, 2026-12-24 11:07:53 UTC, Python 3.11.14. Each section states the commit, seed and date of its own run.
 
 Synthetic data and simulated receivers: they show how the mechanism behaves, not that clinicians understand more or that patients are safer. Clarifications of the protocol are in `experiments/DEVIATIONS.md`.
 
@@ -221,9 +221,41 @@ All counts of caught faults are strict matches only (the finding is on the label
 | RATIONALE | 0.000 [0.000, 0.006] (0/600) | 20 | 20 | 0 | 0.021 [0.014, 0.031] (25/1200) | 1.000 [0.994, 1.000] (600/600) |
 
 
+## E1 again: the changed gate on new cases
+
+Commit 69b871e12e3ea55af6a27b16427d324f71127bdf, seed 20261225, 2026-12-24 10:56:04 UTC, Python 3.11.14.
+
+The gate the app uses now (commit 76ef5f4) is the gate of the registered test (0a248c8) without the rule TASK_AFTER_DEADLINE. The rule was dropped after the registered results had been seen, so this run uses 1800 new cases (1200 faulty, 600 clean).
+
+**A fresh sample, not an independent test:** the generator, its templates and its kinds of fault are the same as before. The registered result stands as it was.
+
+| measure | original 7 rules | gate of the registered test | gate the app uses now |
+|---|---|---|---|
+| faults caught | 0.038 [0.029, 0.051] (46/1200) | 0.234 [0.211, 0.259] (281/1200) | 0.191 [0.170, 0.214] (229/1200) |
+| faults the original can represent, caught | 0.053 [0.040, 0.070] (46/873) | 0.214 [0.188, 0.243] (187/873) | 0.155 [0.132, 0.180] (135/873) |
+| faults a rule was written for, caught | 0.105 [0.079, 0.137] (46/439) | 0.513 [0.466, 0.559] (225/439) | 0.513 [0.466, 0.559] (225/439) |
+| faults that no rule was written for, caught | 0.000 [0.000, 0.005] (0/761) | 0.074 [0.057, 0.094] (56/761) | 0.005 [0.002, 0.013] (4/761) |
+| faults caught by a block | 0.038 [0.029, 0.051] (46/1200) | 0.154 [0.135, 0.176] (185/1200) | 0.154 [0.135, 0.176] (185/1200) |
+| clean handoffs blocked | 0.000 [0.000, 0.006] (0/600) | 0.000 [0.000, 0.006] (0/600) | 0.000 [0.000, 0.006] (0/600) |
+| clean handoffs with a warning | 1.000 [0.994, 1.000] (600/600) | 0.900 [0.873, 0.922] (540/600) | 0.367 [0.329, 0.406] (220/600) |
+
+| kind of fault | original 7 rules | gate of the registered test | gate the app uses now |
+|---|---|---|---|
+| contradiction | 0/200 | 25/200 | 25/200 |
+| impossible_deadline | 25/200 | 102/200 | 50/200 |
+| missing_fact | 0/200 | 94/200 | 94/200 |
+| padded_rationale | 21/200 | 35/200 | 35/200 |
+| unclear_instruction | 0/200 | 3/200 | 3/200 |
+| wrong_owner | 0/200 | 22/200 | 22/200 |
+
+On 1800 of 1800 cases the two gates differ only by that rule's warnings.
+
+The registered aim of warning about fewer than 10% of clean handoffs is **still missed**: 220 of 600 (36.7%).
+
+
 ## E3. Receiver check
 
-Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 07:47:45 UTC, Python 3.11.14.
+Commit 69b871e12e3ea55af6a27b16427d324f71127bdf, seed 20261224, 2026-12-24 11:02:17 UTC, Python 3.11.14.
 
 Arithmetic made concrete on simulated receivers, not a finding about people. 2000 synthetic handoffs per setting; p, g and the miss model share the handoffs and random draws of their n and severity. Proportions carry 95% Wilson intervals, which are too narrow under clustered misses and for shares of facts. Means carry a standard error. In every cell "f" is the exact formula.
 
@@ -248,18 +280,18 @@ The later attempts here do not get the fixed wrong options per question, or the 
 | guess | 6 | WATCHER | 3 | 0.018 [0.013, 0.025] (37/2000) (f 0.0156) | 0.051 [0.042, 0.061] (101/2000) (f 0.0461) |
 | not_sure | 6 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 6 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 6 | UNSTABLE | 4 | 0.040 [0.032, 0.049] (79/2000) (f 0.0508) | 0.142 [0.127, 0.158] (284/2000) (f 0.1447) |
+| guess | 6 | UNSTABLE | 4 | 0.004 [0.002, 0.009] (9/2000) (f 0.0039) | 0.011 [0.007, 0.017] (22/2000) (f 0.0117) |
 | not_sure | 6 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
-| copy_source_line | 6 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
+| copy_source_line | 6 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.371 [0.351, 0.393] (743/2000) (no closed form) |
 | guess | 10 | STABLE | 2 | 0.072 [0.061, 0.084] (144/2000) (f 0.0625) | 0.186 [0.170, 0.204] (372/2000) (f 0.1760) |
 | not_sure | 10 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 10 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (no closed form) |
 | guess | 10 | WATCHER | 3 | 0.011 [0.008, 0.017] (23/2000) (f 0.0156) | 0.040 [0.032, 0.049] (79/2000) (f 0.0461) |
 | not_sure | 10 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 10 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (no closed form) |
-| guess | 10 | UNSTABLE | 4 | 0.054 [0.045, 0.065] (108/2000) (f 0.0508) | 0.152 [0.137, 0.169] (305/2000) (f 0.1447) |
+| guess | 10 | UNSTABLE | 4 | 0.005 [0.003, 0.009] (10/2000) (f 0.0039) | 0.016 [0.011, 0.022] (32/2000) (f 0.0117) |
 | not_sure | 10 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
-| copy_source_line | 10 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
+| copy_source_line | 10 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.495 [0.473, 0.517] (990/2000) (no closed form) |
 
 ### Break-even t*: read-back or tick leaves fewer undetected misses when t < t*
 
@@ -692,30 +724,30 @@ Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and read-back p
 | 6 | WATCHER | 3 | 1.0 | 0.25 | 5.239 | 6 | 0.018 (f 0.016) |
 | 6 | WATCHER | 3 | 1.0 | 0.5 | 4.482 | 6 | 0.133 (f 0.125) |
 | 6 | WATCHER | 3 | 1.0 | 0.75 | 3.753 | 5 | 0.427 (f 0.422) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.197 | 5 | 0.990 (f 0.986) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.148 | 5 | 0.995 (f 0.992) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.104 | 5 | 0.998 (f 0.996) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.056 | 5 | 0.999 (f 0.999) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.415 | 5 | 0.950 (f 0.948) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.309 | 5 | 0.972 (f 0.970) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.205 | 5 | 0.986 (f 0.986) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.112 | 5 | 0.995 (f 0.996) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.814 | 6 | 0.815 (f 0.819) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.615 | 6 | 0.885 (f 0.890) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.414 | 6 | 0.944 (f 0.948) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.221 | 5 | 0.985 (f 0.986) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.208 | 7 | 0.647 (f 0.652) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.902 | 6 | 0.782 (f 0.780) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.601 | 6 | 0.887 (f 0.890) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.318 | 5 | 0.966 (f 0.970) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.004 | 8 | 0.314 (f 0.312) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.497 | 7 | 0.528 (f 0.519) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.011 | 7 | 0.738 (f 0.738) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.535 | 6 | 0.913 (f 0.921) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.197 | 5 | 0.812 (f 0.815) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.148 | 5 | 0.857 (f 0.858) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.104 | 5 | 0.897 (f 0.904) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.056 | 5 | 0.944 (f 0.951) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.415 | 5 | 0.639 (f 0.656) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.309 | 5 | 0.720 (f 0.732) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.205 | 5 | 0.809 (f 0.815) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.112 | 5 | 0.893 (f 0.904) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.814 | 6 | 0.403 (f 0.410) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.615 | 6 | 0.510 (f 0.522) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.414 | 6 | 0.647 (f 0.656) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.221 | 5 | 0.795 (f 0.815) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.208 | 7 | 0.244 (f 0.240) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.902 | 6 | 0.358 (f 0.361) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.601 | 6 | 0.528 (f 0.522) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.318 | 5 | 0.719 (f 0.732) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.004 | 8 | 0.065 (f 0.062) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.497 | 7 | 0.149 (f 0.153) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.011 | 7 | 0.309 (f 0.316) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.535 | 6 | 0.561 (f 0.586) |
 | 6 | UNSTABLE | 4 | 1.0 | 0.0 | 7.999 | 8 | 0.000 (f 0.000) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.989 | 8 | 0.049 (f 0.051) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.991 | 8 | 0.327 (f 0.312) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.023 | 7 | 0.724 (f 0.738) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.989 | 8 | 0.004 (f 0.004) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.991 | 8 | 0.061 (f 0.062) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.023 | 7 | 0.314 (f 0.316) |
 | 10 | STABLE | 2 | 0.05 | 0.0 | 2.094 | 3 | 0.910 (f 0.902) |
 | 10 | STABLE | 2 | 0.05 | 0.25 | 2.071 | 3 | 0.931 (f 0.926) |
 | 10 | STABLE | 2 | 0.05 | 0.5 | 2.046 | 2 | 0.955 (f 0.951) |
@@ -764,30 +796,30 @@ Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and read-back p
 | 10 | WATCHER | 3 | 1.0 | 0.25 | 5.240 | 6 | 0.017 (f 0.016) |
 | 10 | WATCHER | 3 | 1.0 | 0.5 | 4.479 | 6 | 0.129 (f 0.125) |
 | 10 | WATCHER | 3 | 1.0 | 0.75 | 3.747 | 5 | 0.427 (f 0.422) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.0 | 4.200 | 5 | 0.984 (f 0.986) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.25 | 4.154 | 5 | 0.992 (f 0.992) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.5 | 4.104 | 5 | 0.997 (f 0.996) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.75 | 4.049 | 4 | 0.999 (f 0.999) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.0 | 4.407 | 6 | 0.946 (f 0.948) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.25 | 4.312 | 5 | 0.966 (f 0.970) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.5 | 4.213 | 5 | 0.985 (f 0.986) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.75 | 4.104 | 5 | 0.996 (f 0.996) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.0 | 4.807 | 6 | 0.812 (f 0.819) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.25 | 4.623 | 6 | 0.877 (f 0.890) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.5 | 4.422 | 6 | 0.939 (f 0.948) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.75 | 4.210 | 5 | 0.983 (f 0.986) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.0 | 5.208 | 7 | 0.651 (f 0.652) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.25 | 4.920 | 6 | 0.776 (f 0.780) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.5 | 4.620 | 6 | 0.888 (f 0.890) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.75 | 4.311 | 5 | 0.966 (f 0.970) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.0 | 5.989 | 8 | 0.322 (f 0.312) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.25 | 5.509 | 7 | 0.516 (f 0.519) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.5 | 5.014 | 6 | 0.735 (f 0.738) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.75 | 4.516 | 6 | 0.916 (f 0.921) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.0 | 4.200 | 5 | 0.817 (f 0.815) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.25 | 4.154 | 5 | 0.855 (f 0.858) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.5 | 4.104 | 5 | 0.900 (f 0.904) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.75 | 4.049 | 4 | 0.952 (f 0.951) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.0 | 4.407 | 6 | 0.654 (f 0.656) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.25 | 4.312 | 5 | 0.724 (f 0.732) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.5 | 4.213 | 5 | 0.803 (f 0.815) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.75 | 4.104 | 5 | 0.900 (f 0.904) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.0 | 4.807 | 6 | 0.414 (f 0.410) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.25 | 4.623 | 6 | 0.515 (f 0.522) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.5 | 4.422 | 6 | 0.643 (f 0.656) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.75 | 4.210 | 5 | 0.806 (f 0.815) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.0 | 5.208 | 7 | 0.236 (f 0.240) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.25 | 4.920 | 6 | 0.347 (f 0.361) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.5 | 4.620 | 6 | 0.505 (f 0.522) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.75 | 4.311 | 5 | 0.724 (f 0.732) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.0 | 5.989 | 8 | 0.062 (f 0.062) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.25 | 5.509 | 7 | 0.148 (f 0.153) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.5 | 5.014 | 6 | 0.301 (f 0.316) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.75 | 4.516 | 6 | 0.575 (f 0.586) |
 | 10 | UNSTABLE | 4 | 1.0 | 0.0 | 7.998 | 8 | 0.000 (f 0.000) |
-| 10 | UNSTABLE | 4 | 1.0 | 0.25 | 7.001 | 8 | 0.055 (f 0.051) |
-| 10 | UNSTABLE | 4 | 1.0 | 0.5 | 6.015 | 8 | 0.311 (f 0.312) |
-| 10 | UNSTABLE | 4 | 1.0 | 0.75 | 5.026 | 7 | 0.726 (f 0.738) |
+| 10 | UNSTABLE | 4 | 1.0 | 0.25 | 7.001 | 8 | 0.004 (f 0.004) |
+| 10 | UNSTABLE | 4 | 1.0 | 0.5 | 6.015 | 8 | 0.061 (f 0.062) |
+| 10 | UNSTABLE | 4 | 1.0 | 0.75 | 5.026 | 7 | 0.307 (f 0.316) |
 
 ### Independent misses: read-back or tick, undetected misses per handoff
 
@@ -1193,30 +1225,30 @@ Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and read-back p
 | 6 | WATCHER | 3 | 1.0 | 0.25 | 5.239 | 6 | 0.018 (f 0.016) |
 | 6 | WATCHER | 3 | 1.0 | 0.5 | 4.482 | 6 | 0.133 (f 0.125) |
 | 6 | WATCHER | 3 | 1.0 | 0.75 | 3.753 | 5 | 0.427 (f 0.422) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.171 | 6 | 0.946 (f 0.939) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.122 | 5 | 0.957 (f 0.949) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.083 | 4 | 0.976 (f 0.967) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.046 | 4 | 0.992 (f 0.989) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.352 | 7 | 0.891 (f 0.878) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.255 | 6 | 0.913 (f 0.897) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.178 | 6 | 0.944 (f 0.934) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.095 | 5 | 0.979 (f 0.977) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.748 | 8 | 0.769 (f 0.757) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.545 | 7 | 0.809 (f 0.795) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.380 | 6 | 0.877 (f 0.869) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.204 | 5 | 0.952 (f 0.955) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.184 | 8 | 0.638 (f 0.635) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.877 | 7 | 0.697 (f 0.692) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.597 | 7 | 0.807 (f 0.803) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.319 | 6 | 0.927 (f 0.932) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.013 | 8 | 0.384 (f 0.392) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.497 | 8 | 0.481 (f 0.487) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.007 | 7 | 0.674 (f 0.672) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.523 | 6 | 0.876 (f 0.887) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.171 | 6 | 0.946 (f 0.938) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.122 | 5 | 0.947 (f 0.939) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.083 | 4 | 0.951 (f 0.946) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.046 | 4 | 0.965 (f 0.963) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.352 | 7 | 0.887 (f 0.875) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.255 | 6 | 0.891 (f 0.878) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.178 | 6 | 0.902 (f 0.891) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.095 | 5 | 0.931 (f 0.926) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.748 | 8 | 0.762 (f 0.750) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.545 | 7 | 0.769 (f 0.756) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.380 | 6 | 0.792 (f 0.782) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.204 | 5 | 0.853 (f 0.852) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.184 | 8 | 0.628 (f 0.626) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.877 | 7 | 0.637 (f 0.635) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.597 | 7 | 0.672 (f 0.674) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.319 | 6 | 0.765 (f 0.779) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.013 | 8 | 0.369 (f 0.376) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.497 | 8 | 0.385 (f 0.391) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.007 | 7 | 0.448 (f 0.456) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.523 | 6 | 0.620 (f 0.631) |
 | 6 | UNSTABLE | 4 | 1.0 | 0.0 | 7.999 | 8 | 0.000 (f 0.000) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.989 | 8 | 0.049 (f 0.051) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.991 | 8 | 0.327 (f 0.312) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.023 | 7 | 0.724 (f 0.738) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.989 | 8 | 0.004 (f 0.004) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.991 | 8 | 0.061 (f 0.062) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.023 | 7 | 0.314 (f 0.316) |
 | 10 | STABLE | 2 | 0.05 | 0.0 | 2.095 | 3 | 0.944 (f 0.940) |
 | 10 | STABLE | 2 | 0.05 | 0.25 | 2.075 | 3 | 0.948 (f 0.948) |
 | 10 | STABLE | 2 | 0.05 | 0.5 | 2.052 | 2 | 0.959 (f 0.960) |
@@ -1265,30 +1297,30 @@ Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and read-back p
 | 10 | WATCHER | 3 | 1.0 | 0.25 | 5.240 | 6 | 0.017 (f 0.016) |
 | 10 | WATCHER | 3 | 1.0 | 0.5 | 4.479 | 6 | 0.129 (f 0.125) |
 | 10 | WATCHER | 3 | 1.0 | 0.75 | 3.747 | 5 | 0.427 (f 0.422) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.0 | 4.199 | 7 | 0.939 (f 0.939) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.25 | 4.142 | 6 | 0.949 (f 0.949) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.5 | 4.095 | 5 | 0.968 (f 0.967) |
-| 10 | UNSTABLE | 4 | 0.05 | 0.75 | 4.055 | 4 | 0.986 (f 0.989) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.0 | 4.389 | 7 | 0.882 (f 0.878) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.25 | 4.284 | 7 | 0.903 (f 0.897) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.5 | 4.188 | 6 | 0.936 (f 0.934) |
-| 10 | UNSTABLE | 4 | 0.1 | 0.75 | 4.102 | 5 | 0.975 (f 0.977) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.0 | 4.821 | 8 | 0.749 (f 0.757) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.25 | 4.611 | 7 | 0.787 (f 0.795) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.5 | 4.410 | 6 | 0.863 (f 0.869) |
-| 10 | UNSTABLE | 4 | 0.2 | 0.75 | 4.220 | 6 | 0.946 (f 0.955) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.0 | 5.205 | 8 | 0.630 (f 0.635) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.25 | 4.902 | 7 | 0.686 (f 0.692) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.5 | 4.609 | 7 | 0.797 (f 0.803) |
-| 10 | UNSTABLE | 4 | 0.3 | 0.75 | 4.324 | 6 | 0.922 (f 0.932) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.0 | 5.982 | 8 | 0.397 (f 0.392) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.25 | 5.485 | 8 | 0.491 (f 0.487) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.5 | 4.993 | 7 | 0.669 (f 0.672) |
-| 10 | UNSTABLE | 4 | 0.5 | 0.75 | 4.519 | 6 | 0.876 (f 0.887) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.0 | 4.199 | 7 | 0.937 (f 0.938) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.25 | 4.142 | 6 | 0.941 (f 0.939) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.5 | 4.095 | 5 | 0.948 (f 0.946) |
+| 10 | UNSTABLE | 4 | 0.05 | 0.75 | 4.055 | 4 | 0.961 (f 0.963) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.0 | 4.389 | 7 | 0.879 (f 0.875) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.25 | 4.284 | 7 | 0.886 (f 0.878) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.5 | 4.188 | 6 | 0.899 (f 0.891) |
+| 10 | UNSTABLE | 4 | 0.1 | 0.75 | 4.102 | 5 | 0.926 (f 0.926) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.0 | 4.821 | 8 | 0.744 (f 0.750) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.25 | 4.611 | 7 | 0.754 (f 0.756) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.5 | 4.410 | 6 | 0.777 (f 0.782) |
+| 10 | UNSTABLE | 4 | 0.2 | 0.75 | 4.220 | 6 | 0.841 (f 0.852) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.0 | 5.205 | 8 | 0.623 (f 0.626) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.25 | 4.902 | 7 | 0.635 (f 0.635) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.5 | 4.609 | 7 | 0.669 (f 0.674) |
+| 10 | UNSTABLE | 4 | 0.3 | 0.75 | 4.324 | 6 | 0.766 (f 0.779) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.0 | 5.982 | 8 | 0.381 (f 0.376) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.25 | 5.485 | 8 | 0.400 (f 0.391) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.5 | 4.993 | 7 | 0.460 (f 0.456) |
+| 10 | UNSTABLE | 4 | 0.5 | 0.75 | 4.519 | 6 | 0.625 (f 0.631) |
 | 10 | UNSTABLE | 4 | 1.0 | 0.0 | 7.998 | 8 | 0.000 (f 0.000) |
-| 10 | UNSTABLE | 4 | 1.0 | 0.25 | 7.001 | 8 | 0.055 (f 0.051) |
-| 10 | UNSTABLE | 4 | 1.0 | 0.5 | 6.015 | 8 | 0.311 (f 0.312) |
-| 10 | UNSTABLE | 4 | 1.0 | 0.75 | 5.026 | 7 | 0.726 (f 0.738) |
+| 10 | UNSTABLE | 4 | 1.0 | 0.25 | 7.001 | 8 | 0.004 (f 0.004) |
+| 10 | UNSTABLE | 4 | 1.0 | 0.5 | 6.015 | 8 | 0.061 (f 0.062) |
+| 10 | UNSTABLE | 4 | 1.0 | 0.75 | 5.026 | 7 | 0.307 (f 0.316) |
 
 ### Clustered misses (rushed reader): read-back or tick, undetected misses per handoff
 
@@ -1352,7 +1384,7 @@ Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and read-back p
 
 ## Exploratory: guess and restart at every miss
 
-Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 07:46:16 UTC, Python 3.11.14.
+Commit 69b871e12e3ea55af6a27b16427d324f71127bdf, seed 20261224, 2026-12-24 10:59:30 UTC, Python 3.11.14.
 
 A receiver who never reads the handoff, simulated: not a finding about people. Stable patient, so 2 questions. 500 synthetic handoffs per row. Each cell is the share that had passed by the time that many checks were started, with its 95% Wilson interval. "old" rules: a restart never counts. "present" rules: a restart after a wrong answer is a failed check, at most 3.
 
@@ -1378,7 +1410,7 @@ docs/DECISIONS.md quotes 97.6% for the old rules. How many checks that simulatio
 
 ## Exploratory: passing without opening the handoff
 
-Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:10:00 UTC, Python 3.11.14.
+Commit 69b871e12e3ea55af6a27b16427d324f71127bdf, seed 20261224, 2026-12-24 11:07:42 UTC, Python 3.11.14.
 
 Simulated, not a finding about people. The attacker plays the app's own check service until it passes or no attempt is left (3 failed checks). 200 synthetic handoffs per cell; share that passed, with its 95% Wilson interval.
 
@@ -1393,33 +1425,33 @@ Handoffs: realistic (as the benchmark's clean handoffs).
 
 | patient | pass rule | guess | copy | remember | remember_restart |
 |---|---|---|---|---|---|
-| STABLE | present | 0.165 [0.120, 0.223] (33/200) | 0.165 [0.120, 0.223] (33/200) | 0.355 [0.292, 0.423] (71/200) | 0.310 [0.250, 0.377] (62/200) |
-| WATCHER | present | 0.060 [0.035, 0.102] (12/200) | 0.115 [0.078, 0.167] (23/200) | 0.270 [0.213, 0.335] (54/200) | 0.225 [0.173, 0.288] (45/200) |
-| UNSTABLE | present | 0.155 [0.111, 0.212] (31/200) | 0.395 [0.330, 0.464] (79/200) | 0.730 [0.665, 0.787] (146/200) | 0.755 [0.691, 0.809] (151/200) |
+| STABLE | none wrong | 0.165 [0.120, 0.223] (33/200) | 0.165 [0.120, 0.223] (33/200) | 0.355 [0.292, 0.423] (71/200) | 0.310 [0.250, 0.377] (62/200) |
+| WATCHER | none wrong | 0.060 [0.035, 0.102] (12/200) | 0.115 [0.078, 0.167] (23/200) | 0.270 [0.213, 0.335] (54/200) | 0.225 [0.173, 0.288] (45/200) |
+| UNSTABLE | one of four may be wrong | 0.155 [0.111, 0.212] (31/200) | 0.395 [0.330, 0.464] (79/200) | 0.730 [0.665, 0.787] (146/200) | 0.755 [0.691, 0.809] (151/200) |
 | UNSTABLE | none wrong | 0.020 [0.008, 0.050] (4/200) | 0.145 [0.103, 0.200] (29/200) | 0.425 [0.359, 0.494] (85/200) | 0.450 [0.383, 0.519] (90/200) |
 
 Handoffs: one fact (one medication and nothing else).
 
 | patient | pass rule | guess | copy | remember | remember_restart |
 |---|---|---|---|---|---|
-| STABLE | present | 0.175 [0.129, 0.234] (35/200) | 0.480 [0.412, 0.549] (96/200) | 0.925 [0.880, 0.954] (185/200) | 0.955 [0.917, 0.976] (191/200) |
-| WATCHER | present | 0.055 [0.031, 0.096] (11/200) | 0.700 [0.633, 0.759] (140/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) |
-| UNSTABLE | present | 0.120 [0.082, 0.172] (24/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) |
+| STABLE | none wrong | 0.175 [0.129, 0.234] (35/200) | 0.480 [0.412, 0.549] (96/200) | 0.925 [0.880, 0.954] (185/200) | 0.955 [0.917, 0.976] (191/200) |
+| WATCHER | none wrong | 0.055 [0.031, 0.096] (11/200) | 0.700 [0.633, 0.759] (140/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) |
+| UNSTABLE | one of four may be wrong | 0.120 [0.082, 0.172] (24/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) |
 | UNSTABLE | none wrong | 0.010 [0.003, 0.036] (2/200) | 0.825 [0.766, 0.871] (165/200) | 0.980 [0.950, 0.992] (196/200) | 0.985 [0.957, 0.995] (197/200) |
 
-Only 4-question checks allow a wrong first answer, so "none wrong" differs from the present rule only for those.
+The app uses "none wrong". Until 24 December 2026 it used "one of four may be wrong", which differs only when 4 questions are asked.
 
 The price for an honest receiver who read the handoff and misses each of 4 facts independently (computed, not simulated; "within 3" assumes that nothing is learned between checks):
 
 | chance of missing a fact | rule | passes one check | passes within 3 |
 |---|---|---|---|
-| 2% | present | 0.998 | 1.000 |
+| 2% | one of four may be wrong | 0.998 | 1.000 |
 | 2% | none wrong | 0.922 | 1.000 |
-| 5% | present | 0.986 | 1.000 |
+| 5% | one of four may be wrong | 0.986 | 1.000 |
 | 5% | none wrong | 0.815 | 0.994 |
-| 10% | present | 0.948 | 1.000 |
+| 10% | one of four may be wrong | 0.948 | 1.000 |
 | 10% | none wrong | 0.656 | 0.959 |
-| 20% | present | 0.819 | 0.994 |
+| 20% | one of four may be wrong | 0.819 | 0.994 |
 | 20% | none wrong | 0.410 | 0.794 |
 
 
@@ -1436,6 +1468,8 @@ Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:04
 ## E2. The same harness on three builds
 
 Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:12:30 UTC, Python 3.11.14.
+
+**Measured at commit 89e0401, before later changes to app/domain/gate.py, app/domain/receiver_check.py.**
 
 ### Search of each build through its HTTP routes
 
@@ -1467,6 +1501,8 @@ A search that was cut at a limit shows only that nothing was found as far as it 
 ## E2. Simultaneous requests and crashes
 
 Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:26:33 UTC, Python 3.11.14.
+
+**Measured at commit 89e0401, before later changes to app/domain/gate.py, app/domain/receiver_check.py.**
 
 ### Two simultaneous requests
 

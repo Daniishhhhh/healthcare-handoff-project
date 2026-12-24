@@ -1,9 +1,9 @@
 {
  "meta": {
-  "commit": "89e0401dabb587c6a7a82b2a8c8499eccd5d409b",
+  "commit": "69b871e12e3ea55af6a27b16427d324f71127bdf",
   "uncommitted_changes": false,
   "seed": 20261224,
-  "date_utc": "2026-12-24 08:10:00",
+  "date_utc": "2026-12-24 11:07:42",
   "python": "3.11.14"
  },
  "handoffs_per_setting": 200,
@@ -11,7 +11,7 @@
   {
    "content": "realistic",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "guess",
    "passed": {
     "k": 33,
@@ -25,7 +25,7 @@
   {
    "content": "realistic",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "copy",
    "passed": {
     "k": 33,
@@ -39,7 +39,7 @@
   {
    "content": "realistic",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember",
    "passed": {
     "k": 71,
@@ -53,7 +53,7 @@
   {
    "content": "realistic",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember_restart",
    "passed": {
     "k": 62,
@@ -67,7 +67,7 @@
   {
    "content": "realistic",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "guess",
    "passed": {
     "k": 12,
@@ -81,7 +81,7 @@
   {
    "content": "realistic",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "copy",
    "passed": {
     "k": 23,
@@ -95,7 +95,7 @@
   {
    "content": "realistic",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember",
    "passed": {
     "k": 54,
@@ -109,7 +109,7 @@
   {
    "content": "realistic",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember_restart",
    "passed": {
     "k": 45,
@@ -123,7 +123,7 @@
   {
    "content": "realistic",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "guess",
    "passed": {
     "k": 31,
@@ -137,7 +137,7 @@
   {
    "content": "realistic",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "copy",
    "passed": {
     "k": 79,
@@ -151,7 +151,7 @@
   {
    "content": "realistic",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "remember",
    "passed": {
     "k": 146,
@@ -165,7 +165,7 @@
   {
    "content": "realistic",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "remember_restart",
    "passed": {
     "k": 151,
@@ -235,7 +235,7 @@
   {
    "content": "one fact",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "guess",
    "passed": {
     "k": 35,
@@ -249,7 +249,7 @@
   {
    "content": "one fact",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "copy",
    "passed": {
     "k": 96,
@@ -263,7 +263,7 @@
   {
    "content": "one fact",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember",
    "passed": {
     "k": 185,
@@ -277,7 +277,7 @@
   {
    "content": "one fact",
    "severity": "STABLE",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember_restart",
    "passed": {
     "k": 191,
@@ -291,7 +291,7 @@
   {
    "content": "one fact",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "guess",
    "passed": {
     "k": 11,
@@ -305,7 +305,7 @@
   {
    "content": "one fact",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "copy",
    "passed": {
     "k": 140,
@@ -319,7 +319,7 @@
   {
    "content": "one fact",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember",
    "passed": {
     "k": 200,
@@ -333,7 +333,7 @@
   {
    "content": "one fact",
    "severity": "WATCHER",
-   "rule": "present",
+   "rule": "none wrong",
    "strategy": "remember_restart",
    "passed": {
     "k": 200,
@@ -347,7 +347,7 @@
   {
    "content": "one fact",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "guess",
    "passed": {
     "k": 24,
@@ -361,7 +361,7 @@
   {
    "content": "one fact",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "copy",
    "passed": {
     "k": 200,
@@ -375,7 +375,7 @@
   {
    "content": "one fact",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "remember",
    "passed": {
     "k": 200,
@@ -389,7 +389,7 @@
   {
    "content": "one fact",
    "severity": "UNSTABLE",
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "strategy": "remember_restart",
    "passed": {
     "k": 200,
@@ -460,7 +460,7 @@
  "honest": [
   {
    "miss": 0.02,
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "one_check": 0.9976635199999999,
    "within_3": 0.9999999872448314
   },
@@ -472,7 +472,7 @@
   },
   {
    "miss": 0.05,
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "one_check": 0.9859812499999998,
    "within_3": 0.9999972449602278
   },
@@ -484,7 +484,7 @@
   },
   {
    "miss": 0.1,
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "one_check": 0.9477,
    "within_3": 0.999856944333
   },
@@ -496,7 +496,7 @@
   },
   {
    "miss": 0.2,
-   "rule": "present",
+   "rule": "one of four may be wrong",
    "one_check": 0.8192000000000002,
    "within_3": 0.9940898938880001
   },
