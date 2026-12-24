@@ -87,8 +87,6 @@ FIRING = [
     ("MEDICATION_PADDED_REASON", with_facts(med(reason="Start metoprolol")), "facts[m1].reason"),
     ("VAGUE_WORDING", replace(CLEAN, summary="AF. Monitor closely."), "summary"),
     ("NO_TASKS", replace(CLEAN, tasks=()), "items"),
-    ("TASK_AFTER_DEADLINE", replace(CLEAN, tasks=(
-        task(due_date=DEADLINE + timedelta(minutes=1)),)), "items[t1].due_date"),
     ("PRN_NO_INDICATION", with_facts(med(frequency="PRN", reason="")), "facts[m1].reason"),
     ("UNSTRUCTURED_MEDICATION_NOTE", replace(CLEAN, medication_notes="warfarin was stopped"),
      "medication_changes"),
@@ -100,6 +98,17 @@ FIRING = [
 @pytest.mark.parametrize("code,view,field", FIRING)
 def test_rule_fires(code, view, field):
     assert (code, field) in {(f.code, f.field) for f in evaluate(view, NOW)}
+
+
+def test_a_task_due_after_the_follow_up_is_no_longer_warned_about():
+    """Dropped by the owner on 24 December: it warned about most clean handoffs."""
+    assert evaluate(replace(CLEAN, tasks=(task(due_date=DEADLINE + timedelta(days=1)),)), NOW) == []
+
+
+@pytest.mark.parametrize("severity,article", [("UNSTABLE", "An unstable"), ("WATCHER", "A watcher")])
+def test_the_missing_plan_message_reads_well(severity, article):
+    found = evaluate(replace(CLEAN, illness_severity=severity, facts=(med(),)), NOW)
+    assert [f.message for f in found] == [f"{article} patient has no contingency plan."]
 
 
 def test_every_rule_has_a_firing_case_and_a_quiet_case():
@@ -137,7 +146,6 @@ QUIET = [
     ("MEDICATION_PADDED_REASON", with_facts(med(reason="rash"))),
     ("VAGUE_WORDING", replace(CLEAN, summary="Review at 18:00. Monitor K closely q4h.")),
     ("NO_TASKS", CLEAN),
-    ("TASK_AFTER_DEADLINE", replace(CLEAN, tasks=(task(due_date=DEADLINE),))),
     ("PRN_NO_INDICATION", with_facts(med(frequency="PRN", reason="palpitations"))),
     ("UNSTRUCTURED_MEDICATION_NOTE",
      replace(CLEAN, medication_notes="Metoprolol started today")),

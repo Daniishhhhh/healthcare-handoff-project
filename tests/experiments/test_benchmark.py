@@ -1,7 +1,8 @@
 """Scoring, field matching and determinism of E1.
 
-No real rule is run on generator output here: the official first run must be the first.
-The two real arms are tried only on the hand-written case below.
+The changed gate is never run here on the seed of its own test (revised.SEED): that run must
+be the first. The real rules are tried on the hand-written case below, and the registered
+gate once more on a few cases of the test it has already had.
 """
 
 import copy
@@ -9,7 +10,7 @@ import json
 
 import pytest
 
-from experiments.benchmark import gates, score
+from experiments.benchmark import gates, revised, score
 from experiments.benchmark.classes import NO_ORIGINAL_COLUMN, NOT_REPRESENTABLE, TARGETED_BY
 from experiments.benchmark.generator import VARIANTS
 from experiments.benchmark.matching import LIST_KIND, canonical, matches
@@ -219,28 +220,49 @@ def test_unknown_original_message_is_not_dropped():
         gates.original_findings({"items": []}, {"failures": ["something new"], "warnings": []})
 
 
-def test_new_gate_adapter():
-    found = gates.new_gate(gates.blind(CASE))
+@pytest.mark.parametrize("gate", [gates.registered_gate, gates.present_gate])
+def test_new_gate_adapter(gate):
+    found = gate(gates.blind(CASE))
     assert F("LAB_NO_DUE_DATE", "BLOCK", "items[t1].due_date") in found
     assert F("STABLE_NO_CONTINGENCY", "WARN", "facts", "CONTINGENCY") in found
 
 
-def test_official_run_refuses_another_gate_before_anything_runs(monkeypatch):
-    def forbidden(*args, **kwargs):
-        raise AssertionError("must not be reached")
+def forbidden(*args, **kwargs):
+    raise AssertionError("must not be reached")
 
-    monkeypatch.setattr(score, "FROZEN_GATE", "ef026d1")  # the gate before the last repair
+
+def test_the_registered_run_scores_the_frozen_gate_not_the_one_in_the_app(monkeypatch):
+    late = copy.deepcopy(CASE)
+    late["handoff"]["tasks"][0]["due_date"] = "2099-01-01T00:00:00Z"
+    dropped = F("TASK_AFTER_DEADLINE", "WARN", "items[t1].due_date")
+    assert dropped in gates.registered_gate(gates.blind(late))
+    assert dropped not in gates.present_gate(gates.blind(late))
+
+    monkeypatch.setattr(gates, "present_gate", forbidden)
+    report = score.e1(n_per_fault=1, n_clean=1)
+    assert set(report["arms"]) == set(score.ARMS)
+    committed = json.loads((ROOT / "experiments/results/e1.json").read_text(encoding="utf-8"))
+    assert report["gate"] == committed["gate"]
+
+
+def test_the_registered_run_refuses_changed_types_before_anything_runs(monkeypatch):
+    real = gates.source_at
+    monkeypatch.setattr(gates, "source_at", lambda commit, path=gates.GATE_FILE: (
+        b"# another version\n" if path == gates.TYPES_FILE else real(commit, path)))
     monkeypatch.setattr(score, "generate", forbidden)
-    monkeypatch.setattr(gates, "new_gate", forbidden)
     monkeypatch.setattr(gates, "OriginalGate", forbidden)
-    with pytest.raises(score.GateNotFrozen):
+    gates.gate_at.cache_clear()
+    with pytest.raises(gates.GateNotFrozen):
         score.e1()
 
 
-def test_the_gate_here_is_the_frozen_one():
-    identity = score.gate_identity()
-    assert identity["matches_frozen_gate"]
-    assert identity["frozen_gate_commit"].startswith("0a248c8")
+def test_the_changed_gate_is_never_scored_on_the_cases_that_led_to_the_change(monkeypatch):
+    monkeypatch.setattr(revised, "generate", forbidden)
+    with pytest.raises(ValueError):
+        revised.revised(seed=MASTER_SEED)
+    monkeypatch.setattr(revised, "git", lambda *args: " M app/domain/gate.py")
+    with pytest.raises(revised.GateNotCommitted):
+        revised.revised()
 
 
 def test_original_rules_accept_every_kind_of_input():

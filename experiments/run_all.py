@@ -1,6 +1,6 @@
 """Run every experiment and collect the results.
 
-    python -m experiments.run_all [--only e1,e1_ablation,e3,restart,unread,model,builds,races] [--dev] [--out DIR]
+    python -m experiments.run_all [--only e1,e1_ablation,e1_revised,e3,restart,unread,model,builds,races] [--dev] [--out DIR]
 
 WARNING: without --dev or --only, this runs E1 on the benchmark: the official run.
 
@@ -28,6 +28,7 @@ LIMIT = 3
 RESULTS = ROOT / "experiments" / "results"
 SECTIONS = (
     ("e1", "E1. Fault benchmark"), ("e1_ablation", "E1, exploratory: each rule's contribution"),
+    ("e1_revised", "E1 again: the changed gate on new cases"),
     ("e3", "E3. Receiver check"),
     ("restart", "Exploratory: guess and restart at every miss"),
     ("unread", "Exploratory: passing without opening the handoff"),
@@ -36,10 +37,11 @@ SECTIONS = (
     ("races", "E2. Simultaneous requests and crashes"))
 # working processes of each job: E1 has the original-rules worker; races runs two servers and
 # the worker that calls them; builds is given the whole limit because it is heavy
-WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "restart": 1, "unread": 3, "model": 1, "builds": 3,
-           "races": 3}
+WEIGHTS = {"e1": 2, "e1_ablation": 2, "e1_revised": 2, "e3": 1, "restart": 1, "unread": 3,
+           "model": 1, "builds": 3, "races": 3}
 WRITERS = {"e1": "experiments.benchmark.score", "e3": "experiments.receiver.e3",
            "e1_ablation": "experiments.benchmark.ablation",
+           "e1_revised": "experiments.benchmark.revised",
            "restart": "experiments.receiver.restart",
            "unread": "experiments.receiver.unread"}  # these write <name>.json themselves
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
@@ -48,8 +50,13 @@ FILES = {"builds": "custody_builds", "races": "custody_races"}  # other jobs: <n
 SEARCHES = (("original", (1, 2), 2000, 240), ("stabilised", (1, 2), 8000, 900),
             ("final", (1,), 30000, 780), ("final", (2,), 30000, 480))
 TRIALS = 200  # per pair of simultaneous requests
-# sections whose numbers depend on app/ as it is now; E1 is bound to the frozen gate instead
-FOLLOWS_APP = ("e3", "restart", "unread", "model", "builds", "races")
+# The part of the app that a section's numbers depend on. E1 and its ablation are missing on
+# purpose: they score the gate of a fixed commit.
+DEPENDS_ON = {
+    "e1_revised": ("app/domain/gate.py", "app/domain/types.py"),
+    "e3": ("app/domain",), "restart": ("app/domain",), "unread": ("app",),
+    "model": ("app/domain/custody.py", "app/domain/text.py", "app/domain/types.py"),
+    "builds": ("app",), "races": ("app",)}
 TIMEOUT = 900
 # one call of compare_builds searches one SEARCHES entry, at most 2 x 900 s plus extraction
 TIMEOUTS = {"experiments.receiver.unread": 3600,
@@ -152,7 +159,7 @@ def not_run(report) -> list:
 def run_job(name: str, out: Path, dev: bool) -> str:
     began = time.perf_counter()
     target = out / f"{FILES.get(name, name)}.json"
-    if name == "e1_ablation" and dev:
+    if name in ("e1_ablation", "e1_revised") and dev:
         return f"{name}: skipped, it runs the real rules on the benchmark"
     if name in WRITERS:
         module = WRITERS[name]
@@ -211,15 +218,12 @@ def run_jobs(names: list, job, limit: int = LIMIT) -> list:
         return list(pool.map(weighted, names))
 
 
-def changed_since(commit: str) -> bool:
-    """Has app/ changed since `commit`? False if git cannot tell."""
+def changed_since(commit: str, paths: tuple) -> list:
+    """The files under `paths` that differ from `commit`. Empty if git cannot tell."""
     try:
-        git("diff", "--quiet", commit, "--", "app")
-    except subprocess.CalledProcessError as error:
-        return error.returncode == 1
-    except OSError:
-        return False
-    return False
+        return git("diff", "--name-only", commit, "--", *paths).splitlines()
+    except (subprocess.CalledProcessError, OSError):
+        return []
 
 
 def section(name: str, out: Path) -> str:
@@ -240,9 +244,10 @@ def section(name: str, out: Path) -> str:
                 f"Python {info.get('python')}.")
     final = (data.get("report") or {}).get("final") if name in SCRIPTS else None
     commit = final.get("ref") if final else (info or {}).get("commit")
-    if name in FOLLOWS_APP and commit and changed_since(commit):
-        head += (f"\n\n**app/ has changed since commit {commit[:7]}: these numbers are not "
-                 "those of the present code.**")
+    changed = changed_since(commit, DEPENDS_ON[name]) if name in DEPENDS_ON and commit else []
+    if changed:
+        head += (f"\n\n**Measured at commit {commit[:7]}, before later changes to "
+                 f"{', '.join(changed)}.**")
     if data.get("returncode"):
         body = "**FAILED.**\n\n```\n" + "\n".join(data.get("errors", [])) + "\n```"
     elif name == "e1":
@@ -250,6 +255,9 @@ def section(name: str, out: Path) -> str:
         body = markdown(data).split("\n", 2)[2]
     elif name == "e1_ablation":
         from experiments.benchmark.ablation import markdown
+        body = markdown(data).split("\n", 2)[2]
+    elif name == "e1_revised":
+        from experiments.benchmark.revised import markdown
         body = markdown(data).split("\n", 2)[2]
     elif name == "e3":
         from experiments.receiver.e3 import markdown

@@ -677,7 +677,8 @@ def _start_and_stop(c: _Ctx) -> Iterator[Hit]:
 
 def _no_contingency(c: _Ctx) -> Iterator[Hit]:
     if c.severity in (WATCHER, UNSTABLE) and not _has_plan(c):
-        yield ("facts", f"A {c.severity.lower()} patient has no contingency plan.",
+        article = "An" if c.severity == UNSTABLE else "A"
+        yield ("facts", f"{article} {c.severity.lower()} patient has no contingency plan.",
                "Add what to watch for and what to do.")
 
 
@@ -721,14 +722,6 @@ def _vague_wording(c: _Ctx) -> Iterator[Hit]:
 def _no_tasks(c: _Ctx) -> Iterator[Hit]:
     if not c.tasks:
         yield "items", "The handoff has no tasks.", "Add the work still to be done, if any."
-
-
-def _task_after_deadline(c: _Ctx) -> Iterator[Hit]:
-    for t in c.tasks:
-        if not t.done and t.due and c.deadline and t.due > c.deadline:
-            yield (f"{t.field}.due_date",
-                   f"Task '{_short(t.title)}' is due after the follow-up deadline.",
-                   "Move the task or the deadline.")
 
 
 def _prn_no_indication(c: _Ctx) -> Iterator[Hit]:
@@ -841,8 +834,6 @@ RULES: Tuple[Rule, ...] = (
     Rule("VAGUE_WORDING", WARN, "Vague wording leaves the action or time open.",
          _vague_wording),
     Rule("NO_TASKS", WARN, "Outstanding work may have been left out.", _no_tasks),
-    Rule("TASK_AFTER_DEADLINE", WARN, "The task falls after the planned review.",
-         _task_after_deadline),
     Rule("PRN_NO_INDICATION", WARN, "An as-needed drug needs to say what for.",
          _prn_no_indication),
     Rule("UNSTRUCTURED_MEDICATION_NOTE", WARN,

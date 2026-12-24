@@ -21,7 +21,6 @@ from experiments.benchmark import gates
 from experiments.benchmark.classes import TARGETED_BY
 from experiments.benchmark.generator import generate
 from experiments.benchmark.matching import matches
-from experiments.benchmark.score import GateNotFrozen, gate_is_frozen
 from experiments.stats import MASTER_SEED, meta, rate, show
 
 
@@ -89,11 +88,9 @@ def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    if not gate_is_frozen():
-        raise GateNotFrozen("the gate differs from the one that was scored; nothing was run")
     cases = generate(MASTER_SEED, 200, 600)
     with gates.OriginalGate() as original:
-        arms = {"new_gate": ablate(cases, [gates.new_gate(gates.blind(c)) for c in cases]),
+        arms = {"new_gate": ablate(cases, [gates.registered_gate(gates.blind(c)) for c in cases]),
                 "original": ablate(cases, [original(gates.blind(c)) for c in cases])}
     report = {"meta": meta(MASTER_SEED), "exploratory": True, "arms": arms}
     args.out.mkdir(parents=True, exist_ok=True)

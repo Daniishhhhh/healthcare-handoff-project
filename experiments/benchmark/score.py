@@ -3,9 +3,10 @@
     python -m experiments.benchmark.score --out experiments/results     (the OFFICIAL run)
     python -m experiments.benchmark.score --dev --out <scratch folder>  (stubs, other seed)
 
-The official run uses the frozen gate, the original rules and seed 20261224. It refuses
-to start unless app/domain/gate.py and types.py are those of FROZEN_GATE. While developing
-use --dev only: it runs stub gates and no real rule.
+The official run uses the frozen gate, the original rules and seed 20261224. The frozen gate
+is read from git at gates.FROZEN_GATE, because the app's gate was changed after the results
+(experiments/benchmark/revised.py scores that one, on new cases). While developing use --dev
+only: it runs stub gates and no real rule.
 """
 
 import argparse
@@ -25,8 +26,6 @@ ARMS = ("no_gate", "original", "new_gate", "new_gate_and_check")
 ARM_NAMES = {"no_gate": "1 no gate", "original": "2 original rules", "new_gate": "3 new gate",
              "new_gate_and_check": "4 new gate + check"}
 DEV_SEED = 1
-FROZEN_GATE = "0a248c8"
-GATE_FILES = ("app/domain/gate.py", "app/domain/types.py")
 
 
 def score_case(case: dict, findings: list) -> dict:
@@ -141,30 +140,16 @@ def run(cases: list, arms: dict, seed: int) -> dict:
     return report
 
 
-class GateNotFrozen(RuntimeError):
-    """The gate in the working tree is not the frozen one, so it must not be scored."""
-
-
-def gate_is_frozen() -> bool:
-    """Do the gate's files equal those of FROZEN_GATE? Uncommitted edits count."""
-    try:
-        git("diff", "--quiet", FROZEN_GATE, "--", *GATE_FILES)
-    except subprocess.CalledProcessError as error:
-        if error.returncode == 1:
-            return False
-        raise GateNotFrozen(f"cannot compare the gate with {FROZEN_GATE}: {error.stderr}") from error
-    return True
-
-
 def gate_identity() -> dict:
-    path = ROOT / "app" / "domain" / "gate.py"
-    text = path.read_bytes().replace(b"\r\n", b"\n")
-    return {"frozen_gate_commit": git("rev-parse", FROZEN_GATE),
-            "matches_frozen_gate": gate_is_frozen(),
-            "gate_commit": git("log", "-1", "--format=%H", "--", "app/domain/gate.py",
-                               "app/domain/types.py"),
-            "gate_uncommitted": bool(git("status", "--porcelain", "--", "app/domain")),
-            "gate_sha256": hashlib.sha256(text).hexdigest(),
+    """Which gate the registered test scores: the committed file, not the one in the app."""
+    gates.gate_at(gates.FROZEN_GATE)  # raises if it cannot be run as it was
+    source = gates.source_at(gates.FROZEN_GATE).replace(b"\r\n", b"\n")
+    return {"frozen_gate_commit": git("rev-parse", gates.FROZEN_GATE),
+            "matches_frozen_gate": True,
+            "gate_commit": git("log", "-1", "--format=%H", gates.FROZEN_GATE, "--",
+                               gates.GATE_FILE, gates.TYPES_FILE),
+            "gate_uncommitted": False,
+            "gate_sha256": hashlib.sha256(source).hexdigest(),
             "generator_commit": git("log", "-1", "--format=%H", "--",
                                     "experiments/benchmark/generator.py"),
             "original_commit": gates.ORIGINAL_COMMIT}
@@ -325,9 +310,7 @@ def e1(dev: bool = False, seed: int = None, n_per_fault: int = 200, n_clean: int
             raise ValueError("a development run must not use the benchmark seed")
     else:
         seed = MASTER_SEED if seed is None else seed
-        if not gate_is_frozen():
-            raise GateNotFrozen(f"{' and '.join(GATE_FILES)} differ from the gate frozen at "
-                                f"{FROZEN_GATE}; nothing was run")
+    identity = gate_identity()
     cases = generate(seed, n_per_fault, n_clean)
     if dev:
         report = run(cases, {"no_gate": gates.no_gate, "original": gates.stub_original,
@@ -336,10 +319,10 @@ def e1(dev: bool = False, seed: int = None, n_per_fault: int = 200, n_clean: int
     else:
         with gates.OriginalGate() as original:
             report = run(cases, {"no_gate": gates.no_gate, "original": original,
-                                 "new_gate": gates.new_gate,
-                                 "new_gate_and_check": gates.new_gate_and_check}, seed)
+                                 "new_gate": gates.registered_gate,
+                                 "new_gate_and_check": gates.registered_gate_and_check}, seed)
     text = json.dumps(cases, sort_keys=True).encode()
-    return {"meta": meta(seed), "gate": gate_identity(), "stub": dev,
+    return {"meta": meta(seed), "gate": identity, "stub": dev,
             "cases_sha256": hashlib.sha256(text).hexdigest(),
             "variants": len(VARIANTS), **report}
 

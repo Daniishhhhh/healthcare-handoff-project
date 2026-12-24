@@ -18,14 +18,18 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from random import Random
+from types import ModuleType
 
 from app.domain.receiver_check import CheckError, build_check
 from experiments.benchmark.adapter import view_of, when
 from experiments.stats import ROOT, git
 
 ORIGINAL_COMMIT = "d631086"
+FROZEN_GATE = "0a248c8"  # the gate of the registered test, docs/EVALUATION.md
+GATE_FILE, TYPES_FILE = "app/domain/gate.py", "app/domain/types.py"
 BACKEND = "healthcare-handoff-backend"
 
 
@@ -199,10 +203,47 @@ _ABOUT = {"NO_CONTINGENCY": "CONTINGENCY", "STABLE_NO_CONTINGENCY": "CONTINGENCY
           "NO_TASKS": "TASK"}
 
 
-def new_gate(case: dict) -> list:
-    from app.domain.gate import evaluate
+class GateNotFrozen(RuntimeError):
+    """The registered gate cannot be run as it was, so nothing may be scored as if it were."""
+
+
+def source_at(commit: str, path: str = GATE_FILE) -> bytes:
+    """A file as committed, byte for byte."""
+    done = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True)
+    if done.returncode:
+        raise GateNotFrozen(f"cannot read {path} at {commit}: {done.stderr.decode()}")
+    return done.stdout
+
+
+@lru_cache(maxsize=None)
+def gate_at(commit: str) -> ModuleType:
+    """app/domain/gate.py as it was at a commit. The app itself may have moved on.
+
+    It is run on the present types.py, so that file must not have changed since.
+    """
+    present = (ROOT / TYPES_FILE).read_bytes().replace(b"\r\n", b"\n")
+    if present != source_at(commit, TYPES_FILE).replace(b"\r\n", b"\n"):
+        raise GateNotFrozen(f"{TYPES_FILE} differs from the one at {commit}; nothing was run")
+    module = ModuleType(f"gate_{commit}")
+    sys.modules[module.__name__] = module  # typing.NamedTuple looks its module up there
+    exec(compile(source_at(commit), f"{commit}:{GATE_FILE}", "exec"), module.__dict__)
+    return module
+
+
+def _findings(evaluate, case: dict) -> list:
     return [finding(f.code, f.level, f.field, _ABOUT.get(f.code))
             for f in evaluate(view_of(case), when(case["now"]))]
+
+
+def registered_gate(case: dict) -> list:
+    """The gate that the registered test scored, whatever the app uses now."""
+    return _findings(gate_at(FROZEN_GATE).evaluate, case)
+
+
+def present_gate(case: dict) -> list:
+    """The gate the app uses."""
+    from app.domain.gate import evaluate
+    return _findings(evaluate, case)
 
 
 def asked_refs(case: dict, seed: int) -> set:
@@ -214,7 +255,7 @@ def asked_refs(case: dict, seed: int) -> set:
     return {q.fact_ref for q in questions}
 
 
-new_gate_and_check = new_gate  # same findings by design; see asked_refs
+registered_gate_and_check = registered_gate  # same findings by design; see asked_refs
 
 
 # ------------------------------------------------------------- stubs for development
