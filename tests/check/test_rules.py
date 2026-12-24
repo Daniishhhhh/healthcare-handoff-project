@@ -6,6 +6,7 @@ import random
 import re
 import subprocess
 import sys
+from dataclasses import replace
 from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
@@ -394,3 +395,40 @@ def test_a_handoff_shown_in_full_can_still_be_checked(seed):
                             [rc.build_check(view, Random(s))]
                             for q in (*planned, *(p.follow_up for p in planned if p.follow_up)))
     assert len(_asked(view, everything, seed)) == rc.budget(view)
+
+
+# ---------------------------------------------------------------- a sender's own wording
+
+def _own_wording():
+    """A drug, an allergen and a contingency that no pool holds."""
+    return HandoffView(
+        id="own", summary="Synthetic.", priority="HIGH", illness_severity="UNSTABLE",
+        allergy_status="HAS_ALLERGIES", follow_up_deadline=datetime(2026, 12, 25, 14, 0),
+        facts=(
+            FactView("m", "MEDICATION", {"drug": "Dalteparin", "action": "START",
+                                         "dose": "40 mg", "frequency": "twice daily"}),
+            FactView("a", "ALLERGY", {"substance": "Hair dye", "reaction": "scalp burning",
+                                      "severity": "MILD"}),
+            FactView("c", "CONTINGENCY", {"condition": "the cast feels tight",
+                                          "action": "split the cast and elevate"}),
+        ))
+
+
+def test_a_field_whose_own_wording_stands_out_is_asked_only_as_a_last_resort():
+    view = _own_wording()
+    for seed in range(100):
+        fields = {q.fact_ref: q.field for q in rc.build_check(view, Random(seed))}
+        assert fields["facts[m]"] != "drug"
+        assert fields["facts[a]"] == "severity"
+        # both its fields stand out: the plan is still asked about
+        assert fields["facts[c]"] in ("condition", "action")
+
+
+def test_a_pool_drug_is_still_asked_by_name():
+    view = replace(_own_wording(), facts=(
+        FactView("m", "MEDICATION", {"drug": "Warfarin", "action": "START", "dose": "5 mg"}),
+        FactView("c", "CONTINGENCY", {"condition": "the cast feels tight",
+                                      "action": "split the cast and elevate"})))
+    asked = {q.field for seed in range(100) for q in rc.build_check(view, Random(seed))
+             if q.fact_ref == "facts[m]"}
+    assert "drug" in asked

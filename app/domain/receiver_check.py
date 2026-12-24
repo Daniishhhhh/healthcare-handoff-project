@@ -708,6 +708,31 @@ def _build(view, fact, field, rng, blob, option_rng: Optional[OptionRng] = None,
         source_line=source_line(view, fact.ref, field, zone), is_follow_up=is_follow_up)
 
 
+# the fields whose wrong options may come from a pool, while the true one is free wording
+_POOLED = {
+    (MEDICATION, "drug"): pools.DRUGS,
+    (ALLERGY, "substance"): pools.ALLERGENS,
+    (ALLERGY, "reaction"): pools.REACTIONS,
+    (CONTINGENCY, "condition"): pools.CONDITIONS,
+    (CONTINGENCY, "action"): pools.ACTIONS,
+    (PENDING_TEST, "title"): pools.TESTS,
+}
+
+
+@lru_cache(maxsize=None)
+def _pool_texts(kind: str, field: str) -> frozenset:
+    return frozenset(map(normalise, _POOLED.get((kind, field), ())))
+
+
+def _stands_out(question: Question) -> bool:
+    """The right answer is the only option that is not in the pool, so whoever knows the
+    pools can pick it without having read the handoff."""
+    pool = _pool_texts(question.kind, question.field)
+    return (normalise(question.correct_text) not in pool
+            and all(normalise(o.text) in pool for o in question.options
+                    if o.id != question.correct_option_id and o.text != NOT_SURE))
+
+
 # ---------------------------------------------------------------- planning
 
 def _shown_by_prompt(question: Question) -> str:
@@ -819,7 +844,7 @@ def build_check(view: HandoffView, rng: Random,
     for fact in ordered:
         if len(chosen) >= limit:
             break
-        fallback = None
+        fallback = telling = None
         for field in sorted(_field_order(view, fact, asked_fields, rng),
                             key=lambda f: (asked_fields.get((fact.ref, f), 0),
                                            (fact.kind, f) in _WEAK_FIELDS)):
@@ -829,14 +854,17 @@ def build_check(view: HandoffView, rng: Random,
             if burnt(question):
                 spent.append(question)
                 continue
+            if _stands_out(question):  # only if the fact has no other question
+                telling = telling or question
+                continue
             if _source_lines_safe(question, chosen):
                 chosen.append(question)
                 break
             fallback = fallback or question
         else:
             # keep the fact in its place even if an earlier line repeats its answer
-            if fallback:
-                chosen.append(fallback)
+            if fallback or telling:
+                chosen.append(fallback or telling)
     for question in spent:  # better a question already answered on screen than too few
         if (len(chosen) < limit and question.fact_ref not in {q.fact_ref for q in chosen}
                 and _compatible(question, chosen)):
@@ -858,7 +886,7 @@ def build_check(view: HandoffView, rng: Random,
                     and not any(_gives_away(extra, q) for q in others)):
                 options.append(extra)
         # best: one that does not repeat the answer just missed
-        options.sort(key=lambda e: (burnt(e), _gives_away(e, question)))
+        options.sort(key=lambda e: (burnt(e), _gives_away(e, question), _stands_out(e)))
         planned.append(replace(question, follow_up=options[0] if options else None))
     return tuple(planned)
 

@@ -98,7 +98,8 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
     trial 0 the second request read after the first had committed, while in the other trials
     where accept won the loser had read the old state and got 409. It may recur in the
     official rerun. H3 (no violation in any of these) is therefore not met without this
-    qualification.
+    qualification. A later app change (commit fae4a4c) answers that order with 409, which the
+    table allows; the test now expects 409. The recorded results predate it.
 18. **The search of the final build was not complete.** Both runs stopped at their time
     limit (`results/custody_builds.json`), so "none found" holds only as far as they went.
 19. **Search limits used** (states, seconds per task bound): original 2000 and 240 for 1 and

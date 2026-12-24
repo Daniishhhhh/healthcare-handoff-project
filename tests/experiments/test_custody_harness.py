@@ -102,9 +102,9 @@ def test_the_app_accepts_the_secret_the_harness_gives_it(monkeypatch):
     assert common.child_env(Path("."), "sqlite:///other.db")["SECRET_KEY"] == env["SECRET_KEY"]
 
 
-def test_a_second_decision_that_arrives_late_is_refused_as_403(final):
-    """The pair of race_worker "two decisions on one task", one after the other. The table
-    allows 409 for the loser; a loser that reads after the winner committed gets this."""
+def test_a_second_decision_that_arrives_late_is_refused_as_409(final):
+    """The pair of race_worker "two decisions on one task", one after the other. A loser
+    that reads after the winner committed gets 409, which the race table allows."""
     adapter, _ = final
     hid = adapter.new_handoff()
     adapter.do_add_task_self(hid, "S")
@@ -117,4 +117,4 @@ def test_a_second_decision_that_arrives_late_is_refused_as_403(final):
     adapter.responses = []
     adapter.do_decide_accept(hid, "S", task, 0)
     adapter.do_decide_decline(hid, "S", task, 0)
-    assert adapter.responses == [(200, None), (403, "INSUFFICIENT_PERMISSIONS")]
+    assert adapter.responses == [(200, None), (409, "INVALID_STATE_TRANSITION")]
