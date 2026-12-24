@@ -40,6 +40,11 @@ None of these changes a question, a metric, a seed or a sample size. They fill g
 8a. **Frozen gate.** The official run refuses to start unless `app/domain/gate.py` and
    `types.py` equal those of commit 0a248c8, and records that commit.
 
+8b. **Exploratory analysis, added after the results.** The official first run (commit 84f27b9)
+   gave a false-warning rate of 89.7% on clean cases, against the 10% of H2.
+   `experiments/benchmark/ablation.py` was then written to see which rules cause it. It was
+   not planned, changes no result, and the gate was not changed because of it.
+
 ## E3
 9. **Actual number asked.** b is min(budget, n). With n = 3 an unstable patient is asked 3
    facts, not 4, so the pass rule is "none wrong". The formulas and t* use this b.

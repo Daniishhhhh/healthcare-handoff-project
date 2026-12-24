@@ -1,6 +1,6 @@
 """Run every experiment and collect the results.
 
-    python -m experiments.run_all [--only e1,e3,model,builds,races] [--dev] [--out DIR]
+    python -m experiments.run_all [--only e1,e1_ablation,e3,model,builds,races] [--dev] [--out DIR]
 
 WARNING: without --dev or --only, this runs E1 on the benchmark: the official run.
 
@@ -26,13 +26,16 @@ from experiments.stats import MASTER_SEED, ROOT, meta
 LIMIT = 3
 RESULTS = ROOT / "experiments" / "results"
 SECTIONS = (
-    ("e1", "E1. Fault benchmark"), ("e3", "E3. Receiver check"),
+    ("e1", "E1. Fault benchmark"), ("e1_ablation", "E1, exploratory: each rule's contribution"),
+    ("e3", "E3. Receiver check"),
     ("model", "E2. Model exploration of app/domain/custody.py"),
     ("builds", "E2. The same harness on three builds"),
     ("races", "E2. Simultaneous requests and crashes"))
 # working processes of each job: E1 has the original-rules worker; races runs two servers and
 # the worker that calls them; builds is given the whole limit because it is heavy
-WEIGHTS = {"e1": 2, "e3": 1, "model": 1, "builds": 3, "races": 3}
+WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "model": 1, "builds": 3, "races": 3}
+WRITERS = {"e1": "experiments.benchmark.score", "e3": "experiments.receiver.e3",
+           "e1_ablation": "experiments.benchmark.ablation"}  # these write <name>.json themselves
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
 TIMEOUT = 900
 # compare_builds alone may use 3 builds x 2 task bounds x 150 s before extracting anything
@@ -114,8 +117,10 @@ def not_run(report) -> list:
 def run_job(name: str, out: Path, dev: bool) -> str:
     began = time.perf_counter()
     target = out / f"{name}.json"
-    if name in ("e1", "e3"):
-        module = "experiments.benchmark.score" if name == "e1" else "experiments.receiver.e3"
+    if name == "e1_ablation" and dev:
+        return f"{name}: skipped, it runs the real rules on the benchmark"
+    if name in WRITERS:
+        module = WRITERS[name]
         args = ["--out", str(out)] + (["--dev"] if dev and name == "e1" else [])
         done = command(module, *args)
         if done.returncode:  # no stale result may pass for this run's
@@ -183,6 +188,9 @@ def section(name: str, out: Path) -> str:
         body = "**FAILED.**\n\n```\n" + "\n".join(data.get("errors", [])) + "\n```"
     elif name == "e1":
         from experiments.benchmark.score import markdown
+        body = markdown(data).split("\n", 2)[2]
+    elif name == "e1_ablation":
+        from experiments.benchmark.ablation import markdown
         body = markdown(data).split("\n", 2)[2]
     elif name == "e3":
         from experiments.receiver.e3 import markdown
