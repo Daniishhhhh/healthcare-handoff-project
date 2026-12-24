@@ -134,6 +134,7 @@ cd web && npm ci && npm run lint && npm test && npm run build
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Protocol, fixed in advance |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | The API calls |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Choices made, with reasons |
+| [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) | Confirmed problems that are not fixed yet |
 | [docs/PILOT_STUDY.md](docs/PILOT_STUDY.md) | A small study to run next |
 
 ## Credit and licence

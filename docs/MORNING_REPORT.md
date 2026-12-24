@@ -15,6 +15,8 @@ uv pip install --python .venv -r requirements.txt
 .venv\Scripts\python -m pytest -q -n 3     # 1,753 passed
 ```
 
+The demo logins are printed in the terminal the first time you start it. To get new ones, stop the server, delete `test.db` and start again. These steps were tried in the real project folder, where the first two are already done. A fresh clone of this branch also passes all tests and reproduces the benchmark and receiver-check results exactly. The long searches and the 200-trial races were only repeated there in a very small size.
+
 ## Results (all simulated, synthetic data)
 
 | Question | Original | Now |
@@ -33,6 +35,7 @@ uv pip install --python .venv -r requirements.txt
 - **The gate still misses about three faults in four, and one of our two registered targets failed:** it did not beat the original on wrong blocks (both had none) and it warns far too often.
 - The search of the finished app through its API stopped at a time limit. Only the rules themselves were searched completely, with up to two tasks.
 - **Not verified:** PostgreSQL, real load, real clinical wording, screen readers, any real person using it.
+- **Confirmed but not fixed:** nine smaller problems, among them outdated web packages with known vulnerabilities. See `KNOWN_ISSUES.md`.
 - **Skipped:** idea D (rules that earn their place), and a TLA+ specification. About four hours of the night were lost, probably to the laptop sleeping.
 
 ## Decisions for you
