@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { api, leaveForCheck } from '../api/client'
-import { errorCode, errorMessage } from '../api/errors'
+import { errorMessage } from '../api/errors'
 import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
 import { Layout } from '../components/common/Layout'
@@ -49,16 +49,12 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog>(null)
   const [editing, setEditing] = useState<HandoffItem | null>(null)
-  // "check.passed" stays true once an accept has used the pass. After an escalation is
-  // resolved the handoff is pending again and needs a new one.
-  const [passUsed, setPassUsed] = useState(false)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
 
   const reload = () => Promise.all([handoffResource.reload(), itemsResource.reload()])
   // A refusal may name tasks: read their titles afresh.
   const explain = async (failure: unknown) => {
-    if (errorCode(failure) === 'CHECK_REQUIRED') setPassUsed(true)
     const fresh = await api.listItems(id).catch(() => null)
     return errorMessage(failure, fresh?.items)
   }
@@ -199,9 +195,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
 
         {can.review && items && (
           <ReceiverPanel
-            handoff={
-              passUsed ? { ...handoff, check: { ...handoff.check, passed: false } } : handoff
-            }
+            handoff={handoff}
             items={items}
             user={user}
             disabled={!!busy}
