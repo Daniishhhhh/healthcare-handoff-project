@@ -338,3 +338,13 @@ def test_the_audit_record_of_an_edit_shows_the_old_and_new_facts(world):
     last = [log for log in logs if "Penicillin" in str(log.new_values)]
     assert len(last) == 1
     assert "Latex" in str(last[0].old_values) and "Latex" not in str(last[0].new_values)
+
+
+def test_an_escalation_by_someone_else_closes_the_check_without_using_a_reopen(world):
+    world.submit()
+    check = start(world).json()
+    post(world, "/escalate", world.sender, reason="Synthetic escalation")
+    assert world.client.get(world.url, headers=world.receiver).status_code == 200
+    post(world, "/resolve-escalation", world.sender, action_taken="Done")
+    assert world.client.get(f"/checks/{check['id']}", headers=world.receiver).json()["status"] == "VOID"
+    assert [reopen(world, start(world).json())["status"] for _ in range(2)] == ["VOID", "VOID"]

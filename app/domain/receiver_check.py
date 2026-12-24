@@ -680,6 +680,17 @@ def _shown_by_prompt(question: Question) -> str:
     return question.prompt
 
 
+def shown_text(questions: Iterable) -> str:
+    """What a receiver has read by being asked these: each prompt, and the source line of
+    each one answered wrongly. Takes anything with the fields of a stored question."""
+    parts = []
+    for question in questions:
+        parts.append(_shown_by_prompt(question))
+        if question.is_correct is False:
+            parts.append(question.source_line)
+    return " | ".join(parts)
+
+
 def _gives_away(question: Question, other: Question) -> bool:
     return contains(_shown_by_prompt(question), other.correct_text)
 
@@ -733,13 +744,20 @@ def _field_order(view, fact, asked_fields: dict, rng: Random) -> List[str]:
 
 def build_check(view: HandoffView, rng: Random,
                 history: Iterable[Tuple[str, str]] = (),
-                option_rng: Optional[OptionRng] = None) -> Tuple[Question, ...]:
+                option_rng: Optional[OptionRng] = None,
+                shown: str = "") -> Tuple[Question, ...]:
     """The planned questions, each carrying its follow-up (or None).
 
     ``history``: (fact_ref, field) pairs already asked on this content.
     ``option_rng``: a fresh, repeatable generator per question, so that every check offers
     the same texts for it. Without it the right answer is the one that keeps coming back.
+    ``shown``: what earlier checks on this content put on screen (``shown_text``). A
+    question it already answers is asked only when the budget cannot be filled otherwise.
     """
+    def burnt(question: Question) -> bool:
+        return bool(shown) and contains(shown, question.correct_text)
+
+    spent: List[Question] = []
     asked_fields: dict = {}
     asked: dict = {}
     for ref, field in history:
@@ -759,6 +777,9 @@ def build_check(view: HandoffView, rng: Random,
             question = _build(view, fact, field, rng, blob, option_rng)
             if question is None or not _compatible(question, chosen):
                 continue
+            if burnt(question):
+                spent.append(question)
+                continue
             if _source_lines_safe(question, chosen):
                 chosen.append(question)
                 break
@@ -767,6 +788,10 @@ def build_check(view: HandoffView, rng: Random,
             # keep the fact in its place even if an earlier line repeats its answer
             if fallback:
                 chosen.append(fallback)
+    for question in spent:  # better a question already answered on screen than too few
+        if (len(chosen) < limit and question.fact_ref not in {q.fact_ref for q in chosen}
+                and _compatible(question, chosen)):
+            chosen.append(question)
     if len(chosen) < 2:  # the pass rule is not defined for fewer
         raise CheckError("NOT_ENOUGH_QUESTIONS")
 
@@ -784,7 +809,7 @@ def build_check(view: HandoffView, rng: Random,
                     and not any(_gives_away(extra, q) for q in others)):
                 options.append(extra)
         # best: one that does not repeat the answer just missed
-        options.sort(key=lambda e: _gives_away(e, question))
+        options.sort(key=lambda e: (burnt(e), _gives_away(e, question)))
         planned.append(replace(question, follow_up=options[0] if options else None))
     return tuple(planned)
 
@@ -793,8 +818,8 @@ def build_check(view: HandoffView, rng: Random,
 
 def start(view: HandoffView, rng: Random,
           history: Iterable[Tuple[str, str]] = (),
-          option_rng: Optional[OptionRng] = None) -> CheckState:
-    return CheckState(build_check(view, rng, history, option_rng))
+          option_rng: Optional[OptionRng] = None, shown: str = "") -> CheckState:
+    return CheckState(build_check(view, rng, history, option_rng, shown))
 
 
 def records(state: CheckState) -> Tuple[Question, ...]:
