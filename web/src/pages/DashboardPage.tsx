@@ -40,7 +40,7 @@ export const DashboardPage: React.FC = () => {
     <>
       <Navbar />
       <main className="max-w-7xl mx-auto px-4 py-8">
-        <PageHeading className="text-3xl font-bold mb-8">Welcome, {user?.email}!</PageHeading>
+        <PageHeading className="text-3xl font-bold mb-8 break-words">Welcome, {user?.email}!</PageHeading>
 
         <ErrorMessage message={error} />
 
