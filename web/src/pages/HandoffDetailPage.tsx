@@ -166,7 +166,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           <ul className="space-y-3">
             {items?.map((item) => (
               <TaskCard
-                key={`${item.id}:${item.version}`}
+                key={item.id}
                 handoffId={id}
                 status={handoff.status}
                 item={item}

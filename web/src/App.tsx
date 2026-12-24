@@ -8,6 +8,7 @@ import { useToast } from './hooks/useToast'
 
 import { LoginPage } from './pages/LoginPage'
 import { SignupPage } from './pages/SignupPage'
+import { CheckPage } from './pages/CheckPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { PatientsPage } from './pages/PatientsPage'
 import { HandoffsPage } from './pages/HandoffsPage'
@@ -80,6 +81,15 @@ const AppContent: React.FC = () => {
           element={
             <ProtectedRoute>
               <HandoffDetailPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/checks/:id"
+          element={
+            <ProtectedRoute>
+              <CheckPage />
             </ProtectedRoute>
           }
         />
