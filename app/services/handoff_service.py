@@ -108,6 +108,9 @@ class HandoffService:
         )
 
         handoff = self.handoff_repo.create(handoff)
+        # Our write holds the lock now: a deactivation committed before it is visible, and
+        # one that comes after it will see this handoff.
+        policy.require_still_active(self.db, sender_id=created_by, receiver_id=assigned_to)
         self.fact_repo.replace(handoff.id, facts)
 
         self.audit_service.log_action(

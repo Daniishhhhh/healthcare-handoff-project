@@ -158,7 +158,11 @@ class CustodyService:
         if finish is not None:
             finish(effects)
         self.db.flush()  # compare-and-swap; on SQLite this takes the write lock
+        self._still_allowed(before, events)
         self._still_active(before, state)
+        if state.status != before.status and state.status in (custody.DRAFT, custody.ACCEPTED):
+            # a check started since the read above is not in `before`, and none may stay
+            CheckService(self.db).void_open(handoff, reason or "The handoff moved on")
         self._write_effects(handoff, effects, changed, old_values, new_values, reason)
         self.db.flush()
         return effects
@@ -220,6 +224,15 @@ class CustodyService:
                 touch(item)
             changed[item.id] = item
         return changed
+
+    def _still_allowed(self, before: custody.State, events) -> None:
+        """The people acting may have been switched off or demoted since they were read."""
+        actors = {e.actor for e in events if getattr(e, "actor", None) != custody.SYSTEM}
+        active, admins = self._users(actors)
+        if actors & before.active - active:
+            raise VersionConflict(None)
+        if actors & before.admins - admins:
+            raise Forbidden("This account is no longer an admin")
 
     def _still_active(self, before: custody.State, state: custody.State) -> None:
         def holders(s: custody.State):

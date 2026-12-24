@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import or_, select, true
 from sqlalchemy.orm import Session
 
-from app.exceptions import CheckInProgress, Forbidden, InvalidAssignee, InvalidReceiver, ResourceNotFound
+from app.exceptions import CheckInProgress, Forbidden, InvalidAssignee, InvalidReceiver, ResourceNotFound, Unauthorized
 from app.models.handoff import Handoff
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
@@ -118,6 +118,17 @@ def _existing_user(db: Session, user_id: str) -> User:
     if user is None:
         raise ResourceNotFound("User", user_id)
     return user
+
+
+def require_still_active(db: Session, sender_id: str, receiver_id: str) -> None:
+    """Read from the database, not from the session: for use after a write has its lock."""
+    rows = db.query(User.id).filter(
+        User.id.in_((sender_id, receiver_id)), User.is_active.is_(True)).with_for_update()
+    active = {row.id for row in rows}
+    if sender_id not in active:
+        raise Unauthorized("This account is no longer active")
+    if receiver_id not in active:
+        raise InvalidReceiver("The receiver's account is not active")
 
 
 def require_valid_receiver(db: Session, receiver_id: str, sender_id: str) -> None:

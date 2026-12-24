@@ -2,7 +2,13 @@
 
 import pytest
 
-from app.models.receiver_check import ReceiverCheckQuestion
+from app.models.handoff import Handoff
+from app.models.handoff_item import HandoffItem
+from app.models.receiver_check import ReceiverCheck, ReceiverCheckQuestion
+from app.models.user import RoleEnum, User
+from app.repositories.handoff_repo import HandoffRepository
+from app.services.check_service import CheckService
+from app.services.custody_service import CustodyService
 from tests import helpers
 from tests.helpers import World
 
@@ -168,3 +174,106 @@ def test_only_the_sender_may_resend_a_task(world):
     response = world.client.patch(f"{world.url}/items/{task['id']}", headers=world.receiver,
                                   json={"title": "Same title"})
     assert response.status_code == 403, response.text
+
+
+# ---------------------------------------------------------------- two requests at once
+
+def between(monkeypatch, owner, name, action, after=True):
+    """Run `action` once, from a second writer, just before or after `owner.name`."""
+    real, done = getattr(owner, name), []
+
+    def wrapped(*args, **kwargs):
+        first = not done
+        done.append(True)
+        if first and not after:
+            action()
+        result = real(*args, **kwargs)
+        if first and after:
+            action()
+        return result
+
+    monkeypatch.setattr(owner, name, wrapped)
+
+
+def second_writer(sessions, work):
+    def action():
+        db = sessions()
+        try:
+            work(db)
+            db.commit()
+        finally:
+            db.close()
+    return action
+
+
+def start_a_check(sessions, world):
+    def work(db):
+        CheckService(db).start(db.get(Handoff, world.handoff_id), world.receiver_id)
+    return second_writer(sessions, work)
+
+
+def checks_of(sessions, handoff_id):
+    with sessions() as db:
+        rows = db.query(ReceiverCheck.status).filter(ReceiverCheck.handoff_id == handoff_id)
+        return sorted(row.status.value for row in rows)
+
+
+@pytest.mark.parametrize("path, who, body", [
+    ("/return", "sender", {"reason": "Please correct it"}),
+    ("/accept", "receiver", {"override": True, "reason": "Cannot wait any longer"}),
+])
+def test_a_check_started_while_the_handoff_moves_on_is_voided(
+        file_client, file_sessions, monkeypatch, path, who, body):
+    world = World(file_client)
+    world.submit()
+    between(monkeypatch, CustodyService, "load", start_a_check(file_sessions, world))
+    response = file_client.post(f"{world.url}{path}", headers=getattr(world, who), json=body)
+    assert response.status_code == 200, response.text
+    assert checks_of(file_sessions, world.handoff_id) == ["VOID"]
+    assert file_client.get(world.url, headers=world.receiver).status_code == 200
+
+
+@pytest.mark.parametrize("target", ["task", "handoff"])
+def test_an_admin_demoted_while_reassigning_changes_nothing(
+        file_client, file_sessions, monkeypatch, target):
+    world = World(file_client)
+    task = world.add_item()
+    world.accept()
+    admin_id, admin = helpers.user(file_client, "admin@example.com", "admin")
+    third_id, _ = helpers.user(file_client, "third@example.com")
+
+    def demote(db):
+        db.get(User, admin_id).role = RoleEnum.NURSE
+
+    between(monkeypatch, CustodyService, "load", second_writer(file_sessions, demote))
+    path = f"{world.url}/items/{task['id']}" if target == "task" else world.url
+    response = file_client.post(f"{path}/reassign", headers=admin,
+                                json={"to": third_id, "reason": "Cover"})
+    assert response.status_code == 403, response.text
+    with file_sessions() as db:
+        assert db.get(Handoff, world.handoff_id).responsible_id == world.receiver_id
+        assert db.get(HandoffItem, task["id"]).owner_id == world.receiver_id
+
+
+@pytest.mark.parametrize("who, status", [("sender", 401), ("receiver", 422)])
+def test_no_handoff_is_created_for_someone_being_deactivated(
+        file_client, file_sessions, monkeypatch, who, status):
+    world = World(file_client)
+    sender_id, sender = helpers.user(file_client, "new-sender@example.com")
+    receiver_id, _ = helpers.user(file_client, "new-receiver@example.com")
+    gone = sender_id if who == "sender" else receiver_id
+
+    patient = file_client.post("/patients", headers=sender, json=helpers.patient_body("MRN-2"))
+    assert patient.status_code == 201, patient.text
+
+    def deactivate(db):
+        db.get(User, gone).is_active = False
+
+    between(monkeypatch, HandoffRepository, "create",
+            second_writer(file_sessions, deactivate), after=False)
+    response = file_client.post(
+        "/handoffs", headers=sender,
+        json=helpers.handoff_body(patient.json()["id"], receiver_id))
+    assert response.status_code == status, response.text
+    with file_sessions() as db:
+        assert db.query(Handoff).filter(Handoff.created_by == sender_id).count() == 0
