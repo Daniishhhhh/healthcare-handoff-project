@@ -79,7 +79,7 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
 15b. **Passing without opening the handoff, added.** `experiments/receiver/unread.py` plays the
     strongest strategies an independent attacker found against the app's own check service. It
     was written after the attacks had been seen, so it is exploratory. It also compares the
-    present pass rule with a stricter one that the app does not use.
+    pass rule used until entry 24 with the present one.
 
 ## E1, reporting added after the results
 16. The text now states the verdicts (H1 holds; H2 fails on both parts), how much of Q1
@@ -122,3 +122,25 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
     in the earlier run; a repeat will reach a different number of states. The laptop ran short
     of memory after the search of the three builds had been saved, and the race test was
     stopped before it wrote anything. It was then run once more, alone and in full.
+
+## Changes after the results (24 December 2026, the owner's decisions)
+23. **The gate was changed, and is tested again on new cases.** The rule `TASK_AFTER_DEADLINE`
+    was dropped because the registered results showed it warning about 439 of 600 clean
+    handoffs. The registered result (E1, commit 0a248c8 of the gate) stands and is not replaced;
+    `score.py` and `ablation.py` now read that gate from git. The changed gate is scored once by
+    `experiments/benchmark/revised.py`, with **seed 20261225** (the master seed plus one), the
+    same sizes, the same measures and the same matching, next to the original rules and the
+    registered gate on the same cases.
+    *Written before that run.* From the ablation on the old cases we expect about 233 of 1,200
+    faults caught (fewer than the 282 of the registered gate) and a needless warning on about
+    239 of 600 clean handoffs, so **the aim of under 10% will most likely be missed again**. We
+    expect no clean handoff to be blocked.
+    It is a fresh sample, not an independent test: the generator, its templates and its kinds of
+    fault are the same, and the change was made knowing the results on them.
+24. **The pass rule of the check was changed.** No first answer may be wrong any more, also when
+    4 are asked. Before, one of four could be. E3 reports "the pass rate under the real pass
+    rule", so its pass rates for 4 questions change; the undetected misses do not depend on the
+    rule. The E3 results under the old rule are in the git history (commit 89e0401).
+    `unread.py` reports both rules side by side.
+25. **E2 was not run again.** The custody rules and services did not change after commit 89e0401.
+    The two changes above are in `app/domain/gate.py` and `app/domain/receiver_check.py`.
