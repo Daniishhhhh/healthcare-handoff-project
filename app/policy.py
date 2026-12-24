@@ -57,6 +57,9 @@ def _is_participant(user: "CurrentUser", handoff: Handoff) -> bool:
         handoff.created_by, handoff.assigned_to, handoff.responsible_id)
 
 
+is_participant = _is_participant
+
+
 def require_participant(user: "CurrentUser", handoff: Handoff) -> None:
     """Sender, receiver, responsible person or admin."""
     if not _is_participant(user, handoff):

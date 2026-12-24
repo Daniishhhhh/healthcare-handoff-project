@@ -220,15 +220,16 @@ class HandoffService:
         check_version(handoff, expected_version)
 
         def record_override(effects):
+            if not override:
+                handoff.override = None
+                return
             audit = next(e for e in effects if getattr(e, "action", None) == "ACCEPT_OVERRIDE")
             handoff.override = {"reason": reason, "at": utc_iso(datetime.utcnow()),
                                 "skipped": audit.new["skipped"]}
 
-        if not override:
-            handoff.override = None
         self.custody.run(
             handoff, [custody.Accept(user_id, override, reason if override else None)],
-            finish=record_override if override else None)
+            finish=record_override)
         return handoff
 
     def return_handoff(self, handoff_id: str, user_id: str, reason: str,

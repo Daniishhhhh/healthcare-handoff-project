@@ -233,7 +233,8 @@ class CustodyService:
     def _still_active(self, before: custody.State, state: custody.State) -> None:
         def holders(s: custody.State):
             return ({(None, "responsible", s.responsible), (None, "receiver", s.receiver)}
-                    | {(t.id, "owner", t.owner) for t in s.tasks}
+                    # a finished task that is reopened is new work for its owner
+                    | {(t.id, "owner", t.owner) for t in s.tasks if not t.done}
                     | {(t.id, "proposed", t.proposed_to) for t in s.tasks})
 
         gaining = {user for _, _, user in holders(state) - holders(before)

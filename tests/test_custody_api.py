@@ -212,6 +212,38 @@ def test_accepting_while_being_deactivated_changes_nothing(file_sessions, world,
     assert (handoff["status"], handoff["responsible_id"]) == ("PENDING_REVIEW", world.sender_id)
 
 
+def test_a_task_owner_outside_the_handoff_lists_only_their_own(world, admin):
+    nurse_id, nurse = helpers.user(world.client, "nurse@example.com", "nurse")
+    mine = world.add_item()
+    world.add_item()
+    post(world, f"items/{mine['id']}/reassign", admin[1], {"to": nurse_id, "reason": "cover"})
+
+    page = get(world, f"{world.url}/items", nurse)
+
+    assert (page["item_count"], [i["id"] for i in page["items"]]) == (1, [mine["id"]])
+
+
+def test_reopening_while_being_deactivated_changes_nothing(file_sessions, world, monkeypatch):
+    item = world.add_item()
+    world.accept()
+    url = f"{world.url}/items/{item['id']}"
+    assert world.client.patch(url, json={"status": "COMPLETED"}, headers=world.receiver).status_code == 200
+    original = CustodyService.load
+
+    def load_then_deactivate(self, handoff, items, people=()):
+        state = original(self, handoff, items, people)
+        with file_sessions() as db:
+            db.get(User, world.receiver_id).is_active = False
+            db.commit()
+        return state
+
+    monkeypatch.setattr(CustodyService, "load", load_then_deactivate)
+    reopened = world.client.patch(url, json={"status": "OPEN"}, headers=world.receiver)
+
+    assert error(reopened, 409) == "VERSION_CONFLICT"
+    assert get(world, url, world.sender)["status"] == "COMPLETED"
+
+
 GUARDED = {"status", "owner_id", "assigned_to", "responsible_id", "transfer_state",
            "pending_decision", "content_version"}
 # the custody service writes the rows; the check service writes only receiver_checks.status

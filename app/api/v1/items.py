@@ -106,13 +106,17 @@ async def list_items(
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    """List all items in a handoff."""
+    """All items; a task owner who is not on the handoff gets only their own."""
 
     service = HandoffService(db)
     handoff = service.require_handoff(handoff_id)
-    policy.require_participant(current_user, handoff)
-    ensure_not_locked(db, handoff, current_user)
     items = service.item_repo.find_by_handoff(handoff_id)
+    own = [i for i in items if i.owner_id == current_user.user_id]
+    if not own:
+        policy.require_participant(current_user, handoff)
+    ensure_not_locked(db, handoff, current_user)
+    if not policy.is_participant(current_user, handoff):
+        items = own
 
     return {
         "handoff_id": handoff_id,
