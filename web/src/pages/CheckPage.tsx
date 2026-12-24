@@ -259,7 +259,10 @@ const CheckView: React.FC<{ id: string }> = ({ id }) => {
             <Button variant="secondary" disabled={busy} onClick={() => void readAgain()}>
               Read the handoff again
             </Button>
-            <p className="mt-1 text-sm text-gray-700">This closes the check; it will not count.</p>
+            <p className="mt-1 text-sm text-gray-700">
+              This closes the check. If you have already missed a question, it counts as a failed
+              attempt.
+            </p>
           </div>
         ) : (
           <Link to={handoffPage} replace className="btn-secondary inline-block">
