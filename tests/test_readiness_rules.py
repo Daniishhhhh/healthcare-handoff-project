@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.models.handoff_item import HandoffItem, ItemStatusEnum
 from app.models.user import User
 from tests import helpers
 from tests.helpers import World
@@ -36,24 +37,29 @@ def diagnose(world, text):
 def test_valid_clinical_text_passes(world, text):
     diagnose(world, text)
 
-    assert check(world)["failures"] == []
+    result = check(world)
+    assert result["blocks"] == []
+    assert [w for w in result["warnings"] if w["field"] == "summary"] == []
 
 
 @pytest.mark.parametrize("text,phrase", [
     ("Stable. Check   later.", "check later"),
-    ("Needs review ASAP.", "asap"),
+    ("Please review later.", "review later"),
     ("Please (monitor closely).", "monitor closely"),
 ])
 def test_vague_phrases_match_whole_words(world, text, phrase):
     diagnose(world, text)
 
-    assert any(phrase in failure for failure in check(world)["failures"])
+    assert any(phrase in w["message"] for w in check(world)["warnings"])
 
 
 def test_padding_is_not_a_medication_rationale(world):
-    world.add_item(item_type="MEDICATION", description="short" + " " * 40)
+    body = helpers.handoff_body(world.patient_id, world.receiver_id)
+    body["facts"] = [{"kind": "MEDICATION", "payload": {
+        "drug": "Amoxicillin", "action": "START", "dose": "500 mg", "reason": "needed needed needed"}}]
+    assert world.client.patch(world.url, json=body, headers=world.sender).status_code == 200
 
-    assert any("rationale" in failure for failure in check(world)["failures"])
+    assert any(w["field"].endswith(".reason") for w in check(world)["warnings"])
 
 
 def deactivate_item_owner(file_sessions, world, item_type, priority=None):
@@ -65,12 +71,12 @@ def deactivate_item_owner(file_sessions, world, item_type, priority=None):
             headers=world.sender,
         )
         assert response.status_code == 200, response.text
+    item = world.add_item(item_type=item_type)
+    admin = helpers.user(world.client, "admin@example.com", "admin")[1]
     response = world.client.post(
-        f"{world.url}/items",
-        json=helpers.item_body(item_type=item_type),
-        headers=world.sender,
-    )
-    assert response.status_code == 201, response.text
+        f"{world.url}/items/{item['id']}/reassign",
+        json={"to": owner_id, "reason": "cover"}, headers=admin)
+    assert response.status_code == 200, response.text
     with file_sessions() as db:
         db.get(User, owner_id).is_active = False
         db.commit()
@@ -84,13 +90,13 @@ def test_an_inactive_owner_blocks_the_handoff(file_sessions, world, item_type, p
     result = check(world)
 
     assert not result["is_ready"]
-    assert any("active" in failure for failure in result["failures"])
+    assert any("active" in f["message"] for f in result["blocks"])
 
 
 def test_a_finished_task_does_not_need_an_active_owner(file_sessions, world):
     item = deactivate_item_owner(file_sessions, world, "FOLLOW_UP")
-    world.client.patch(
-        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.sender
-    )
+    with file_sessions() as db:
+        db.get(HandoffItem, item["id"]).status = ItemStatusEnum.COMPLETED
+        db.commit()
 
-    assert check(world)["failures"] == []
+    assert check(world)["blocks"] == []

@@ -37,6 +37,8 @@ def _create_handoff(client, creator_headers, patient_id: str, assigned_to_id: st
         "priority": "MEDIUM",
         "diagnosis_summary": "Acute bronchitis treated with antibiotics",
         "follow_up_deadline": _future(days=7),
+        "illness_severity": "STABLE",
+        "allergy_status": "NONE_KNOWN",
     }
     payload.update(overrides)
     resp = client.post("/handoffs", json=payload, headers=creator_headers)
@@ -244,7 +246,7 @@ def test_readiness_check_fails_missing_fields(client):
     assert resp.status_code == 200
     data = resp.json()
     assert "is_ready" in data
-    assert "failures" in data
+    assert "blocks" in data and "warnings" in data
 
 
 def test_readiness_check_unauthorized(client):
@@ -261,6 +263,9 @@ def test_readiness_check_unauthorized(client):
 
 # ── accept handoff ────────────────────────────────────────────────────────────
 
+OVERRIDE = {"override": True, "reason": "Accepted for this test"}
+
+
 def test_accept_handoff_success(client):
     """The assignee can accept a handoff that passes readiness checks."""
     creator_headers = _signup_and_login(client, "creator10@example.com", "doctor")
@@ -275,7 +280,7 @@ def test_accept_handoff_success(client):
     ).json()["id"]
 
     helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
-    resp = client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
+    resp = client.post(f"/handoffs/{handoff_id}/accept", json=OVERRIDE, headers=assignee_headers)
     assert resp.status_code == 200
     assert resp.json()["status"] == "ACCEPTED"
     assert resp.json()["accepted_at"] is not None
@@ -305,10 +310,10 @@ def test_accept_handoff_not_ready_fails(client):
 
     # Handoff with a past deadline will fail the readiness check
     # We bypass the schema validator by creating a valid handoff and then checking
-    # with vague language in the diagnosis
+    # with a started drug that has no dose
     handoff_id = _create_handoff(
         client, creator_headers, patient_id, assignee_id,
-        diagnosis_summary="Patient should check soon and review later if needed"
+        facts=[{"kind": "MEDICATION", "payload": {"drug": "Amoxicillin", "action": "START"}}]
     ).json()["id"]
 
     # the gate stops it at submit, before the receiver ever sees it
@@ -325,6 +330,8 @@ def test_escalate_handoff(client):
     assignee_id = helpers.register(client, "assignee13@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-ESC13")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id).json()["id"]
+
+    helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
 
     resp = client.post(
         f"/handoffs/{handoff_id}/escalate",
@@ -354,7 +361,7 @@ def test_complete_handoff_success(client):
 
     # First submit and accept the handoff
     helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
-    client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
+    client.post(f"/handoffs/{handoff_id}/accept", json=OVERRIDE, headers=assignee_headers)
 
     # Then complete it
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=assignee_headers)
@@ -376,7 +383,7 @@ def test_complete_handoff_by_creator(client):
     ).json()["id"]
 
     helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
-    client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
+    client.post(f"/handoffs/{handoff_id}/accept", json=OVERRIDE, headers=assignee_headers)
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=creator_headers)
     assert resp.status_code == 200
     assert resp.json()["status"] == "COMPLETED"
@@ -395,7 +402,7 @@ def test_complete_handoff_unrelated_user_forbidden(client):
         diagnosis_summary="Stable patient, ready to discharge."
     ).json()["id"]
     helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
-    client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
+    client.post(f"/handoffs/{handoff_id}/accept", json=OVERRIDE, headers=assignee_headers)
 
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=unrelated_headers)
     assert resp.status_code == 403

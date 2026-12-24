@@ -90,6 +90,17 @@ def open_check_id(db: Session, user_id: str, handoff_id: str):
     ).scalar()
 
 
+def open_checks(db: Session, user_id: str, handoff_ids: list) -> dict:
+    """{handoff_id: check_id} of this user's open checks among the handoffs."""
+    if not handoff_ids:
+        return {}
+    return dict(db.query(ReceiverCheck.handoff_id, ReceiverCheck.id).filter(
+        ReceiverCheck.handoff_id.in_(handoff_ids),
+        ReceiverCheck.receiver_id == user_id,
+        ReceiverCheck.status == CheckStatusEnum.OPEN,
+    ).all())
+
+
 def require_no_open_check(db: Session, user_id: str, handoff_id: str) -> None:
     """While a user's check is open they may not read the handoff, admin or not."""
     check_id = open_check_id(db, user_id, handoff_id)

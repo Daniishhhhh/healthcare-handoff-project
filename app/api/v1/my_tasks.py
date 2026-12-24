@@ -17,13 +17,13 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 def _entries(db: Session, user_id: str, rows) -> list:
     """`rows` are (item, handoff). A locked handoff gives one entry, under its own id."""
-    locks = {h.id: policy.open_check_id(db, user_id, h.id) for _, h in rows}
+    locks = policy.open_checks(db, user_id, [h.id for _, h in rows])
     names = patient_names(db, {h.patient_id for _, h in rows})
-    full = iter(item_responses(db, [i for i, h in rows if locks[h.id] is None]))
+    full = iter(item_responses(db, [i for i, h in rows if h.id not in locks]))
     entries, stubbed = [], set()
     for _, handoff in rows:
         name = names.get(handoff.patient_id)
-        if locks[handoff.id] is None:
+        if handoff.id not in locks:
             entries.append(MyTask(**next(full).model_dump(), patient_name=name))
         elif handoff.id not in stubbed:
             stubbed.add(handoff.id)

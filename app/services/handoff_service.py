@@ -12,7 +12,7 @@ import uuid
 from app import policy
 from app.db.versioning import check_version, touch
 from app.domain import custody, gate
-from app.exceptions import InvalidStateTransition, ResourceNotFound
+from app.exceptions import Forbidden, InvalidStateTransition, ResourceNotFound
 from app.models.handoff import Handoff, HandoffStatusEnum, HandoffPriorityEnum
 from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
 from app.repositories.fact_repo import HandoffFactRepository
@@ -236,12 +236,15 @@ class HandoffService:
         """PENDING_REVIEW back to DRAFT; it has to be submitted again."""
         handoff = self.require_handoff(handoff_id)
         check_version(handoff, expected_version)
-        handoff.is_ready = False
-        handoff.last_readiness_check_at = None
-        handoff.readiness_check_result = None
-        handoff.acknowledged_warnings = []
-        handoff.override = None
-        self.custody.run(handoff, [custody.Return(user_id, reason)], reason=reason)
+        def forget_the_submission(_effects):
+            handoff.is_ready = False
+            handoff.last_readiness_check_at = None
+            handoff.readiness_check_result = None
+            handoff.acknowledged_warnings = []
+            handoff.override = None
+
+        self.custody.run(handoff, [custody.Return(user_id, reason)], reason=reason,
+                         finish=forget_the_submission)
         return handoff
 
     def resolve_escalation(self, handoff_id: str, user_id: str, action_taken: str,
@@ -287,9 +290,15 @@ class HandoffService:
         due_date: Optional[datetime] = None,
         expected_version: Optional[int] = None,
     ) -> HandoffItem:
-        """The creator owns a new task; in a draft it is proposed to the receiver."""
+        """The creator owns a new task; in a draft it is proposed to the receiver.
+
+        Only the sender or an admin writes a draft: a wrongly named receiver must not be
+        able to make themselves a task owner and keep access after being replaced.
+        """
         handoff = self.require_handoff(handoff_id)
         check_version(handoff, expected_version)
+        if handoff.status == HandoffStatusEnum.DRAFT and user_id == handoff.assigned_to:
+            raise Forbidden("Only the sender can add tasks to a draft")
         item = HandoffItem(
             id=str(uuid.uuid4()),
             handoff_id=handoff_id,

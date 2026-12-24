@@ -11,6 +11,7 @@ import pytest
 from fastapi.routing import APIRoute
 
 from app.main import app
+from app.models.handoff_fact import HandoffFact
 from app.models.handoff import Handoff, HandoffPriorityEnum, HandoffStatusEnum
 from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
 from app.models.patient import Patient
@@ -43,8 +44,14 @@ ROLES = {
 }
 
 
+def _offer(receiver_id: str, state: str) -> dict:
+    if state in ("NONE", "DONE"):
+        return {}
+    return {"proposed_to": receiver_id, "transfer_state": state}
+
+
 class Scene:
-    def __init__(self, db, status: HandoffStatusEnum):
+    def __init__(self, db, status: HandoffStatusEnum, task: str = "NONE"):
         hashed = hash_password(helpers.PASSWORD)
         self.ids = {}
         for name, role in ROLES.items():
@@ -81,9 +88,13 @@ class Scene:
                 priority=HandoffPriorityEnum.MEDIUM,
                 diagnosis_summary="Stable, awaiting discharge.",
                 follow_up_deadline=datetime.utcnow() + timedelta(days=7),
+                illness_severity="STABLE",
+                allergy_status="NONE_KNOWN",
             )
         )
         db.flush()
+        db.add(HandoffFact(id="fact-1", handoff_id="handoff-1", kind="CONTINGENCY", position=0,
+                           payload={"condition": "Fever", "action": "Call the doctor on duty"}))
         db.add(
             HandoffItem(
                 id="item-1",
@@ -91,9 +102,8 @@ class Scene:
                 title="Book clinic visit",
                 item_type=ItemTypeEnum.FOLLOW_UP,
                 assigned_to=self.ids["item_assignee"],
-                status=ItemStatusEnum.COMPLETED
-                if status == HandoffStatusEnum.ACCEPTED
-                else ItemStatusEnum.OPEN,
+                status=ItemStatusEnum.COMPLETED if task == "DONE" else ItemStatusEnum.OPEN,
+                **_offer(self.ids["receiver"], task),
             )
         )
         db.commit()
@@ -149,11 +159,21 @@ MATRIX = {
     ("POST", H + "/accept"):             (row(401, 403, 403, 403, 200, 403, 403, 401), PENDING),
     ("POST", H + "/escalate"):           (row(401, 403, 403, 200, 200, 403, 200, 401), PENDING),
     ("POST", H + "/complete"):           (row(401, 403, 403, 200, 200, 403, 200, 401), ACCEPTED),
-    ("POST", H + "/items"):              (row(401, 403, 403, 201, 201, 403, 201, 401), DRAFT),
+    ("POST", H + "/items"):              (row(401, 403, 403, 201, 403, 403, 201, 401), DRAFT),
     ("GET", H + "/items"):               (row(401, 403, 403, 200, 200, 403, 200, 401), DRAFT),
     ("GET", I):                          (row(401, 403, 403, 200, 200, 200, 200, 401), DRAFT),
-    ("PATCH", I):                        (row(401, 403, 403, 200, 200, 200, 200, 401), DRAFT),
+    ("PATCH", I):                        (row(401, 403, 403, 403, 403, 200, 200, 401), ACCEPTED),
+    ("POST", H + "/return"):             (row(401, 403, 403, 200, 200, 403, 403, 401), PENDING),
+    ("POST", H + "/reassign"):           (row(401, 403, 403, 403, 403, 403, 200, 401), DRAFT),
+    ("POST", I + "/decision"):           (row(401, 403, 403, 403, 200, 403, 403, 401), PENDING),
+    ("POST", I + "/reply"):              (row(401, 403, 403, 403, 403, 200, 403, 401), ACCEPTED),
+    ("POST", I + "/propose"):            (row(401, 403, 403, 403, 403, 200, 403, 401), ACCEPTED),
+    ("POST", I + "/reassign"):           (row(401, 403, 403, 403, 403, 403, 200, 401), DRAFT),
+    ("GET", "/me/tasks"):                (signed_in(200), DRAFT),
 }
+
+TASK_STATE = {I + "/decision": "PROPOSED", I + "/reply": "QUERIED",
+              H + "/complete": "DONE"}
 
 
 def body(method: str, path: str, scene: Scene):
@@ -168,6 +188,12 @@ def body(method: str, path: str, scene: Scene):
         ("POST", H + "/resolve-escalation"): {"action_taken": "Reviewed"},
         ("POST", H + "/items"): helpers.item_body(),
         ("PATCH", I): {"status": "IN_PROGRESS"},
+        ("POST", H + "/accept"): {"override": True, "reason": "Matrix test override"},
+        ("POST", H + "/return"): {"reason": "Wrong patient"},
+        ("POST", H + "/reassign"): {"to": scene.ids["colleague"], "reason": "Cover"},
+        ("POST", I + "/decision"): {"decision": "ACCEPT"},
+        ("POST", I + "/reply"): {"note": "Yes, please take it"},
+        ("POST", I + "/reassign"): {"to": scene.ids["colleague"], "reason": "Cover"},
         ("PATCH", "/users/{user_id}"): {"role": "nurse"},
     }
     return bodies.get((method, path))
@@ -177,7 +203,7 @@ def body(method: str, path: str, scene: Scene):
 @pytest.mark.parametrize("method,path", MATRIX, ids=[f"{m} {p}" for m, p in MATRIX])
 def test_matrix(client, db_session, method, path, actor):
     expected, status = MATRIX[(method, path)]
-    scene = Scene(db_session, status)
+    scene = Scene(db_session, status, TASK_STATE.get(path, "NONE"))
     url = path.format(patient_id="patient-1", handoff_id="handoff-1", item_id="item-1",
                       user_id=scene.ids["unrelated_intern"])
 

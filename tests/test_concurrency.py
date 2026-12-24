@@ -13,10 +13,10 @@ from app.models.escalation_event import EscalationEvent
 from app.models.handoff import Handoff, HandoffStatusEnum
 from app.models.handoff_item import HandoffItem, ItemTypeEnum
 from app.repositories.item_repo import HandoffItemRepository
-from app.services import handoff_service
+from app.services import custody_service
 from app.services.escalation_service import EscalationService
 from app.services.handoff_service import HandoffService
-from app.services.readiness_service import ReadinessService
+from app.services.custody_service import CustodyService
 from tests import helpers
 from tests.helpers import World
 
@@ -45,14 +45,18 @@ def add_item(db, world):
             handoff_id=world.handoff_id,
             title="Late item",
             item_type="OTHER",
-            assigned_to=world.receiver_id,
             user_id=world.sender_id,
         )
 
 
 def transition(db, world, status):
     with unit_of_work(db):
-        HandoffService(db).transition_status(world.handoff_id, status, world.receiver_id)
+        service = HandoffService(db)
+        if status == "COMPLETED":
+            service.complete_handoff(world.handoff_id, world.receiver_id)
+        else:
+            service.accept_handoff(world.handoff_id, world.receiver_id, override=True,
+                                   reason="Concurrency test override")
 
 
 def move_to(file_sessions, world, status):
@@ -125,11 +129,14 @@ def test_item_changes_bump_both_versions(world):
     item = world.add_item()
     assert item["version"] == 1
     assert world.handoff()["version"] == 2
+    world.accept()
+    before = world.handoff()["version"]
+    taken = world.client.get(f"{world.url}/items/{item['id']}", headers=world.receiver).json()["version"]
 
     url = f"{world.url}/items/{item['id']}"
-    for expected_item, expected_handoff in ((2, 3), (3, 4)):
+    for expected_item, expected_handoff in ((taken + 1, before + 1), (taken + 2, before + 2)):
         # the second PATCH repeats the same status and is still a write
-        response = world.client.patch(url, json={"status": "IN_PROGRESS"}, headers=world.sender)
+        response = world.client.patch(url, json={"status": "IN_PROGRESS"}, headers=world.receiver)
         assert response.json()["version"] == expected_item
         assert world.handoff()["version"] == expected_handoff
 
@@ -145,6 +152,7 @@ def mutations(world, item_id, version):
         ("post", f"{world.url}/complete", {}, world.receiver),
         ("post", f"{world.url}/escalate", {"reason": "worse"}, world.sender),
         ("post", f"{world.url}/items", helpers.item_body(), world.sender),
+        ("post", f"{world.url}/return", {"reason": "wrong"}, world.sender),
         ("patch", f"{world.url}/items/{item_id}", {"status": "COMPLETED"}, world.sender),
     ]
 
@@ -163,9 +171,10 @@ def test_stale_expected_version_is_rejected_everywhere(world):
 
 
 def test_current_expected_version_is_accepted(world):
-    assert world.client.post(
-        f"{world.url}/submit", json={"expected_version": 1}, headers=world.sender
+    assert helpers.submit(
+        world.client, world.url, world.sender, expected_version=1
     ).status_code == 200
+    helpers.add_check(world.client, world.handoff_id)
     assert world.client.post(
         f"{world.url}/accept", json={"expected_version": 2}, headers=world.receiver
     ).status_code == 200
@@ -176,15 +185,16 @@ def test_current_expected_version_is_accepted(world):
 
 
 def test_lost_race_during_accept_is_a_409(file_sessions, world, monkeypatch):
-    assert helpers.submit(world.client, f"{world.url}", world.sender).status_code == 200
-    original = ReadinessService.assert_ready
+    world.submit()
+    helpers.add_check(world.client, world.handoff_id)
+    original = CustodyService.load
 
-    def assert_ready_then_lose_race(self, handoff):
-        result = original(self, handoff)
+    def load_then_lose_race(self, handoff, items, people=()):
+        state = original(self, handoff, items, people)
         bump_elsewhere(file_sessions, handoff.id)
-        return result
+        return state
 
-    monkeypatch.setattr(ReadinessService, "assert_ready", assert_ready_then_lose_race)
+    monkeypatch.setattr(CustodyService, "load", load_then_lose_race)
 
     response = world.client.post(f"{world.url}/accept", headers=world.receiver)
 
@@ -192,17 +202,6 @@ def test_lost_race_during_accept_is_a_409(file_sessions, world, monkeypatch):
     assert response.json()["error"] == "VERSION_CONFLICT"
     assert response.json()["details"] == {"current_version": 3}
     assert world.handoff()["status"] == "PENDING_REVIEW"
-
-
-def test_escalating_twice_is_still_compare_and_swap(file_sessions, world):
-    for expected in (2, 3):
-        response = world.client.post(
-            f"{world.url}/escalate", json={"reason": "worse"}, headers=world.sender
-        )
-        assert response.status_code == 200
-        assert world.handoff()["version"] == expected
-    with file_sessions() as db:
-        assert db.query(EscalationEvent).count() == 2
 
 
 def test_sqlite_enforces_foreign_keys_and_waits_for_locks(tmp_path):
@@ -232,7 +231,10 @@ def test_locked_database_is_a_503(file_sessions, world):
 def test_lost_race_on_item_patch_reports_both_versions(file_sessions, world, monkeypatch):
     """The stale row can be the parent, so the item's version alone would mislead."""
     item = world.add_item()
-    original = handoff_service.touch
+    world.accept()
+    before = world.handoff()["version"]
+    taken = world.client.get(f"{world.url}/items/{item['id']}", headers=world.receiver).json()["version"]
+    original = custody_service.touch
     raced = []
 
     def touch_after_losing_race(obj):
@@ -241,14 +243,14 @@ def test_lost_race_on_item_patch_reports_both_versions(file_sessions, world, mon
             bump_elsewhere(file_sessions, world.handoff_id)
         original(obj)
 
-    monkeypatch.setattr(handoff_service, "touch", touch_after_losing_race)
+    monkeypatch.setattr(custody_service, "touch", touch_after_losing_race)
 
     response = world.client.patch(
-        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.sender
+        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.receiver
     )
 
     assert response.status_code == 409
-    assert response.json()["details"] == {"current_version": 1, "handoff_version": 3}
+    assert response.json()["details"] == {"current_version": taken, "handoff_version": before + 1}
 
 
 def two_overdue_handoffs(file_sessions, world) -> list:

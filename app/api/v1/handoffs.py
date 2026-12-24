@@ -95,15 +95,15 @@ async def list_handoffs(
     page = query.order_by(Handoff.created_at.desc(), Handoff.id.desc()).offset(offset).limit(limit)
 
     rows = page.all()
-    locks = {h.id: policy.open_check_id(db, current_user.user_id, h.id) for h in rows}
-    full = iter(handoff_responses(db, [h for h in rows if locks[h.id] is None]))
+    locks = policy.open_checks(db, current_user.user_id, [h.id for h in rows])
+    full = iter(handoff_responses(db, [h for h in rows if h.id not in locks]))
     names = patient_names(db, {h.patient_id for h in rows})
 
     return HandoffList(
         total=query.count(),
         limit=limit,
         offset=offset,
-        items=[next(full) if locks[h.id] is None
+        items=[next(full) if h.id not in locks
                else locked_stub(h, names.get(h.patient_id), locks[h.id]) for h in rows],
     )
 

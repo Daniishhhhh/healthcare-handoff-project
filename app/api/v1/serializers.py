@@ -8,16 +8,17 @@ from typing import List
 from sqlalchemy.orm import Session
 
 from app.auth.schemas import UserResponse
+from app.domain import custody
 from app.models.handoff import Handoff
 from app.models.handoff_fact import HandoffFact
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
+from app.models.receiver_check import CheckStatusEnum, ReceiverCheck
 from app.models.user import User
 from app.schemas.fact import FactResponse
 from app.schemas.handoff import CheckSummary, HandoffResponse
 from app.schemas.item import ItemResponse
 from app.schemas.patient import PatientResponse
-from app.services.custody_service import check_service
 from app.times import utc_iso
 
 
@@ -65,11 +66,38 @@ def patient_names(db: Session, patient_ids: set) -> dict:
     return dict(db.query(Patient.id, Patient.name).filter(Patient.id.in_(patient_ids)).all())
 
 
+def _check_summaries(db: Session, handoffs: List[Handoff]) -> dict:
+    """What CheckService.summary says, for a whole page with one query."""
+    by_id = {h.id: h for h in handoffs}
+    found = {h.id: [] for h in handoffs}
+    if by_id:
+        rows = db.query(ReceiverCheck.id, ReceiverCheck.handoff_id, ReceiverCheck.receiver_id,
+                        ReceiverCheck.content_version, ReceiverCheck.status
+                        ).filter(ReceiverCheck.handoff_id.in_(list(by_id)))
+        for row in rows:
+            if row.receiver_id == by_id[row.handoff_id].assigned_to:
+                found[row.handoff_id].append(row)
+
+    summaries = {}
+    for handoff_id, rows in found.items():
+        current = [r.status for r in rows
+                   if r.content_version == by_id[handoff_id].content_version]
+        failed = current.count(CheckStatusEnum.FAILED)
+        summaries[handoff_id] = CheckSummary(
+            open_check_id=next((r.id for r in rows if r.status == CheckStatusEnum.OPEN), None),
+            passed=CheckStatusEnum.PASSED in current,
+            failed_count=failed,
+            void_count=current.count(CheckStatusEnum.VOID),
+            attempts_left=max(0, custody.MAX_FAILED_CHECKS - failed),
+        )
+    return summaries
+
+
 def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffResponse]:
     emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to, h.responsible_id)})
     facts = _facts(db, [h.id for h in handoffs])
     names = patient_names(db, {h.patient_id for h in handoffs})
-    checks = check_service(db)
+    checks = _check_summaries(db, handoffs)
 
     return [
         HandoffResponse(
@@ -101,7 +129,7 @@ def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffRespo
             content_version=h.content_version,
             acknowledged_warnings=h.acknowledged_warnings,
             override=h.override,
-            check=checks.summary(h) if checks else CheckSummary(),
+            check=checks[h.id],
         )
         for h in handoffs
     ]

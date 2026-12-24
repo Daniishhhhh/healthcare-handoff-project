@@ -117,7 +117,7 @@ def build_states(lab):
     states = {"DRAFT": lab.save()}
     post("submit", w.sender)
     states["PENDING_REVIEW"] = lab.save()
-    post("accept", w.receiver)
+    w.accept_only()
     states["ACCEPTED_open"] = lab.save()
     finish(i1), finish(i2)
     states["ACCEPTED_done"] = lab.save()
@@ -151,7 +151,8 @@ def test_the_person_who_accepts_is_always_the_receiver(lab):
     for at in range(1, 40):
         lab.restore(states["DRAFT"])
         lab.arm(at, lambda: attempt(lab.sessions, readdress_and_submit))
-        r = lab.client.post(f"{w.url}/accept", headers=w.receiver)
+        r = lab.client.post(f"{w.url}/accept", headers=w.receiver,
+                            json={"override": True, "reason": "Race test override"})
         lab.before = None
         after = facts(lab)
         if after["status"] == "ACCEPTED" and after["assigned"] != w.receiver_id:

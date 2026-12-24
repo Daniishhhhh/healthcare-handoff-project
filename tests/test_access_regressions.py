@@ -12,7 +12,7 @@ def w(file_client):
 def test_replaced_receiver_cannot_keep_access_with_a_self_assigned_item(file_client, w):
     """Named by mistake on a DRAFT, the receiver gives themselves a task before the sender corrects it."""
     r = file_client.post(f"{w.url}/items", json=helpers.item_body(), headers=w.receiver)
-    assert r.status_code == 201, r.text
+    assert r.status_code == 403, r.text
     new = helpers.register(file_client, "new@example.com")
     r = file_client.patch(w.url, json={"assigned_to": new, "additional_notes": "ADDED AFTER REMOVAL"}, headers=w.sender)
     assert r.status_code == 200
@@ -28,14 +28,15 @@ def test_replaced_receiver_cannot_keep_access_with_a_self_assigned_item(file_cli
 def test_draft_cannot_be_pushed_to_review_without_submit(file_client, w, who):
     """submit is sender only and gated. escalate + resolve reaches the same status."""
     h = helpers.user(file_client, "admin@example.com", "admin")[1] if who == "admin" else getattr(w, who)
-    file_client.patch(w.url, json={"diagnosis_summary": "Unfinished, asap"}, headers=w.sender)
+    file_client.patch(w.url, json={"facts": [{"kind": "MEDICATION", "payload": {"drug": "Amoxicillin", "action": "START"}}]},
+                      headers=w.sender)
     direct = helpers.submit(file_client, f"{w.url}", h)
     one = file_client.post(f"{w.url}/escalate", json={"reason": "x"}, headers=h)
     two = file_client.post(f"{w.url}/resolve-escalation", json={"action_taken": "x"}, headers=h)
     now = w.handoff()
     edit = file_client.patch(w.url, json={"diagnosis_summary": "Finished"}, headers=w.sender)
     accept = file_client.post(f"{w.url}/accept", headers=w.receiver)
-    print("submit", direct.status_code, direct.json()["error"], "| escalate", one.status_code, "| resolve", two.status_code,
+    print("submit", direct.status_code, direct.json().get("error"), "| escalate", one.status_code, "| resolve", two.status_code,
           "| status", now["status"], "is_ready", now["is_ready"], "| sender edit", edit.status_code, edit.json().get("error"),
           "| accept", accept.status_code, accept.json().get("error"))
     assert now["status"] != "PENDING_REVIEW"

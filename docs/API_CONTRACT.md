@@ -113,7 +113,7 @@ Finding: `{code, level: BLOCK|WARN, field, message, fix}`. `field` looks like `s
 | `POST /handoffs/{id}/reassign` `{to, reason}` | admin; moves responsibility and that person's open tasks |
 
 ## Tasks
-Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_email, proposed_to, transfer_state (NONE|PROPOSED|ACCEPTED|DECLINED|QUERIED), pending_decision (ACCEPT|DECLINE|QUERY|null), transfer_note, reply_note`. `POST .../items` no longer takes an assignee: the creator owns the task, and in a draft it is proposed to the receiver.
+Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_email, proposed_to, transfer_state (NONE|PROPOSED|ACCEPTED|DECLINED|QUERIED), pending_decision (ACCEPT|DECLINE|QUERY|null), transfer_note, reply_note`. `POST .../items` no longer takes an assignee: the creator owns the task, and in a draft it is proposed to the receiver. The receiver cannot add tasks to a draft (403): a replaced receiver must not keep access through a task of their own.
 | Call | Who, when |
 |---|---|
 | `POST /handoffs/{id}/items/{item_id}/decision` `{decision: ACCEPT|DECLINE|QUERY, note?}` | the person it is proposed to. In PENDING_REVIEW it is recorded and can be changed until accepting; after acceptance it takes effect at once. DECLINE and QUERY need a note |
