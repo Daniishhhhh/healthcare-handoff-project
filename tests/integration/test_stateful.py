@@ -9,8 +9,11 @@ HANDOFF_STATEFUL=long runs the long, randomised profile; the default run is repe
 """
 
 import os
+import random
+import secrets
 import uuid
 from collections import Counter
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -31,6 +34,7 @@ from app.models.handoff import Handoff
 from app.models.handoff_item import HandoffItem, ItemStatusEnum
 from app.models.receiver_check import CheckStatusEnum, ReceiverCheck, ReceiverCheckQuestion
 from app.models.user import RoleEnum, User
+from app.services import check_service
 from app.utils import create_access_token
 from tests import helpers
 from tests.integration.common import FACTS
@@ -76,6 +80,10 @@ class Ward(RuleBasedStateMachine):
                 db.close()
 
         app.dependency_overrides[get_db] = database
+        # Hypothesis replays examples, so the questions of a check have to come out the same
+        rng = random.Random(0)
+        check_service.secrets = SimpleNamespace(
+            SystemRandom=lambda: rng, token_hex=secrets.token_hex)
         self.client = TestClient(app, raise_server_exceptions=False)
         self.ids, self.heads, self.urls = {}, {}, []
         with self.sessions() as db:
@@ -91,6 +99,7 @@ class Ward(RuleBasedStateMachine):
 
     def teardown(self):
         app.dependency_overrides.pop(get_db, None)
+        check_service.secrets = secrets
         self.engine.dispose()
 
     # ---------------------------------------------------------------- reading the database
@@ -123,7 +132,7 @@ class Ward(RuleBasedStateMachine):
                         pending_decision=i.pending_decision.value
                         if i.pending_decision else None,
                         done=i.status == ItemStatusEnum.COMPLETED,
-                    ) for i in tasks.order_by(HandoffItem.id)))
+                    ) for i in tasks.order_by(text("handoff_items.rowid"))))
             return found
 
     def audit(self) -> list:
@@ -221,7 +230,7 @@ class Ward(RuleBasedStateMachine):
             self.urls.append(f"/handoffs/{response.json()['id']}")
             return self.urls[-1]
 
-    @initialize(tasks=st.integers(0, 2))
+    @initialize(tasks=st.integers(0, 3))
     def first_handoff(self, tasks):
         url = self.create("receiver")
         for _ in range(tasks):
@@ -270,6 +279,7 @@ class Ward(RuleBasedStateMachine):
     def submit(self, data):
         self.submit_to_review(self.state(data, custody.DRAFT)[0], mostly(data, "sender"))
 
+    @precondition(lambda self: self.has(custody.PENDING_REVIEW))
     @rule(data=st.data())
     def give_back(self, data):
         url, state = self.state(data, custody.PENDING_REVIEW)
@@ -277,17 +287,21 @@ class Ward(RuleBasedStateMachine):
         self.call(who, "POST", f"{url}/return", {"reason": "Please correct"},
                   custody.Return(self.ids[who], "Please correct"))
 
-    @rule(data=st.data(), who=anyone)
-    def escalate(self, data, who):
-        url, _ = self.state(data, custody.PENDING_REVIEW, custody.ACCEPTED)
+    @rule(data=st.data(), who=anyone, then_resolve=st.booleans())
+    def escalate(self, data, who, then_resolve):
+        url, state = self.state(data, custody.PENDING_REVIEW, custody.ACCEPTED)
         self.call(who, "POST", f"{url}/escalate", {"reason": "Worse"},
                   custody.Escalate(self.ids[who], "Worse"))
+        if then_resolve:
+            self.resolve_as(url, self.names[state.sender])
 
     @precondition(lambda self: self.has(custody.ESCALATED))
     @rule(data=st.data())
     def resolve(self, data):
         url, state = self.state(data, custody.ESCALATED)
-        who = mostly(data, self.names[state.sender])
+        self.resolve_as(url, mostly(data, self.names[state.sender]))
+
+    def resolve_as(self, url: str, who: str):
         self.call(who, "POST", f"{url}/resolve-escalation", {"action_taken": "Reviewed"},
                   custody.Resolve(self.ids[who], "Reviewed"))
 
@@ -326,9 +340,13 @@ class Ward(RuleBasedStateMachine):
                 return
             check = self.answer(check, right)
         if give_up and check and check["status"] == "OPEN":
-            who = self.names[state.receiver]
-            self.call(who, "POST", f"/checks/{check['id']}/reopen", None,
-                      custody.ReopenCheck(self.ids[who]))
+            self.reopen(check)
+
+    def reopen(self, check: dict):
+        with self.sessions() as db:
+            who = self.names[db.get(ReceiverCheck, check["id"]).receiver_id]
+        self.call(who, "POST", f"/checks/{check['id']}/reopen", None,
+                  custody.ReopenCheck(self.ids[who]))
 
     # ---------------------------------------------------------------- accepting
 
@@ -343,9 +361,9 @@ class Ward(RuleBasedStateMachine):
         url, state = self.state(data, custody.PENDING_REVIEW, custody.ESCALATED)
         self.accept_as(url, mostly(data, self.names[state.receiver]), override)
 
-    @rule(data=st.data(), decisions=st.lists(st.sampled_from(custody.DECISIONS), min_size=3,
-                                             max_size=3))
-    def take_over(self, data, decisions):
+    @rule(data=st.data(), decisions=st.permutations(custody.DECISIONS),
+          then_finish=st.booleans(), how=st.sampled_from(["check", "reread", "override"]))
+    def take_over(self, data, decisions, then_finish, how):
         """The whole way: submit, decide, pass the check, accept."""
         url, state = self.state(data, custody.DRAFT, custody.PENDING_REVIEW)
         if state.status == custody.DRAFT:
@@ -358,15 +376,32 @@ class Ward(RuleBasedStateMachine):
                    if t.proposed_to == state.receiver and t.transfer_state == custody.PROPOSED]
         for task, decision in zip(offered, decisions * len(offered)):
             self.decide_as(url, task.id, who, decision)
-        check = self.open_check(url, who)
-        while check and check["question"]:
-            check = self.answer(check, True)
-        self.accept_as(url, who, False)
+        if how != "override":
+            check = self.open_check(url, who)
+            if check and how == "reread" and check["status"] == "OPEN":
+                self.reopen(check)
+                check = self.open_check(url, who)
+            while check and check["question"]:
+                check = self.answer(check, True)
+        self.accept_as(url, who, how == "override")
+        # what was queried or declined goes round again
+        for task in self.states()[url.rsplit("/", 1)[1]].tasks:
+            owner = self.names[task.owner]
+            if task.transfer_state == custody.QUERIED:
+                self.reply_as(url, task.id, owner)
+            elif task.transfer_state == custody.DECLINED:
+                self.propose_as(url, task.id, owner)
+        if then_finish:
+            self.finish_all(url)
 
+    @precondition(lambda self: self.has(custody.ACCEPTED))
     @rule(data=st.data())
     def finish(self, data):
+        self.finish_all(self.state(data, custody.ACCEPTED)[0])
+
+    def finish_all(self, url: str):
         """Finish every task and complete."""
-        url, state = self.state(data, custody.ACCEPTED)
+        state = self.states()[url.rsplit("/", 1)[1]]
         for task in state.tasks:
             self.set_status(url, task.id, self.names[task.owner], "COMPLETED")
         who = self.names[state.responsible]
@@ -397,8 +432,11 @@ class Ward(RuleBasedStateMachine):
                               and t.transfer_state == custody.QUERIED):
             url, _, task = found
             who = mostly(data, self.names[task.owner])
-            self.call(who, "POST", f"{url}/items/{task.id}/reply", {"note": "Yes"},
-                      custody.Reply(self.ids[who], task.id, "Yes"))
+            self.reply_as(url, task.id, who)
+
+    def reply_as(self, url, task_id, who):
+        self.call(who, "POST", f"{url}/items/{task_id}/reply", {"note": "Yes"},
+                  custody.Reply(self.ids[who], task_id, "Yes"))
 
     @precondition(lambda self: self.can_propose())
     @rule(data=st.data())
@@ -406,8 +444,11 @@ class Ward(RuleBasedStateMachine):
         if found := self.task(data, self.offerable):
             url, _, task = found
             who = mostly(data, self.names[task.owner])
-            self.call(who, "POST", f"{url}/items/{task.id}/propose", None,
-                      custody.Propose(self.ids[who], task.id))
+            self.propose_as(url, task.id, who)
+
+    def propose_as(self, url, task_id, who):
+        self.call(who, "POST", f"{url}/items/{task_id}/propose", None,
+                  custody.Propose(self.ids[who], task_id))
 
     @rule(data=st.data(), status=st.sampled_from(custody.WORK_STATUSES))
     def work(self, data, status):
@@ -433,10 +474,16 @@ class Ward(RuleBasedStateMachine):
         self.call(who, "POST", f"{url}/reassign", {"to": self.ids[to], "reason": "Cover"},
                   custody.ReassignHandoff(self.ids[who], self.ids[to], "Cover"))
 
-    @rule(user=anyone, active=st.booleans())
-    def switch(self, user, active):
+    @rule(user=anyone, come_back=st.integers(0, 3))
+    def switch(self, user, come_back):
+        """Deactivate, and usually bring back: with people gone for good little happens."""
         if user == "admin":  # the last admin cannot go, and nobody else can bring one back
             return
+        self.set_active(user, False)
+        if come_back:
+            self.set_active(user, True)
+
+    def set_active(self, user: str, active: bool):
         kind = custody.Activate if active else custody.Deactivate
         response = self.call("admin", "PATCH", f"/users/{self.ids[user]}",
                              {"is_active": active},
