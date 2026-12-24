@@ -591,8 +591,21 @@ def _reopen_check(state: State, event: ReopenCheck) -> Tuple[State, Effects]:
 
 # ---------------------------------------------------------------- rules: tasks
 
+def _settled_by(state: State, task: Task, user: str) -> bool:
+    """The task carries the result of this user's own decision."""
+    if task.proposed_to is not None:
+        return False
+    if task.transfer_state == TAKEN:
+        return task.owner == user
+    # a declined task stays with the party who offered it; the other one declined
+    offered_to = state.sender if task.owner == state.receiver else state.receiver
+    return task.transfer_state == DECLINED and user == offered_to != task.owner
+
+
 def _decide(state: State, event: Decide) -> Tuple[State, Effects]:
     task = _find(state, event.task_id)
+    if _settled_by(state, task, event.actor):  # a second click, not an intruder
+        _wrong_state(state, event, "You have already decided this task")
     _allow(event.actor == task.proposed_to, "This task is not proposed to you")
     _in_status(state, event, PENDING_REVIEW, ACCEPTED)
     if task.transfer_state != PROPOSED:
