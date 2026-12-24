@@ -290,6 +290,7 @@ def test_a_passed_check_is_not_replaced():
     (FinishCheck(R, True), "PASSED", "CHECK_PASS"),
     (FinishCheck(R, False), "FAILED", "CHECK_FAIL"),
     (ReopenCheck(R), "VOID", "CHECK_VOID"),
+    (ReopenCheck(R, missed=True), "FAILED", "CHECK_FAIL"),
 ])
 def test_ending_a_check(end, status, action):
     state, effects = effects_of(run(pending(), StartCheck(R, 0)), end)

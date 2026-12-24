@@ -145,7 +145,10 @@ class FinishCheck:
 
 @dataclass(frozen=True, slots=True)
 class ReopenCheck:
+    """`missed`: a first answer in this check was already wrong. Giving up then is a failed
+    check, or a receiver could guess, give up at each miss and never run out of checks."""
     actor: str
+    missed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -571,6 +574,8 @@ def _finish_check(state: State, event: FinishCheck) -> Tuple[State, Effects]:
 
 
 def _reopen_check(state: State, event: ReopenCheck) -> Tuple[State, Effects]:
+    if event.missed:
+        return _end_check(state, event, CHECK_FAILED, "CHECK_FAIL")
     return _end_check(state, event, CHECK_VOID, "CHECK_VOID")
 
 
