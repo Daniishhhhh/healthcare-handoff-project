@@ -221,8 +221,7 @@ class HandoffService:
 
         def record_override(effects):
             if not override:
-                handoff.override = None
-                return
+                return  # an earlier override stays on record for the sender to see
             audit = next(e for e in effects if getattr(e, "action", None) == "ACCEPT_OVERRIDE")
             handoff.override = {"reason": reason, "at": utc_iso(datetime.utcnow()),
                                 "skipped": audit.new["skipped"]}
@@ -242,7 +241,6 @@ class HandoffService:
             handoff.last_readiness_check_at = None
             handoff.readiness_check_result = None
             handoff.acknowledged_warnings = []
-            handoff.override = None
 
         self.custody.run(handoff, [custody.Return(user_id, reason)], reason=reason,
                          finish=forget_the_submission)
@@ -335,6 +333,12 @@ class HandoffService:
         if content:
             if handoff.status != HandoffStatusEnum.DRAFT:
                 raise InvalidStateTransition(handoff.status.value, "UPDATE")
+            if user_id != handoff.created_by:  # also when nothing would change
+                raise Forbidden("Only the sender can edit a handoff")
+            # what is sent as it already is changes nothing: it is no new content
+            content = {k: v for k, v in content.items()
+                       if (getattr(item, k).value if k == "item_type" else getattr(item, k)) != v}
+        if content:
             events.append(custody.EditContent(user_id))
             for field, value in content.items():
                 current = getattr(item, field)

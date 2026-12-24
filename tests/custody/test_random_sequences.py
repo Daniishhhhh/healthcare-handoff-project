@@ -57,9 +57,10 @@ def test_long_random_lives_keep_every_rule(data):
         history += [e for e in effects if isinstance(e, OwnershipChange)]
         # Every change leaves a trace that names who did it.
         assert any(e.by == event.actor for e in effects if isinstance(e, (Audit, OwnershipChange)))
-        # Content changes only by editing a draft or adding a task.
-        assert (state.content_version != before.content_version) == isinstance(
-            event, (EditContent, AddTask))
+        # Content changes only by editing a draft or adding a task to it.
+        assert (state.content_version != before.content_version) == (
+            isinstance(event, EditContent)
+            or isinstance(event, AddTask) and before.status == "DRAFT")
     assert history_problems(state, history) == []
 
 

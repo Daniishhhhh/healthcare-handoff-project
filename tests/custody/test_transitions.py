@@ -164,7 +164,8 @@ def test_a_task_added_after_acceptance_belongs_to_its_creator_and_is_not_propose
     before = accepted()
     state = run(before, AddTask(R, "t1"))
     assert state.tasks == (Task("t1", R),)
-    assert state.content_version == before.content_version + 1
+    # not new content: the receiver must not be able to reset their failed checks this way
+    assert state.content_version == before.content_version
 
 
 def test_a_task_id_is_used_once():

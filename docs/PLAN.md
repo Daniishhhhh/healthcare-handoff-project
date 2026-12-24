@@ -13,7 +13,7 @@ This is the build specification. Request and response shapes are in `docs/API_CO
 - `illness_severity`: STABLE, WATCHER, UNSTABLE; nullable in DRAFT, required to submit
 - `allergy_status`: UNKNOWN (default), NONE_KNOWN, HAS_ALLERGIES
 - `responsible_id` NOT NULL: who is accountable for the patient now. The sender until first acceptance, then the receiver.
-- `content_version`: bumped only when clinical content changes (summary, severity, allergy status, facts, deadline, notes, task title, type, description, due date, task added). `version` stays for compare-and-swap and changes on every write.
+- `content_version`: bumped only when clinical content changes (summary, severity, allergy status, facts, deadline, notes, task title, type, description, due date, task added to a draft). A task added after acceptance does not bump it, and an edit that leaves every value as it was does not either. `version` stays for compare-and-swap and changes on every write.
 - `acknowledged_warnings`: JSON list of `{code, field, reason, user_id, at}`
 
 **handoff_facts**, new: `id, handoff_id, kind, payload (JSON), position, created_at`. Payload validated by kind:

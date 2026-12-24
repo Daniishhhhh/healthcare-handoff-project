@@ -433,10 +433,13 @@ def _add_task(state: State, event: AddTask) -> Tuple[State, Effects]:
     _in_status(state, event, DRAFT, ACCEPTED)
     _valid(all(t.id != event.task_id for t in state.tasks), "task_id", "The task already exists")
     task = Task(event.task_id, event.actor)
+    version = state.content_version
     if state.status == DRAFT:
         task = _offer_to_receiver(task, state.receiver)
-    return (replace(state, tasks=state.tasks + (task,),
-                    content_version=state.content_version + 1),
+        # Only what is added before review is new content. A task added after acceptance
+        # must not be a way to start the count of failed checks again.
+        version += 1
+    return (replace(state, tasks=state.tasks + (task,), content_version=version),
             (OwnershipChange(task.id, None, event.actor, CREATED, event.actor),))
 
 

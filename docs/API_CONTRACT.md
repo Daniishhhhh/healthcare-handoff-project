@@ -95,7 +95,7 @@ An item moves freely between the three statuses while its handoff is not COMPLET
 ## Handoff: new fields
 `illness_severity` (STABLE, WATCHER, UNSTABLE or null), `allergy_status` (UNKNOWN, NONE_KNOWN, HAS_ALLERGIES), `facts: [{id, kind, payload}]`, `responsible_id`, `responsible_email`, `content_version`, `acknowledged_warnings: [{code, field, reason, user_id, at}]`,
 `check: {open_check_id | null, passed: bool, failed_count, void_count, attempts_left}` (about the current content),
-`override: {reason, at, skipped: [...]} | null`.
+`override: {reason, at, skipped: [...]} | null` (the last override; it stays after later accepts and returns).
 - `POST /handoffs` and `PATCH /handoffs/{id}` (sender, DRAFT) accept `illness_severity`, `allergy_status` and `facts: [{kind, payload}]`. Sending `facts` replaces the whole list.
 - Access: sender, receiver, `responsible_id`, admin.
 
