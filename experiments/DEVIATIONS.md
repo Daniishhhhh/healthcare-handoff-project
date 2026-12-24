@@ -1,11 +1,13 @@
 # Deviations from, and clarifications of, docs/EVALUATION.md
 
-Written by the harness author before the first official run of E1. The author did not write
-the gate or the generator. No gate had been run on the benchmark when this was written: the
-harness was developed with stub gates on seed 1 and tried on one hand-written case.
-The E3 entries were written before the first E3 run that was kept.
+Entries 1 to 12 were written by the harness author before the first official run of E1,
+except 8b. The author did not write the gate or the generator. No gate had been run on the
+benchmark when they were written: the harness was developed with stub gates on seed 1 and
+tried on one hand-written case. The E3 entries 9 to 12 were written before the first E3 run
+that was kept. They fill gaps and change no question, metric, seed or sample size.
 
-None of these changes a question, a metric, a seed or a sample size. They fill gaps.
+**Entries 8b and 13 onwards were written on 24 December 2026 after results had been seen,
+13 onwards after an independent review.** They are marked as such.
 
 ## E1
 1. **Matching.** "A finding about the faulty field" is defined in
@@ -56,3 +58,52 @@ None of these changes a question, a metric, a seed or a sample size. They fill g
     attempts. It is assumed to know which line belongs to which question.
 12. **Shared handoffs.** The same 2,000 handoffs and the same random draws are used for
     every p and g at a given n and severity. Settings are therefore not independent.
+
+### After the results (written after a review)
+13. **E3, t\* assumes a shown correction is taken in. Exploratory.** The registered formula
+    t\* = 1 - (b/n)(1 - g) counts a first wrong answer as a miss detected. If a source line
+    shown after a miss is ignored with chance s, the general form is
+    t\* = 1 - (b/n)(1 - g)(1 - s). **With s = t, read-back is never worse than our check at
+    any setting:** the difference in undetected misses is p (1 - t)(n - b + b g), never below
+    zero. Our advantage in the registered table exists only because it assumes that a shown
+    correction is always taken in. We have no data for s or t. The registered formula and
+    table stay; the general form is printed beside them.
+14. **E3, the cheating strategies do not model the present service.** `e3.attempts()` gives
+    each new attempt the history of questions asked, but not the fixed wrong options per
+    question or the text already shown, both of which the service now passes. Its 3-attempt
+    pass rates are for the check without them. Not changed.
+15. **Guess and restart, added.** DECISIONS 21 quotes 97.6% from a simulation that was not
+    kept. `experiments/receiver/restart.py` replays the attack under the old and the present
+    rules. It is exploratory and does not reproduce that figure exactly: the number of checks
+    the old simulation allowed is not recorded.
+
+## E1, reporting added after the results
+16. The text now states the verdicts (H1 holds; H2 fails on both parts), how much of Q1
+    comes from one rule, how many "blocked, but not on the labelled field" cases are blocked
+    on the linked field, and precision over every flagged case. The ablation also counts
+    linked matches. No metric registered before, no rule and no case changed. The row was
+    called "not caught but blocked for something else".
+
+## E2. Custody
+17. **An outcome outside the table.** In "two decisions on one task", one trial of 200 gave
+    the responses `ok, 403` (INSUFFICIENT_PERMISSIONS), with the task accepted and taken
+    once. This happened in both recorded runs of the final build: at commit 08fc7fb
+    (`results/custody_races.json`) and at 795a04d (`results/custody_races_795a04d.json`).
+    The table fixed before the first run allows `ok` with 409 or 503 only, so both count as
+    not allowed. **The table has not been changed.** Cause, from reading
+    `app/domain/custody.py` (`_decide`), not from tracing the trial: the check that the task
+    is proposed to the caller comes before the check of its state, so a second decision that
+    arrives after the task has been taken is refused as 403 instead of 409. H3 (no violation
+    in any of these) is therefore not met without this qualification.
+18. **The search of the final build was not complete.** Both runs stopped at their time
+    limit (`results/custody_builds.json`), so "none found" holds only as far as they went.
+19. **Search limits used** (states, seconds per task bound): original 2000 and 240 for 1 and
+    2 tasks; stabilised 8000 and 900 for 1 and 2 tasks; final 30000, with 780 for 1 task and
+    480 for 2. Race trials: 200. `run_all` now passes these; before, it used the smaller
+    defaults of `compare_builds` and could not repeat the recorded searches.
+20. **Search key changed after the recorded searches.** The key of the final build left out
+    how many checks of the current content had been closed without counting; after two, the
+    next restart fails. So states that behave differently could be merged. The count is now
+    part of the key. The recorded searches were made without it.
+21. **Harness key.** The application now refuses the `SECRET_KEY` that was written in the
+    harness. Each run makes its own.

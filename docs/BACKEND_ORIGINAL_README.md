@@ -1,3 +1,5 @@
+> **Original upstream README, out of date.** Kept for the record. It does not describe the present code; for the API see `docs/API_CONTRACT.md`.
+
 # Healthcare Handoff Backend
 
 Backend for managing patient handoffs in healthcare workflows.
