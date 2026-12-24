@@ -34,6 +34,8 @@ Receivers and task assignees (create and update): an unknown id is 404 `USER_NOT
 ## Patients
 A duplicate MRN is 409 `MRN_ALREADY_EXISTS`.
 
+Patient: `{id, mrn, name, date_of_birth, created_by, created_at, updated_at}`; `date_of_birth` may be null.
+
 | Call | Who |
 |---|---|
 | `GET /patients` | list, scoped |
@@ -53,14 +55,14 @@ Scope: admin sees all. Others see patients they created, or that appear in a han
 | `POST /handoffs/{id}/readiness-check` | sender, receiver, admin |
 | `POST /handoffs/{id}/accept` | receiver only; PENDING_REVIEW only; runs the readiness gate again |
 | `POST /handoffs/{id}/escalate` `{reason}` | sender, receiver, admin; never from COMPLETED (409) |
-| `POST /handoffs/{id}/resolve-escalation` `{action_taken}` | sender, receiver, admin; ESCALATED to PENDING_REVIEW, or to DRAFT (see below) |
+| `POST /handoffs/{id}/resolve-escalation` `{action_taken}` | sender, receiver, admin; ESCALATED to PENDING_REVIEW |
 | `POST /handoffs/{id}/complete` | sender, receiver, admin; ACCEPTED only; 409 `OPEN_ITEMS` with `details.item_ids` while any item is not COMPLETED |
 
-Status changes: DRAFT to PENDING_REVIEW (submit), PENDING_REVIEW to ACCEPTED (accept), ACCEPTED to COMPLETED (complete), any of the first three to ESCALATED (escalate), ESCALATED to PENDING_REVIEW or DRAFT (resolve). COMPLETED is final. Anything else is 409 `INVALID_STATE_TRANSITION`. Escalating an ESCALATED handoff records another event and an audit row, and changes no status. Returning to PENDING_REVIEW or DRAFT clears `accepted_at`.
+Status changes: DRAFT to PENDING_REVIEW (submit), PENDING_REVIEW to ACCEPTED (accept), ACCEPTED to COMPLETED (complete), PENDING_REVIEW or ACCEPTED to ESCALATED (escalate), ESCALATED to PENDING_REVIEW (resolve). COMPLETED is final. Anything else is 409 `INVALID_STATE_TRANSITION`. Escalating a handoff that is already ESCALATED, or a draft, is 409 `INVALID_STATE_TRANSITION`. Returning to PENDING_REVIEW or DRAFT clears `accepted_at`.
 
-Resolve goes to PENDING_REVIEW only for a handoff that was submitted and passes the readiness gate now. Otherwise it goes to DRAFT, where the sender can correct it (deadline, receiver, text) and must submit it again. Clients must read `status` from the response.
+Resolve always returns to PENDING_REVIEW, where the receiver must accept again.
 
-The readiness gate also fails when the receiver's account is not active. `is_ready` is false in DRAFT; afterwards it is updated on submit, accept, resolve and every item change. It does not change by itself when a deadline passes or an account is deactivated, so use readiness-check for the current answer.
+The readiness gate also fails when the receiver's account is not active. `is_ready` is false in DRAFT (return sets it back); afterwards it is updated on submit and every item change, not on accept or resolve. It does not change by itself when a deadline passes or an account is deactivated, so use readiness-check for the current answer.
 
 Replacing the receiver of a draft moves the old receiver's tasks to the new one (audited as REASSIGN). `reason` and `action_taken` are trimmed and must then be 1-255 characters.
 

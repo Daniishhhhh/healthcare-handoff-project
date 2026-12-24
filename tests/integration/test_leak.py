@@ -16,6 +16,7 @@ from app.main import app
 from app.models.receiver_check import CheckStatusEnum, ReceiverCheck, ReceiverCheckQuestion
 from app.models.user import RoleEnum, User
 from tests import helpers
+from tests.check_api.conftest import correct_option, wrong_option
 from tests.integration.common import Ward, ok
 
 # every piece of free text in the handoff is made of words that occur nowhere else
@@ -99,11 +100,13 @@ class Scene:
 
     def scan(self, response) -> None:
         seen = response.text
+        # only the check's own calls may show a question or a source line
+        path = response.request.url.path
+        own = path.startswith("/checks/") or path.endswith("/checks")
         if response.headers.get("content-type", "").startswith("application/json"):
             body = response.json()
-            if isinstance(body, dict):
+            if own and isinstance(body, dict):
                 check = body.get("check", body)
-                # "check" of a handoff is a summary; only a Check has a question
                 if isinstance(check, dict) and check.get("question"):
                     check["question"] = None
                 body.pop("source_line", None)
@@ -234,13 +237,18 @@ def test_every_route_keeps_the_handoff_hidden(scene):
         scene.scan(scene.client.request(method, url, json=body))
 
 
-def test_answering_shows_only_the_next_question_and_the_missed_line(scene):
+@pytest.mark.parametrize("right", [False, True], ids=["missed", "right"])
+def test_answering_shows_only_the_next_question_and_the_missed_line(scene, right):
     check = scene.check
     while check["question"] is not None:
         question = check["question"]
-        response = scene.ward.answer(check, right=False)
+        pick = correct_option if right else wrong_option
+        answered = scene.call("POST", f"/checks/{check['id']}/answers", {
+            "question_id": question["id"], "option_id": pick(scene.db, question["id"])})
+        response = ok(answered)
+        scene.scan(answered)
         check = response["check"]
-        assert response["source_line"]
+        assert bool(response["source_line"]) is not right
         scene.scan(scene.call("GET", f"/checks/{check['id']}"))
         # answering the same question again
         scene.scan(scene.call("POST", f"/checks/{check['id']}/answers", {
@@ -248,7 +256,7 @@ def test_answering_shows_only_the_next_question_and_the_missed_line(scene):
         if check["question"] is not None:
             scene.scan(scene.call("GET", scene.url))
             scene.scan(scene.call("GET", "/handoffs"))
-    assert check["status"] == "FAILED"
+    assert check["status"] == ("PASSED" if right else "FAILED")
 
 
 def test_reopening_shows_nothing_and_unlocks(scene):
