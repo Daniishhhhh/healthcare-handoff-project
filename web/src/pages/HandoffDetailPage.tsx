@@ -9,8 +9,10 @@ import { Layout } from '../components/common/Layout'
 import { Modal } from '../components/common/Modal'
 import { HandoffContent } from '../components/handoffs/HandoffContent'
 import { ItemForm } from '../components/handoffs/ItemForm'
+import { OverrideForm } from '../components/handoffs/OverrideForm'
 import { ReasonForm } from '../components/handoffs/ReasonForm'
 import { ReceiverPanel } from '../components/handoffs/ReceiverPanel'
+import { SafetyRecord } from '../components/handoffs/SafetyRecord'
 import { SubmitPanel } from '../components/handoffs/SubmitPanel'
 import { TaskCard } from '../components/handoffs/TaskCard'
 import { useAuth } from '../hooks/useAuth'
@@ -147,6 +149,8 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           </Button>
         )}
 
+        {(can.sender || can.admin || handoff.override) && <SafetyRecord handoff={handoff} />}
+
         <HandoffContent handoff={handoff} />
 
         <section aria-labelledby="tasks-title" className="space-y-3 rounded-lg bg-white p-6 shadow">
@@ -198,6 +202,15 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
             disabled={!!busy}
             onStartCheck={() => void startCheck()}
             onAccept={() => void act('accept', () => api.accept(id, version), 'Handoff accepted')}
+          />
+        )}
+
+        {can.override && (
+          <OverrideForm
+            disabled={!!busy}
+            onSubmit={(reason) =>
+              run('override', () => api.override(id, reason, version), 'Accepted by override')
+            }
           />
         )}
 
