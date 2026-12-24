@@ -76,6 +76,10 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
     kept. `experiments/receiver/restart.py` replays the attack under the old and the present
     rules. It is exploratory and does not reproduce that figure exactly: the number of checks
     the old simulation allowed is not recorded.
+15b. **Passing without opening the handoff, added.** `experiments/receiver/unread.py` plays the
+    strongest strategies an independent attacker found against the app's own check service. It
+    was written after the attacks had been seen, so it is exploratory. It also compares the
+    present pass rule with a stricter one that the app does not use.
 
 ## E1, reporting added after the results
 16. The text now states the verdicts (H1 holds; H2 fails on both parts), how much of Q1

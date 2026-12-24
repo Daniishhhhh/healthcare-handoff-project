@@ -1,6 +1,6 @@
 """Run every experiment and collect the results.
 
-    python -m experiments.run_all [--only e1,e1_ablation,e3,restart,model,builds,races] [--dev] [--out DIR]
+    python -m experiments.run_all [--only e1,e1_ablation,e3,restart,unread,model,builds,races] [--dev] [--out DIR]
 
 WARNING: without --dev or --only, this runs E1 on the benchmark: the official run.
 
@@ -30,16 +30,18 @@ SECTIONS = (
     ("e1", "E1. Fault benchmark"), ("e1_ablation", "E1, exploratory: each rule's contribution"),
     ("e3", "E3. Receiver check"),
     ("restart", "Exploratory: guess and restart at every miss"),
+    ("unread", "Exploratory: passing without opening the handoff"),
     ("model", "E2. Model exploration of app/domain/custody.py"),
     ("builds", "E2. The same harness on three builds"),
     ("races", "E2. Simultaneous requests and crashes"))
 # working processes of each job: E1 has the original-rules worker; races runs two servers and
 # the worker that calls them; builds is given the whole limit because it is heavy
-WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "restart": 1, "model": 1, "builds": 3,
+WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "restart": 1, "unread": 3, "model": 1, "builds": 3,
            "races": 3}
 WRITERS = {"e1": "experiments.benchmark.score", "e3": "experiments.receiver.e3",
            "e1_ablation": "experiments.benchmark.ablation",
-           "restart": "experiments.receiver.restart"}  # these write <name>.json themselves
+           "restart": "experiments.receiver.restart",
+           "unread": "experiments.receiver.unread"}  # these write <name>.json themselves
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
 FILES = {"builds": "custody_builds", "races": "custody_races"}  # other jobs: <name>.json
 # The limits of the official searches: build, task bounds, states, seconds per bound.
@@ -47,10 +49,11 @@ SEARCHES = (("original", (1, 2), 2000, 240), ("stabilised", (1, 2), 8000, 900),
             ("final", (1,), 30000, 780), ("final", (2,), 30000, 480))
 TRIALS = 200  # per pair of simultaneous requests
 # sections whose numbers depend on app/ as it is now; E1 is bound to the frozen gate instead
-FOLLOWS_APP = ("e3", "restart", "model", "builds", "races")
+FOLLOWS_APP = ("e3", "restart", "unread", "model", "builds", "races")
 TIMEOUT = 900
 # one call of compare_builds searches one SEARCHES entry, at most 2 x 900 s plus extraction
-TIMEOUTS = {"experiments.custody.explore_model": 3600,  # 2 tasks runs without a time limit
+TIMEOUTS = {"experiments.receiver.unread": 3600,
+            "experiments.custody.explore_model": 3600,  # 2 tasks runs without a time limit
             "experiments.custody.compare_builds": 2400, "experiments.custody.races": 3600}
 
 
@@ -253,6 +256,9 @@ def section(name: str, out: Path) -> str:
         body = markdown(data).split("\n", 2)[2]
     elif name == "restart":
         from experiments.receiver.restart import markdown
+        body = markdown(data).split("\n", 2)[2]
+    elif name == "unread":
+        from experiments.receiver.unread import markdown
         body = markdown(data).split("\n", 2)[2]
     else:
         report = data.get("report", {})
