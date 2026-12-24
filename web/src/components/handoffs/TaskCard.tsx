@@ -94,6 +94,8 @@ interface TaskCardProps {
   nameOf: (userId: string) => string | null
   disabled: boolean
   run: Run
+  /** Given to the sender of a draft. */
+  onEdit?: () => void
   children?: React.ReactNode
 }
 
@@ -105,6 +107,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   nameOf,
   disabled,
   run,
+  onEdit,
   children,
 }) => {
   const can = itemPermissions(item, status, user)
@@ -144,6 +147,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         {item.transfer_note && <p className="text-sm">Note: {item.transfer_note}</p>}
         {item.reply_note && <p className="text-sm">Owner's answer: {item.reply_note}</p>}
       </div>
+
+      {onEdit && (
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={onEdit}>
+          Edit task "{item.title}"
+        </Button>
+      )}
 
       {can.work && (
         <Field label={`Progress of "${item.title}"`}>

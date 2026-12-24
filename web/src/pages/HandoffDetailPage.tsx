@@ -22,7 +22,7 @@ import { TaskCard } from '../components/handoffs/TaskCard'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
 import { useRun } from '../hooks/useRun'
-import type { User } from '../types'
+import type { HandoffItem, User } from '../types'
 import { STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
 
@@ -48,6 +48,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const itemsResource = useResource(loadItems)
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog>(null)
+  const [editing, setEditing] = useState<HandoffItem | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
 
@@ -99,7 +100,10 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const can = handoffPermissions(handoff, user)
   const version = handoff.version
   const items = itemsResource.data?.items
-  const close = () => setDialog(null)
+  const close = () => {
+    setDialog(null)
+    setEditing(null)
+  }
 
   const names = new Map([
     [handoff.created_by, handoff.created_by_email],
@@ -172,6 +176,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
                 nameOf={(userId) => names.get(userId) ?? null}
                 disabled={!!busy}
                 run={run}
+                onEdit={can.edit ? () => setEditing(item) : undefined}
               />
             ))}
           </ul>
@@ -269,6 +274,22 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           onCancel={close}
           onAdd={(item) => runInDialog('item', () => api.addItem(id, item), 'Task added')}
         />
+      </Modal>
+
+      <Modal isOpen={!!editing} onClose={close} title="Edit Task">
+        {editing && (
+          <ItemForm
+            item={editing}
+            onCancel={close}
+            onSave={(changes) =>
+              runInDialog(
+                'edit',
+                () => api.editItem(id, editing.id, changes, editing.version),
+                'Task corrected',
+              )
+            }
+          />
+        )}
       </Modal>
 
       <Modal isOpen={dialog === 'escalate'} onClose={close} title="Escalate Handoff">
