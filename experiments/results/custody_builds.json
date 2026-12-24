@@ -193,8 +193,8 @@
     "runs": [
       {
         "max_tasks": 1,
-        "max_states": 2000,
-        "time_limit_seconds": 240.0,
+        "max_states": 8000,
+        "time_limit_seconds": 900.0,
         "complete": true,
         "truncated_by": null,
         "states": 424,
@@ -282,32 +282,32 @@
           "task_reopen": 336
         },
         "build": "stabilised",
-        "seconds": 92.2
+        "seconds": 77.5
       },
       {
         "max_tasks": 2,
-        "max_states": 2000,
-        "time_limit_seconds": 240.0,
-        "complete": false,
-        "truncated_by": "time limit",
-        "states": 1360,
-        "states_not_expanded": 353,
-        "transitions_tried": 33854,
-        "transitions_refused": 17852,
+        "max_states": 8000,
+        "time_limit_seconds": 900.0,
+        "complete": true,
+        "truncated_by": null,
+        "states": 1648,
+        "states_not_expanded": 0,
+        "transitions_tried": 55648,
+        "transitions_refused": 31782,
         "states_by_status": {
-          "ACCEPTED": 183,
-          "COMPLETED": 31,
-          "DRAFT": 436,
-          "ESCALATED": 382,
-          "PENDING_REVIEW": 328
+          "ACCEPTED": 224,
+          "COMPLETED": 80,
+          "DRAFT": 448,
+          "ESCALATED": 448,
+          "PENDING_REVIEW": 448
         },
         "invariants": {
           "I1": {
             "result": "violated",
-            "violating_transitions": 433,
+            "violating_transitions": 616,
             "problems": {
               "an open task's owner is inactive": {
-                "count": 433,
+                "count": 616,
                 "path": [
                   "S:add_task_self",
                   "A:deactivate[S]"
@@ -332,10 +332,10 @@
           },
           "I7": {
             "result": "violated",
-            "violating_transitions": 806,
+            "violating_transitions": 896,
             "problems": {
               "left DRAFT for ESCALATED by escalate": {
-                "count": 806,
+                "count": 896,
                 "path": [
                   "S:escalate"
                 ]
@@ -360,22 +360,22 @@
           "return"
         ],
         "accepted_by_action": {
-          "accept": 74,
-          "activate": 3021,
-          "add_task_for_receiver": 289,
-          "add_task_self": 740,
-          "break_content": 212,
-          "complete": 67,
-          "deactivate": 3021,
-          "escalate": 2186,
-          "fix_content": 212,
-          "resolve": 614,
-          "submit": 92,
-          "task_done": 3520,
-          "task_reopen": 1954
+          "accept": 98,
+          "activate": 4944,
+          "add_task_for_receiver": 294,
+          "add_task_self": 784,
+          "break_content": 224,
+          "complete": 160,
+          "deactivate": 4944,
+          "escalate": 3136,
+          "fix_content": 224,
+          "resolve": 896,
+          "submit": 98,
+          "task_done": 5376,
+          "task_reopen": 2688
         },
         "build": "stabilised",
-        "seconds": 240.3
+        "seconds": 324.1
       }
     ]
   }
