@@ -6,7 +6,7 @@ from datetime import timedelta
 import uuid
 
 from app.db.database import get_db
-from app.db.unit_of_work import unit_of_work
+from app.db.unit_of_work import on_duplicate, unit_of_work
 from app.auth.schemas import SignupRequest, LoginRequest, TokenResponse, UserResponse, HealthCheck
 from app.models.user import User, RoleEnum
 from app.utils import hash_password, verify_password, create_access_token
@@ -26,6 +26,9 @@ from app.dependencies import CurrentUser, get_current_user
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 SELF_ASSIGNABLE_ROLES = (RoleEnum.INTERN, RoleEnum.NURSE)
+
+# Checked when an address is unknown, so that login costs the same either way.
+_UNKNOWN_USER_HASH = hash_password("no account has this password")
 
 
 @router.post("/signup", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -57,7 +60,8 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
             is_active=True,
         )
     
-        user = repo.create(user)
+        with on_duplicate("email", EmailAlreadyExists(request.email)):
+            user = repo.create(user)
     
         audit = AuditService(db)
         audit.log_action(
@@ -68,8 +72,10 @@ async def signup(request: SignupRequest, db: Session = Depends(get_db)):
             new_values=user.to_dict(),
             reason=f"User {user.email} created account",
         )
-    
-    return user_response(user)
+        # built before the commit, so nothing can fail after the change is saved
+        response = user_response(user)
+
+    return response
 
 
 @router.post("/login", response_model=TokenResponse, status_code=status.HTTP_200_OK)
@@ -79,7 +85,8 @@ async def login(request: LoginRequest, db: Session = Depends(get_db)):
     repo = UserRepository(db)
     user = repo.find_by_email(request.email)
     
-    if not user or not verify_password(request.password, user.hashed_password):
+    hashed = user.hashed_password if user else _UNKNOWN_USER_HASH
+    if not verify_password(request.password, hashed) or not user:
         raise InvalidCredentials()
     
     if not user.is_active:

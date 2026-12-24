@@ -3,11 +3,27 @@
 from contextlib import contextmanager
 from typing import Iterator, Optional
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.exceptions import VersionConflict
 from app.models.handoff import Handoff
+
+
+@contextmanager
+def on_duplicate(column: str, error: Exception) -> Iterator[None]:
+    """Raise error if an insert inside loses a race for a unique column.
+
+    The lookup before an insert cannot see a row another request is writing.
+    """
+    try:
+        yield
+    except IntegrityError as exc:
+        reason = str(exc.orig).lower()
+        if "unique" not in reason or column not in reason:
+            raise
+        raise error from None
 
 
 @contextmanager

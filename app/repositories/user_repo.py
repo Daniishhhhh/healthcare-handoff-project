@@ -1,5 +1,6 @@
 """User repository."""
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.models.user import User
 from app.repositories.base import BaseRepository
@@ -13,8 +14,8 @@ class UserRepository(BaseRepository[User]):
         super().__init__(db, User)
 
     def find_by_email(self, email: str) -> Optional[User]:
-        """Find user by email."""
-        return self.db.query(User).filter(User.email == email).first()
+        """Find user by email, ignoring letter case."""
+        return self.db.query(User).filter(func.lower(User.email) == email.lower()).first()
 
     def find_by_role(self, role: str, limit: int = 100) -> list[User]:
         """Find all users with a specific role."""

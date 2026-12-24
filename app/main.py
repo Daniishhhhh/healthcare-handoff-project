@@ -35,7 +35,8 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description="Healthcare Handoff Management Backend",
-        debug=settings.debug,
+        # never debug: it answers a crash with a traceback
+        debug=False,
     )
 
     # CORS middleware

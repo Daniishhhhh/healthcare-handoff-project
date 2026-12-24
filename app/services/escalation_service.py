@@ -9,11 +9,13 @@ import uuid
 from app.db.unit_of_work import unit_of_work
 from app.db.versioning import check_version, touch
 from app.models.handoff import Handoff, HandoffStatusEnum
+from app.models.handoff_item import ItemStatusEnum
 from app.models.escalation_event import EscalationEvent
 from app.repositories.handoff_repo import HandoffRepository
 from app.repositories.item_repo import HandoffItemRepository
 from app.repositories.escalation_repo import EscalationEventRepository
 from app.services.handoff_service import HandoffService
+from app.services.readiness_service import ReadinessService
 from app.exceptions import InvalidStateTransition, ResourceNotFound, VersionConflict
 
 logger = logging.getLogger(__name__)
@@ -75,6 +77,14 @@ class EscalationService:
             # still a write to the handoff
             touch(handoff)
             self.db.flush()
+            self.handoffs.audit_service.log_action(
+                user_id=user_id,
+                entity_type="HANDOFF",
+                entity_id=handoff_id,
+                action="ESCALATE",
+                new_values={"escalation_event_id": event.id},
+                reason=reason,
+            )
         else:
             self.handoffs.transition_status(
                 handoff_id,
@@ -121,6 +131,14 @@ class EscalationService:
                     # status as it is now, not as it was when the job started.
                     if handoff.status not in ACTIVE_STATUSES:
                         continue
+                    # the task may have been finished or moved since it was listed
+                    self.db.refresh(item)
+                    if (
+                        item.status == ItemStatusEnum.COMPLETED
+                        or item.due_date is None
+                        or item.due_date >= datetime.utcnow()
+                    ):
+                        continue
                     event = self.escalate_handoff(
                         handoff_id=handoff.id,
                         triggered_by="AUTO",
@@ -158,7 +176,12 @@ class EscalationService:
         action_taken: str,
         expected_version: Optional[int] = None,
     ) -> Handoff:
-        """ESCALATED back to PENDING_REVIEW, so the receiver must accept again."""
+        """ESCALATED back to PENDING_REVIEW, so the receiver must accept again.
+
+        A handoff the sender never submitted, or one that no longer passes the
+        gate, goes back to DRAFT: only submit takes it to review from there, and
+        the sender can correct it.
+        """
 
         handoff = self.handoffs.require_handoff(handoff_id)
         check_version(handoff, expected_version)
@@ -168,9 +191,18 @@ class EscalationService:
                 handoff.status.value, HandoffStatusEnum.PENDING_REVIEW.value
             )
 
+        target = HandoffStatusEnum.DRAFT
+        # set only by submit and accept, and cleared on the way back to DRAFT
+        if handoff.last_readiness_check_at is not None:
+            result = ReadinessService(self.db).validate_handoff(handoff)
+            if result["is_ready"]:
+                target = HandoffStatusEnum.PENDING_REVIEW
+                handoff.is_ready = True
+                handoff.readiness_check_result = result
+
         return self.handoffs.transition_status(
             handoff_id,
-            HandoffStatusEnum.PENDING_REVIEW,
+            target,
             user_id,
             reason=f"Escalation resolved. Action: {action_taken}",
         )

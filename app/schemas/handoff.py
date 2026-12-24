@@ -3,6 +3,7 @@
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 from typing import Annotated, Optional, List, Union
 from datetime import datetime
+from app.schemas.common import Id
 from app.times import UtcDatetime
 from app.models.handoff import (
     AllergyStatusEnum, HandoffStatusEnum, HandoffPriorityEnum, IllnessSeverityEnum,
@@ -14,8 +15,8 @@ from app.schemas.fact import FactList, FactResponse
 class HandoffCreate(BaseModel):
     """Request body for creating a handoff."""
 
-    patient_id: str = Field(..., description="Patient ID")
-    assigned_to: str = Field(..., description="User ID to assign responsibility to")
+    patient_id: Id = Field(..., description="Patient ID")
+    assigned_to: Id = Field(..., description="User ID to assign responsibility to")
     priority: HandoffPriorityEnum = Field(HandoffPriorityEnum.MEDIUM, description="Handoff priority")
     diagnosis_summary: str = Field(..., min_length=1, max_length=500, description="Diagnosis summary")
     pending_tests: Optional[str] = Field(None, max_length=1000, description="Pending tests/investigations")
@@ -56,7 +57,7 @@ class HandoffPatch(BaseModel):
     and is refused for a required one.
     """
 
-    assigned_to: Optional[str] = None
+    assigned_to: Optional[Id] = None
     priority: Optional[HandoffPriorityEnum] = None
     diagnosis_summary: Optional[str] = Field(None, min_length=1, max_length=500)
     pending_tests: Optional[str] = Field(None, max_length=1000)

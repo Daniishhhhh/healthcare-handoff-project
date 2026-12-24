@@ -2,9 +2,11 @@
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional
 from datetime import datetime
+
+from app.times import UtcDatetime
 
 from app.api.v1.serializers import item_response, item_responses
 from app import policy
@@ -19,15 +21,39 @@ from app.services.handoff_service import HandoffService
 router = APIRouter(prefix="/handoffs", tags=["items"])
 
 
-class ItemStatusUpdate(BaseModel):
-    """Request to update item status."""
-    status: ItemStatusEnum
+class ItemPatch(BaseModel):
+    """Body of PATCH item. A field that is left out is kept."""
+
+    status: Optional[ItemStatusEnum] = None
+    description: Optional[str] = Field(None, max_length=1000)
+    due_date: Optional[UtcDatetime] = None
     expected_version: Optional[int] = None
 
     @field_validator("status", mode="before")
     @classmethod
     def any_case(cls, v):
         return v.upper() if isinstance(v, str) else v
+
+    @field_validator("status", "description", "due_date")
+    @classmethod
+    def not_null(cls, v):
+        # only runs for fields that were sent
+        if v is None:
+            raise ValueError("Leave the field out instead of sending null")
+        return v
+
+    @field_validator("due_date")
+    @classmethod
+    def due_date_must_be_future(cls, v):
+        if v <= datetime.utcnow():
+            raise ValueError("Due date must be in the future")
+        return v
+
+    @model_validator(mode="after")
+    def something_to_change(self):
+        if self.status is None and self.description is None and self.due_date is None:
+            raise ValueError("Send status, description or due_date")
+        return self
 
 
 @router.post("/{handoff_id}/items", response_model=ItemResponse, status_code=status.HTTP_201_CREATED)
@@ -42,7 +68,9 @@ async def add_item(
     service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_participant(current_user, service.require_handoff(handoff_id))
+        # held until the write: see the note in handoffs.py
+        authorised = service.require_handoff(handoff_id)
+        policy.require_participant(current_user, authorised)
         item = service.add_item(
             handoff_id=handoff_id,
             title=request.title,
@@ -53,8 +81,9 @@ async def add_item(
             due_date=request.due_date,
             expected_version=request.expected_version,
         )
-    
-    return item_response(db, item)
+        response = item_response(db, item)
+
+    return response
 
 
 @router.get("/{handoff_id}/items")
@@ -80,11 +109,11 @@ async def list_items(
 async def update_item_status(
     handoff_id: str,
     item_id: str,
-    request: ItemStatusUpdate,
+    request: ItemPatch,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    """Update item status (OPEN -> IN_PROGRESS -> COMPLETED)."""
+    """Change an item's status, or correct its description or due date."""
     
     service = HandoffService(db)
     
@@ -93,16 +122,21 @@ async def update_item_status(
         item = service.require_item(handoff_id, item_id)
         policy.require_item_access(current_user, handoff, item)
     
-        # Update item status
+        # the assignee may move the task along; rewording it is for participants
+        if request.description is not None or request.due_date is not None:
+            policy.require_participant(current_user, handoff)
+
         item = service.update_item_status(
             item_id=item_id,
-            new_status=request.status.value,
+            new_status=request.status.value if request.status else None,
             user_id=current_user.user_id,
-            reason=f"Status updated to {request.status.value}",
             expected_version=request.expected_version,
+            description=request.description,
+            due_date=request.due_date,
         )
-    
-    return item_response(db, item)
+        response = item_response(db, item)
+
+    return response
 
 
 @router.get("/{handoff_id}/items/{item_id}", response_model=ItemResponse)

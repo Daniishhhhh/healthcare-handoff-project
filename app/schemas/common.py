@@ -1,8 +1,14 @@
-"""Text types shared by request schemas."""
+"""Types and limits shared by request schemas."""
 
 from typing import Annotated, Optional
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, StringConstraints
+
+# the largest integer a database offset can hold
+MAX_OFFSET = 2**63 - 1
+
+# ids are UUIDs
+Id = Annotated[str, StringConstraints(max_length=36)]
 
 
 class StrictModel(BaseModel):

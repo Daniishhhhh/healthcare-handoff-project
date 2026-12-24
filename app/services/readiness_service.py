@@ -29,8 +29,17 @@ class ReadinessService:
         "check later",
         "see how it goes",
     )
+    # words may be joined by spaces or any hyphen, and "asap" may be dotted
     VAGUE_PATTERNS = tuple(
-        (phrase, re.compile(r"\b" + r"\s+".join(phrase.split()) + r"\b", re.IGNORECASE))
+        (
+            phrase,
+            re.compile(
+                r"\b(?:a\.s\.a\.p|asap)\b"
+                if phrase == "asap"
+                else r"\b" + r"[\s\-\u2010\u2011]+".join(phrase.split()) + r"\b",
+                re.IGNORECASE,
+            ),
+        )
         for phrase in VAGUE_PHRASES
     )
 
@@ -65,6 +74,10 @@ class ReadinessService:
             failures.append("Follow-up deadline is required")
         elif handoff.follow_up_deadline <= datetime.utcnow():
             failures.append("Follow-up deadline must be in the future")
+
+        # somebody has to be able to accept it
+        if not self._active_users({handoff.assigned_to}):
+            failures.append("The receiver's account is not active")
 
         # Get all items for this handoff
         items = self.item_repo.find_by_handoff(handoff.id)
