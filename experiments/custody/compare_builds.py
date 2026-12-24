@@ -7,7 +7,8 @@ Each build is a `git archive` of its commit in a temporary folder, explored brea
 worker.py in its own process against an in-memory SQLite database. Two paths are merged
 when they reach the same abstract state: status, whether the content passes the gate, active
 users, per task the owner and whether it is completed, and in the final build also the
-proposal, decision, responsible user and receiver check. Merging is an assumption of this
+proposal, decision, responsible user and receiver check, with the failed and freely restarted
+checks of the current content. Merging is an assumption of this
 harness, not a proof that the builds cannot tell the merged states apart.
 """
 

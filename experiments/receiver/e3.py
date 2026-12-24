@@ -9,6 +9,11 @@ missed fact, the expected number of undetected misses is p(n - b) + p b g. The r
 tick comparator covers all n facts and a missed one is ticked unread with probability t:
 p n t. Setting them equal gives t* = 1 - (b/n)(1 - g).
 
+That formula, the registered one, assumes that the source line shown after a miss is always
+taken in. EXPLORATORY, written after a review: if it is ignored with chance s, the check
+leaves p(n - b) + p b g + p b (1 - g) s and t* = 1 - (b/n)(1 - g)(1 - s). With s = t,
+read-back is never worse than the check at any setting.
+
 Every answer goes through start(), answer() and result(). Which wrong option is picked
 cannot change an outcome, so a handoff is replayed once for each pattern of right and wrong
 first answers and the outcome is reused.
@@ -35,6 +40,7 @@ SIZES = (3, 6, 10)
 CHANCES = (0.0, 0.25, 0.5, 0.75)
 SEVERITIES = (STABLE, WATCHER, UNSTABLE)
 TICK_RATES = (0.1, 0.25, 0.5, 0.75, 0.9)
+IGNORED_LINE_RATES = (0.25, 0.5, 0.75)  # s, for the exploratory form of t*
 RUSHED_MISS_RATE = 0.8
 ATTEMPTS = 3
 
@@ -267,6 +273,12 @@ def cheating(seed: int, built: list, n: int, severity: str) -> list:
     return rows
 
 
+def t_star(n: int, b: int, g: float, s: float = 0.0) -> float:
+    """Read-back or tick leaves fewer undetected misses when t < t*. s is the chance that a
+    source line shown after a miss is ignored; the registered formula is s = 0."""
+    return 1 - (b / n) * (1 - g) * (1 - s)
+
+
 def break_even() -> list:
     """t* = 1 - (b/n)(1 - g) for every n and budget. Read-back is better when t < t*."""
     rows = []
@@ -274,7 +286,7 @@ def break_even() -> list:
         for budget in (2, 3, 4):
             b = min(budget, n)
             for g in CHANCES:
-                star = 1 - (b / n) * (1 - g)
+                star = t_star(n, b, g)
                 rows.append({
                     "n": n, "budget": budget, "b": b, "g": g, "t_star": star,
                     "read_back_better_at": [t for t in TICK_RATES if t < star - 1e-9],
@@ -324,6 +336,9 @@ def markdown(report: dict) -> str:
         formula = "no closed form" if x["formula"] is None else f"f {x['formula']:.3f}"
         return f"{x['rate']:.3f} ({formula})"
 
+    lines.extend(["The later attempts here do not get the fixed wrong options per question, "
+                  "or the text already shown, that the service now passes to a new check "
+                  "(`experiments/DEVIATIONS.md`, 14).", ""])
     table("Cheating strategies: pass rate", ["strategy", "n", "severity", "b",
                                              "first attempt", "within 3 attempts"],
           [[c["strategy"], c["n"], c["severity"], c["b"],
@@ -336,6 +351,24 @@ def markdown(report: dict) -> str:
           [[r["n"], r["budget"], r["b"], r["g"], f"{r['t_star']:.3f}",
             ", ".join(map(str, r["read_back_better_at"])) or "-",
             ", ".join(map(str, r["check_better_at"])) or "-"] for r in report["break_even"]])
+
+    lines.extend([
+        "The table above assumes that a correction shown after a miss is always taken in "
+        "(s = 0, where s is the chance that a source line shown after a miss is ignored). "
+        "**With s = t, that is, if a shown line is ignored as often as a highlighted one is "
+        "ticked unread, read-back is never worse than our check at any setting. Our "
+        "advantage in the registered table exists only because it assumes that a shown "
+        "correction is always taken in.**", ""])
+    table("Exploratory, written after a review: t* = 1 - (b/n)(1-g)(1-s)",
+          ["n", "budget", "b", "g", *(f"t* at s = {s}" for s in IGNORED_LINE_RATES),
+           "s = t"],
+          [[r["n"], r["budget"], r["b"], r["g"],
+            *(f"{t_star(r['n'], r['b'], r['g'], s):.3f}" for s in IGNORED_LINE_RATES),
+            "read-back never worse"] for r in report["break_even"]])
+    lines.extend(["Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and "
+                  "read-back p n t. The difference is p (1-t) (n - b + b g), which is never "
+                  "below zero. The simulation does not model a shown line being ignored; this "
+                  "is algebra.", ""])
 
     for model, title in (("independent", "Independent misses"),
                          ("clustered", "Clustered misses (rushed reader)")):

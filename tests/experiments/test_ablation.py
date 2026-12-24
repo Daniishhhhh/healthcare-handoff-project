@@ -1,7 +1,10 @@
 """The exploratory per-rule table. Hand-made findings only; no real rule runs here."""
 
+import json
+
 from experiments.benchmark.ablation import ablate, markdown
 from experiments.benchmark.gates import finding
+from experiments.stats import ROOT
 
 
 def case(variant=None, field=None):
@@ -33,3 +36,17 @@ def test_the_table_says_it_came_after_the_results():
     arm = ablate([case()], [[]])
     assert "after the official results were seen" in markdown(
         {"arms": {"new_gate": arm, "original": arm}})
+
+
+def test_a_catch_on_the_linked_field_is_counted_apart_from_the_strict_ones():
+    linked = case("none_known_but_allergy_listed", "allergy_status")
+    linked["handoff"]["facts"] = [{"id": "a1", "kind": "ALLERGY", "payload": {}}]
+    row = ablate([case(), linked],
+                 [[], [finding("R", "BLOCK", "facts[a1].substance")]])["rules"]["R"]
+    assert (row["catches"], row["catches_linked"]) == (0, 1)
+
+
+def test_the_committed_ablation_still_renders_and_says_it_is_strict():
+    data = json.loads((ROOT / "experiments" / "results" / "e1_ablation.json")
+                      .read_text(encoding="utf-8"))
+    assert "strict matches only" in markdown(data)

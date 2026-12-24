@@ -1,6 +1,6 @@
 """Run every experiment and collect the results.
 
-    python -m experiments.run_all [--only e1,e1_ablation,e3,model,builds,races] [--dev] [--out DIR]
+    python -m experiments.run_all [--only e1,e1_ablation,e3,restart,model,builds,races] [--dev] [--out DIR]
 
 WARNING: without --dev or --only, this runs E1 on the benchmark: the official run.
 
@@ -21,24 +21,35 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from experiments.stats import MASTER_SEED, ROOT, meta
+from experiments.custody.tables import TABLES
+from experiments.stats import MASTER_SEED, ROOT, git, meta
 
 LIMIT = 3
 RESULTS = ROOT / "experiments" / "results"
 SECTIONS = (
     ("e1", "E1. Fault benchmark"), ("e1_ablation", "E1, exploratory: each rule's contribution"),
     ("e3", "E3. Receiver check"),
+    ("restart", "Exploratory: guess and restart at every miss"),
     ("model", "E2. Model exploration of app/domain/custody.py"),
     ("builds", "E2. The same harness on three builds"),
     ("races", "E2. Simultaneous requests and crashes"))
 # working processes of each job: E1 has the original-rules worker; races runs two servers and
 # the worker that calls them; builds is given the whole limit because it is heavy
-WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "model": 1, "builds": 3, "races": 3}
+WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "restart": 1, "model": 1, "builds": 3,
+           "races": 3}
 WRITERS = {"e1": "experiments.benchmark.score", "e3": "experiments.receiver.e3",
-           "e1_ablation": "experiments.benchmark.ablation"}  # these write <name>.json themselves
+           "e1_ablation": "experiments.benchmark.ablation",
+           "restart": "experiments.receiver.restart"}  # these write <name>.json themselves
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
+FILES = {"builds": "custody_builds", "races": "custody_races"}  # other jobs: <name>.json
+# The limits of the official searches: build, task bounds, states, seconds per bound.
+SEARCHES = (("original", (1, 2), 2000, 240), ("stabilised", (1, 2), 8000, 900),
+            ("final", (1,), 30000, 780), ("final", (2,), 30000, 480))
+TRIALS = 200  # per pair of simultaneous requests
+# sections whose numbers depend on app/ as it is now; E1 is bound to the frozen gate instead
+FOLLOWS_APP = ("e3", "restart", "model", "builds", "races")
 TIMEOUT = 900
-# compare_builds alone may use 3 builds x 2 task bounds x 150 s before extracting anything
+# one call of compare_builds searches one SEARCHES entry, at most 2 x 900 s plus extraction
 TIMEOUTS = {"experiments.custody.explore_model": 3600,  # 2 tasks runs without a time limit
             "experiments.custody.compare_builds": 2400, "experiments.custody.races": 3600}
 
@@ -85,7 +96,7 @@ def parsed(done: subprocess.CompletedProcess) -> dict:
     return result
 
 
-def script_report(module: str) -> dict:
+def script_report(module: str, *args: str) -> dict:
     """compare_builds and races write JSON to --out and print only a summary.
 
     The file is new every time: both scripts merge into an existing one, which would pass
@@ -93,7 +104,7 @@ def script_report(module: str) -> dict:
     """
     with tempfile.TemporaryDirectory(prefix="run-all-") as tmp:
         target = Path(tmp) / "report.json"
-        done = command(module, "--out", str(target))
+        done = command(module, *args, "--out", str(target))
         result = {"returncode": done.returncode}
         try:
             result["report"] = json.loads(target.read_text(encoding="utf-8"))
@@ -106,6 +117,27 @@ def script_report(module: str) -> dict:
     return result
 
 
+def builds_report() -> dict:
+    """compare_builds once per entry of SEARCHES, since the limits differ, merged into one."""
+    merged = {"returncode": 0, "report": {}}
+    for build, tasks, states, limit in SEARCHES:
+        part = script_report(SCRIPTS["builds"], "--builds", build,
+                             "--tasks", *map(str, tasks),
+                             "--max-states", str(states), "--time-limit", str(limit))
+        merged["returncode"] = merged["returncode"] or part["returncode"]
+        for key in ("errors", "output"):
+            if key in part:
+                merged[key] = merged.get(key, []) + part[key]
+        for name, entry in part.get("report", {}).items():
+            if name != build and name in merged["report"]:
+                continue
+            old = merged["report"].get(name, {})
+            if "runs" in old and "runs" in entry:
+                entry = {**entry, "runs": old["runs"] + entry["runs"]}
+            merged["report"][name] = entry
+    return merged
+
+
 def not_run(report) -> list:
     """The builds a script says it left out."""
     if not isinstance(report, dict):
@@ -116,7 +148,7 @@ def not_run(report) -> list:
 
 def run_job(name: str, out: Path, dev: bool) -> str:
     began = time.perf_counter()
-    target = out / f"{name}.json"
+    target = out / f"{FILES.get(name, name)}.json"
     if name == "e1_ablation" and dev:
         return f"{name}: skipped, it runs the real rules on the benchmark"
     if name in WRITERS:
@@ -141,7 +173,8 @@ def run_job(name: str, out: Path, dev: bool) -> str:
         elif not (ROOT / (SCRIPTS[name].replace(".", "/") + ".py")).exists():
             return f"{name}: script not present, skipped"
         else:
-            body = script_report(SCRIPTS[name])
+            body = (builds_report() if name == "builds"
+                    else script_report(SCRIPTS[name], "--trials", str(TRIALS)))
             done_code = body["returncode"]
         done = subprocess.CompletedProcess(name, done_code)
         target.write_text(json.dumps({"meta": meta(MASTER_SEED), **body}, indent=1),
@@ -175,15 +208,38 @@ def run_jobs(names: list, job, limit: int = LIMIT) -> list:
         return list(pool.map(weighted, names))
 
 
+def changed_since(commit: str) -> bool:
+    """Has app/ changed since `commit`? False if git cannot tell."""
+    try:
+        git("diff", "--quiet", commit, "--", "app")
+    except subprocess.CalledProcessError as error:
+        return error.returncode == 1
+    except OSError:
+        return False
+    return False
+
+
 def section(name: str, out: Path) -> str:
-    path = out / f"{name}.json"
+    path = out / f"{FILES.get(name, name)}.json"
     if not path.exists():
         return "Not run."
     data = json.loads(path.read_text(encoding="utf-8"))
-    info = data.get("meta", {})
-    head = (f"Commit {info.get('commit')}"
-            f"{' with uncommitted changes' if info.get('uncommitted_changes') else ''}, "
-            f"seed {info.get('seed')}, {info.get('date_utc')} UTC, Python {info.get('python')}.")
+    info = data.get("meta")
+    if info is None and name in SCRIPTS:  # the file the script itself wrote
+        data = {"report": data}
+        head = (f"From `{path.name}`, written by the script itself: it records no date or seed. "
+                "The commit of each build is in the tables.")
+    else:
+        info = info or {}
+        head = (f"Commit {info.get('commit')}"
+                f"{' with uncommitted changes' if info.get('uncommitted_changes') else ''}, "
+                f"seed {info.get('seed')}, {info.get('date_utc')} UTC, "
+                f"Python {info.get('python')}.")
+    final = (data.get("report") or {}).get("final") if name in SCRIPTS else None
+    commit = final.get("ref") if final else (info or {}).get("commit")
+    if name in FOLLOWS_APP and commit and changed_since(commit):
+        head += (f"\n\n**app/ has changed since commit {commit[:7]}: these numbers are not "
+                 "those of the present code.**")
     if data.get("returncode"):
         body = "**FAILED.**\n\n```\n" + "\n".join(data.get("errors", [])) + "\n```"
     elif name == "e1":
@@ -195,11 +251,13 @@ def section(name: str, out: Path) -> str:
     elif name == "e3":
         from experiments.receiver.e3 import markdown
         body = markdown(data).split("\n", 2)[2]
+    elif name == "restart":
+        from experiments.receiver.restart import markdown
+        body = markdown(data).split("\n", 2)[2]
     else:
-        shown = data.get("report", data.get("output"))
-        body = "```json\n" + json.dumps(shown, indent=1) + "\n```"
-        missing = "".join(f"**Build {line}**\n\n" for line in not_run(shown))
-        body = missing + body
+        report = data.get("report", {})
+        missing = "".join(f"**Build {line}**\n\n" for line in not_run(report))
+        body = missing + TABLES[name](report)
     return f"{head}\n\n{body}"
 
 
