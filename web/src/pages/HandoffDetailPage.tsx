@@ -9,7 +9,7 @@ import { Modal } from '../components/common/Modal'
 import { Navbar } from '../components/common/Navbar'
 import { ItemForm } from '../components/handoffs/ItemForm'
 import { ItemList } from '../components/handoffs/ItemList'
-import { ReadinessModal } from '../components/handoffs/ReadinessModal'
+import { SubmitPanel } from '../components/handoffs/SubmitPanel'
 import { ReasonForm } from '../components/handoffs/ReasonForm'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
@@ -18,7 +18,7 @@ import type { Handoff, User } from '../types'
 import { formatDateTime, PRIORITY_LABELS, STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
 
-type Dialog = 'item' | 'escalate' | 'resolve' | 'readiness' | null
+type Dialog = 'item' | 'escalate' | 'resolve' | null
 
 export const HandoffDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -73,15 +73,6 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
     running.current = false
     setBusy('')
     return failure
-  }
-
-  /** Reload after a change made elsewhere; no writes until the new version is here. */
-  const refresh = async () => {
-    running.current = true
-    setBusy('reload')
-    await reload()
-    running.current = false
-    setBusy('')
   }
 
   const act = async (name: string, request: () => Promise<unknown>, success: string) =>
@@ -178,6 +169,21 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
             )}
             {!itemsResource.data && itemsResource.isLoading && <p>Loading tasks...</p>}
           </section>
+
+          {can.edit && itemsResource.data && (
+            <SubmitPanel
+              handoff={handoff}
+              items={itemsResource.data.items}
+              disabled={!!busy}
+              onSubmit={(acknowledgements, at) =>
+                run(
+                  'submit',
+                  () => api.submit(id, acknowledgements, at),
+                  'Submitted for review',
+                )
+              }
+            />
+          )}
         </div>
 
         <div className="space-y-4">
@@ -201,28 +207,6 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               onClick={() => navigate(`/handoffs/${id}/edit`)}
             >
               Edit Draft
-            </Button>
-          )}
-          {can.edit && (
-            <Button
-              variant="secondary"
-              className="w-full"
-              disabled={!!busy}
-              onClick={() => setDialog('readiness')}
-            >
-              Check Readiness
-            </Button>
-          )}
-          {can.edit && (
-            <Button
-              className="w-full"
-              isLoading={busy === 'submit'}
-              disabled={!!busy}
-              onClick={() =>
-                act('submit', () => api.submit(id, [], version), 'Submitted for review')
-              }
-            >
-              Submit for Review
             </Button>
           )}
           {can.review && (
@@ -300,16 +284,6 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
         />
       </Modal>
 
-      {dialog === 'readiness' && (
-        <ReadinessModal
-          handoffId={id}
-          onClose={() => {
-            close()
-            // The check may have updated the handoff.
-            void refresh()
-          }}
-        />
-      )}
     </Layout>
   )
 }
