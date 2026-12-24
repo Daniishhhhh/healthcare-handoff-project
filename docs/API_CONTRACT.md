@@ -137,7 +137,7 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 
 **Check**: `{id, handoff_id, status: OPEN|PASSED|FAILED|VOID|CONSUMED, asked, budget, question: {id, prompt, is_follow_up, options: [{id, text}]} | null}`. "I am not sure" is always the last option.
 
-While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`; in `/me/tasks` such entries come first. No other response or error detail may show content of that handoff.
+An escalation ends an open check (VOID). While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`; in `/me/tasks` such entries come first. No other response or error detail may show content of that handoff.
 
 ## Users
 `PATCH /users/{id}` deactivating someone who owns open tasks or is responsible for an unfinished handoff: 409 `OWNS_OPEN_WORK`.
