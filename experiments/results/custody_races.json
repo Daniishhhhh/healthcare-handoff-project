@@ -444,5 +444,140 @@
         }
       ]
     }
+  },
+  "final": {
+    "ref": "08fc7fb",
+    "build": "final",
+    "races": {
+      "accept/accept": {
+        "trials": 200,
+        "disallowed": 0,
+        "responses_503": 0,
+        "responses_other_5xx": 0,
+        "trials_where_requests_overlapped": 200,
+        "outcomes": {
+          "409, ok -> ACCEPTED, accept records 1": 109,
+          "ok, 409 -> ACCEPTED, accept records 1": 91
+        },
+        "examples_not_allowed": [],
+        "seconds": 37.7
+      },
+      "accept/escalate": {
+        "trials": 200,
+        "disallowed": 0,
+        "responses_503": 0,
+        "responses_other_5xx": 0,
+        "trials_where_requests_overlapped": 200,
+        "outcomes": {
+          "409, ok -> ESCALATED": 198,
+          "ok, 409 -> ACCEPTED": 1,
+          "ok, ok -> ESCALATED": 1
+        },
+        "examples_not_allowed": [],
+        "seconds": 42.5
+      },
+      "complete/add task": {
+        "trials": 200,
+        "disallowed": 0,
+        "responses_503": 0,
+        "responses_other_5xx": 0,
+        "trials_where_requests_overlapped": 200,
+        "outcomes": {
+          "409, ok -> ACCEPTED, open tasks 1": 15,
+          "ok, 409 -> COMPLETED, open tasks 0": 185
+        },
+        "examples_not_allowed": [],
+        "seconds": 32.9
+      },
+      "two decisions on one task": {
+        "trials": 200,
+        "disallowed": 1,
+        "responses_503": 0,
+        "responses_other_5xx": 0,
+        "trials_where_requests_overlapped": 200,
+        "outcomes": {
+          "409, ok -> ACCEPTED, task DECLINED": 112,
+          "ok, 403 -> ACCEPTED, task ACCEPTED  NOT ALLOWED": 1,
+          "ok, 409 -> ACCEPTED, task ACCEPTED": 87
+        },
+        "examples_not_allowed": [
+          {
+            "trial": 0,
+            "responses": [
+              [
+                200,
+                null
+              ],
+              [
+                403,
+                "INSUFFICIENT_PERMISSIONS"
+              ]
+            ],
+            "after": {
+              "status": "ACCEPTED",
+              "tasks": [
+                [
+                  "8072a5df-14c2-4862-87cd-b18bc87575b1",
+                  "d21ff616-8404-4b86-bbdd-ae2cc2d28c85",
+                  "OPEN"
+                ]
+              ],
+              "transfer": [
+                [
+                  "8072a5df-14c2-4862-87cd-b18bc87575b1",
+                  "ACCEPTED"
+                ]
+              ],
+              "audits": 8,
+              "accepted_records": 1,
+              "taken_records": 2,
+              "declined_records": 0
+            }
+          }
+        ],
+        "seconds": 75.0
+      }
+    },
+    "crash_during_accept": {
+      "points": 7,
+      "mixed": 0,
+      "results": [
+        {
+          "point": 1,
+          "name": "after UPDATE receiver_checks",
+          "database": "old state"
+        },
+        {
+          "point": 2,
+          "name": "after UPDATE handoffs",
+          "database": "old state"
+        },
+        {
+          "point": 3,
+          "name": "after UPDATE handoff_items",
+          "database": "old state"
+        },
+        {
+          "point": 4,
+          "name": "after INSERT audit_logs",
+          "database": "old state"
+        },
+        {
+          "point": 5,
+          "name": "after INSERT audit_logs",
+          "database": "old state"
+        },
+        {
+          "point": 6,
+          "name": "before COMMIT",
+          "database": "old state"
+        },
+        {
+          "point": 7,
+          "name": "after COMMIT",
+          "database": "new state"
+        }
+      ]
+    }
   }
 }
