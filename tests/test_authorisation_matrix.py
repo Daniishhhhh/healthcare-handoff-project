@@ -166,7 +166,7 @@ def body(method: str, path: str, scene: Scene):
         ("PATCH", H): handoff,
         ("POST", H + "/escalate"): {"reason": "Condition changed"},
         ("POST", H + "/resolve-escalation"): {"action_taken": "Reviewed"},
-        ("POST", H + "/items"): helpers.item_body(scene.ids["item_assignee"]),
+        ("POST", H + "/items"): helpers.item_body(),
         ("PATCH", I): {"status": "IN_PROGRESS"},
         ("PATCH", "/users/{user_id}"): {"role": "nurse"},
     }

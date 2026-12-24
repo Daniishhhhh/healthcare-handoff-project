@@ -144,7 +144,7 @@ def mutations(world, item_id, version):
         ("post", f"{world.url}/accept", {}, world.receiver),
         ("post", f"{world.url}/complete", {}, world.receiver),
         ("post", f"{world.url}/escalate", {"reason": "worse"}, world.sender),
-        ("post", f"{world.url}/items", helpers.item_body(world.receiver_id), world.sender),
+        ("post", f"{world.url}/items", helpers.item_body(), world.sender),
         ("patch", f"{world.url}/items/{item_id}", {"status": "COMPLETED"}, world.sender),
     ]
 
@@ -176,7 +176,7 @@ def test_current_expected_version_is_accepted(world):
 
 
 def test_lost_race_during_accept_is_a_409(file_sessions, world, monkeypatch):
-    assert world.client.post(f"{world.url}/submit", headers=world.sender).status_code == 200
+    assert helpers.submit(world.client, f"{world.url}", world.sender).status_code == 200
     original = ReadinessService.assert_ready
 
     def assert_ready_then_lose_race(self, handoff):

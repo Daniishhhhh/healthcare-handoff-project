@@ -62,7 +62,7 @@ def test_lone_surrogate_patch_handoff(world, field):
 
 @pytest.mark.parametrize("field", ["title", "description", "assigned_to", "item_type", "due_date"])
 def test_lone_surrogate_item(world, field):
-    body = helpers.item_body(world.receiver_id)
+    body = helpers.item_body()
     body[field] = "@@"
     r = raw(world.client, "POST", f"{world.url}/items", json.dumps(body).replace("@@", "x" + SUR), world.sender)
     assert r.status_code < 500, (r.status_code, r.text)

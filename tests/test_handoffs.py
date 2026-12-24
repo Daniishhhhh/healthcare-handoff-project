@@ -274,7 +274,7 @@ def test_accept_handoff_success(client):
         diagnosis_summary="Patient has stable hypertension. BP controlled on lisinopril."
     ).json()["id"]
 
-    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
+    helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
     resp = client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
     assert resp.status_code == 200
     assert resp.json()["status"] == "ACCEPTED"
@@ -312,7 +312,7 @@ def test_accept_handoff_not_ready_fails(client):
     ).json()["id"]
 
     # the gate stops it at submit, before the receiver ever sees it
-    resp = client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
+    resp = helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
     assert resp.status_code == 409
     assert resp.json()["error"] == "HANDOFF_NOT_READY"
 
@@ -353,7 +353,7 @@ def test_complete_handoff_success(client):
     ).json()["id"]
 
     # First submit and accept the handoff
-    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
+    helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
     client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
 
     # Then complete it
@@ -375,7 +375,7 @@ def test_complete_handoff_by_creator(client):
         diagnosis_summary="Stable patient discharged after observation."
     ).json()["id"]
 
-    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
+    helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
     client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=creator_headers)
     assert resp.status_code == 200
@@ -394,7 +394,7 @@ def test_complete_handoff_unrelated_user_forbidden(client):
         client, creator_headers, patient_id, assignee_id,
         diagnosis_summary="Stable patient, ready to discharge."
     ).json()["id"]
-    client.post(f"/handoffs/{handoff_id}/submit", headers=creator_headers)
+    helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
     client.post(f"/handoffs/{handoff_id}/accept", headers=assignee_headers)
 
     resp = client.post(f"/handoffs/{handoff_id}/complete", headers=unrelated_headers)

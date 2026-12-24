@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime, timedelta
 
 from app.db.database import get_db
+from app.models.handoff import Handoff
+from app.models.receiver_check import CheckStatusEnum, ReceiverCheck
 from app.models.user import RoleEnum, User
 from app.utils import hash_password
 
@@ -60,12 +62,43 @@ def handoff_body(patient_id: str, assignee_id: str, **extra) -> dict:
         "assigned_to": assignee_id,
         "diagnosis_summary": "Stable, awaiting discharge.",
         "follow_up_deadline": future(),
+        "illness_severity": "STABLE",
+        "allergy_status": "NONE_KNOWN",
+        "facts": [{"kind": "CONTINGENCY", "payload": {
+            "condition": "Temperature above 38.0 C", "action": "Call the doctor on duty"}}],
         **extra,
     }
 
 
-def item_body(assignee_id: str, **extra) -> dict:
-    return {"title": "Follow up", "item_type": "FOLLOW_UP", "assigned_to": assignee_id, **extra}
+def item_body(**extra) -> dict:
+    return {"title": "Follow up", "item_type": "FOLLOW_UP", **extra}
+
+
+def submit(client, url: str, headers: dict, **body):
+    """Submit, giving a reason for every warning the gate reports."""
+    found = client.post(f"{url}/readiness-check", headers=headers)
+    warnings = found.json().get("warnings", []) if found.status_code == 200 else []
+    body["acknowledgements"] = [
+        {"code": w["code"], "field": w["field"], "reason": "Checked for this test"}
+        for w in warnings
+    ]
+    return client.post(f"{url}/submit", json=body, headers=headers)
+
+
+def add_check(client, handoff_id: str, status: str = "PASSED") -> str:
+    """A receiver check on the current content, written straight to the database."""
+    sessions = client.app.dependency_overrides[get_db]()
+    db = next(sessions)
+    try:
+        handoff = db.get(Handoff, handoff_id)
+        check = ReceiverCheck(
+            id=str(uuid.uuid4()), handoff_id=handoff_id, receiver_id=handoff.assigned_to,
+            content_version=handoff.content_version, status=CheckStatusEnum(status), budget=2)
+        db.add(check)
+        db.commit()
+        return check.id
+    finally:
+        sessions.close()
 
 
 class World:
@@ -88,19 +121,33 @@ class World:
         self.url = f"/handoffs/{self.handoff_id}"
 
     def add_item(self, **extra) -> dict:
+        """The sender's task; in a draft it is proposed to the receiver."""
         response = self.client.post(
-            f"{self.url}/items", json=item_body(self.receiver_id, **extra), headers=self.sender
+            f"{self.url}/items", json=item_body(**extra), headers=self.sender
         )
         assert response.status_code == 201, response.text
         return response.json()
 
+    def submit(self) -> dict:
+        response = submit(self.client, self.url, self.sender)
+        assert response.status_code == 200, response.text
+        return response.json()
+
     def accept(self) -> dict:
         """Submit as the sender, then accept as the receiver."""
-        response = self.client.post(f"{self.url}/submit", headers=self.sender)
-        assert response.status_code == 200, response.text
+        self.submit()
         return self.accept_only()
 
     def accept_only(self) -> dict:
+        """Take every proposed task, pass the check and accept."""
+        items = self.client.get(f"{self.url}/items", headers=self.receiver).json()["items"]
+        for item in items:
+            if item["transfer_state"] == "PROPOSED":
+                decided = self.client.post(
+                    f"{self.url}/items/{item['id']}/decision",
+                    json={"decision": "ACCEPT"}, headers=self.receiver)
+                assert decided.status_code == 200, decided.text
+        add_check(self.client, self.handoff_id)
         response = self.client.post(f"{self.url}/accept", headers=self.receiver)
         assert response.status_code == 200, response.text
         return response.json()

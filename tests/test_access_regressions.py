@@ -11,7 +11,7 @@ def w(file_client):
 
 def test_replaced_receiver_cannot_keep_access_with_a_self_assigned_item(file_client, w):
     """Named by mistake on a DRAFT, the receiver gives themselves a task before the sender corrects it."""
-    r = file_client.post(f"{w.url}/items", json=helpers.item_body(w.receiver_id), headers=w.receiver)
+    r = file_client.post(f"{w.url}/items", json=helpers.item_body(), headers=w.receiver)
     assert r.status_code == 201, r.text
     new = helpers.register(file_client, "new@example.com")
     r = file_client.patch(w.url, json={"assigned_to": new, "additional_notes": "ADDED AFTER REMOVAL"}, headers=w.sender)
@@ -29,7 +29,7 @@ def test_draft_cannot_be_pushed_to_review_without_submit(file_client, w, who):
     """submit is sender only and gated. escalate + resolve reaches the same status."""
     h = helpers.user(file_client, "admin@example.com", "admin")[1] if who == "admin" else getattr(w, who)
     file_client.patch(w.url, json={"diagnosis_summary": "Unfinished, asap"}, headers=w.sender)
-    direct = file_client.post(f"{w.url}/submit", headers=h)
+    direct = helpers.submit(file_client, f"{w.url}", h)
     one = file_client.post(f"{w.url}/escalate", json={"reason": "x"}, headers=h)
     two = file_client.post(f"{w.url}/resolve-escalation", json={"action_taken": "x"}, headers=h)
     now = w.handoff()
@@ -42,7 +42,7 @@ def test_draft_cannot_be_pushed_to_review_without_submit(file_client, w, who):
 
 
 def test_receiver_cannot_take_over_a_draft_the_sender_never_submitted(file_client, w):
-    assert file_client.post(f"{w.url}/submit", headers=w.receiver).status_code == 403
+    assert helpers.submit(file_client, f"{w.url}", w.receiver).status_code == 403
     file_client.post(f"{w.url}/escalate", json={"reason": "x"}, headers=w.receiver)
     file_client.post(f"{w.url}/resolve-escalation", json={"action_taken": "x"}, headers=w.receiver)
     r = file_client.post(f"{w.url}/accept", headers=w.receiver)
@@ -82,7 +82,7 @@ def test_receiver_replaced_mid_request_cannot_add_an_item(file_client, file_sess
     new = helpers.register(file_client, "new@example.com")
     _between_check_and_write(monkeypatch, "add_item", _as_another_worker(
         file_sessions, lambda s: s.update_handoff(w.handoff_id, w.sender_id, assigned_to=new)))
-    r = file_client.post(f"{w.url}/items", json=helpers.item_body(w.receiver_id), headers=w.receiver)
+    r = file_client.post(f"{w.url}/items", json=helpers.item_body(), headers=w.receiver)
     p = file_client.get(f"/patients/{w.patient_id}", headers=w.receiver)
     print("add item", r.status_code, r.json().get("error"), "| receiver now", w.handoff()["assigned_to"] == new, "| patient", p.status_code)
     assert r.status_code in (403, 409) and p.status_code == 403

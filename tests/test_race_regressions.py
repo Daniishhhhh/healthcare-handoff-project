@@ -87,7 +87,7 @@ def requests_for(w, i1, i2):
         "escalate": post("escalate", w.sender, {"reason": "A"}),
         "resolve": post("resolve-escalation", w.sender, {"action_taken": "A"}),
         "complete": post("complete", w.receiver),
-        "add_item": post("items", w.sender, helpers.item_body(w.receiver_id, title="A")),
+        "add_item": post("items", w.sender, helpers.item_body(title="A")),
         "finish_1": item(i1, "COMPLETED"),
         "reopen_1": item(i1, "OPEN"),
         "start_2": item(i2, "IN_PROGRESS"),

@@ -67,7 +67,7 @@ def deactivate_item_owner(file_sessions, world, item_type, priority=None):
         assert response.status_code == 200, response.text
     response = world.client.post(
         f"{world.url}/items",
-        json=helpers.item_body(owner_id, item_type=item_type),
+        json=helpers.item_body(item_type=item_type),
         headers=world.sender,
     )
     assert response.status_code == 201, response.text

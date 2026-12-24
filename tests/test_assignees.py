@@ -30,7 +30,7 @@ def update(world, receiver_id):
 
 
 def add_task(world, assignee_id):
-    body = helpers.item_body(assignee_id)
+    body = helpers.item_body()
     return world.client.post(f"{world.url}/items", json=body, headers=world.sender)
 
 

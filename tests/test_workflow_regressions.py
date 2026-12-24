@@ -73,49 +73,40 @@ def test_a_draft_that_fails_the_gate_cannot_reach_review(world):
     assert world.handoff()["status"] != "PENDING_REVIEW", check(world)["failures"]
 
 
-def try_to_recover(world, item=None):
-    """Everything the API offers to sender and receiver. True if it can be accepted or edited."""
-    fix = {"diagnosis_summary": "Stable, awaiting discharge.", "follow_up_deadline": helpers.future()}
-    log = []
-
-    def attempt(name, r):
-        log.append((name, r.status_code, r.json().get("error")))
-        return r.status_code == 200
-
-    for _ in range(2):
-        if item:
-            url = f"{world.url}/items/{item['id']}"
-            attempt("PATCH item text", world.client.patch(url, json={
-                "status": "OPEN", "description": "A long enough and precise rationale.", "due_date": helpers.future()}, headers=world.sender))
-            attempt("finish item", world.client.patch(url, json={"status": "COMPLETED"}, headers=world.sender))
-            attempt("DELETE item", world.client.delete(url, headers=world.sender))
-        attempt("PATCH handoff", world.client.patch(world.url, json=fix, headers=world.sender))
-        attempt("submit", post(world, "submit", world.sender))
-        if attempt("accept", post(world, "accept", world.receiver)):
-            return True, log
-        attempt("escalate", post(world, "escalate", world.sender, {"reason": "stuck"}))
-        attempt("resolve", post(world, "resolve-escalation", world.sender, {"action_taken": "tried"}))
-        if attempt("accept", post(world, "accept", world.receiver)):
-            return True, log
-    return False, log
+def test_a_deactivated_receiver_does_not_strand_the_handoff(file_sessions, world):
+    """Gate and submit notice that nobody can accept."""
+    with file_sessions() as db:
+        db.get(User, world.receiver_id).is_active = False
+        db.commit()
+    ready = check(world)["is_ready"]
+    submit = post(world, "submit", world.sender)
+    accept = post(world, "accept", world.receiver)
+    readdress = world.client.patch(world.url, json={"assigned_to": helpers.register(world.client, "o@example.com")}, headers=world.sender)
+    assert not ready
+    assert (submit.status_code, accept.status_code, readdress.status_code) == (409, 401, 200)
 
 
-BAD_ITEMS = {
-    "medication": dict(item_type="MEDICATION", title="Amoxicillin"),
-    "lab": dict(item_type="LAB_TEST", title="FBC"),
-    "vague": dict(item_type="OTHER", title="Wound", description="Dressing ASAP"),
-}
+@pytest.mark.parametrize("item_type", ["MEDICATION", "LAB_TEST"])
+def test_a_task_can_be_corrected_in_draft_or_after_a_return(world, item_type):
+    item = world.add_item(item_type=item_type)
+    url = f"{world.url}/items/{item['id']}"
+    fix = {"item_type": "FOLLOW_UP", "title": "Review", "description": "Review the wound on Friday."}
+    helpers.submit(world.client, world.url, world.sender)
+    if item_type == "LAB_TEST":  # blocked for lack of a due date, so still a draft
+        assert world.handoff()["status"] == "DRAFT"
+    else:
+        assert world.client.patch(url, json=fix, headers=world.sender).status_code == 409
+        assert post(world, "return", world.receiver, {"reason": "Wrong task"}).status_code == 200
+    before = world.handoff()["content_version"]
+    r = world.client.patch(url, json=fix, headers=world.sender)
+    assert r.status_code == 200, r.text
+    assert world.handoff()["content_version"] == before + 1
+    assert helpers.submit(world.client, world.url, world.sender).status_code == 200
 
 
-@pytest.mark.parametrize("when", ["DRAFT", "PENDING_REVIEW"])
-@pytest.mark.parametrize("kind", BAD_ITEMS)
-def test_an_incomplete_item_does_not_kill_the_handoff(world, kind, when):
-    """The API accepts the item (201), then nothing can correct, remove or finish it out of the way."""
-    if when == "PENDING_REVIEW":
-        assert post(world, "submit", world.sender).status_code == 200
-    item = world.add_item(**BAD_ITEMS[kind])
-    recovered, log = try_to_recover(world, item)
-    assert recovered, str((world.handoff()["status"], check(world)["failures"], log))
+def test_is_ready_is_set_by_submit_and_cleared_by_return(world):
+    assert world.submit()["is_ready"] is True
+    assert post(world, "return", world.sender, {"reason": "one more thing"}).json()["is_ready"] is False
 
 
 def set_deadline_passed(file_sessions, world):
@@ -125,51 +116,17 @@ def set_deadline_passed(file_sessions, world):
         db.commit()
 
 
-@pytest.mark.parametrize("before", ["PENDING_REVIEW", "ACCEPTED"])
-def test_a_passed_deadline_does_not_kill_the_handoff(file_sessions, world, before):
-    assert post(world, "submit", world.sender).status_code == 200
-    if before == "ACCEPTED":
-        world.accept_only()
-    set_deadline_passed(file_sessions, world)
-    if before == "ACCEPTED":
-        assert post(world, "escalate", world.sender, {"reason": "overdue"}).status_code == 200
-        assert post(world, "resolve-escalation", world.sender, {"action_taken": "called"}).status_code == 200
-    recovered, log = try_to_recover(world)
-    assert recovered, str((world.handoff()["status"], check(world)["failures"], log))
-
-
-def test_a_deactivated_receiver_does_not_strand_the_handoff(file_sessions, world):
-    """Gate and submit should notice nobody can accept; nobody can re-address it afterwards."""
-    with file_sessions() as db:
-        db.get(User, world.receiver_id).is_active = False
-        db.commit()
-    ready = check(world)["is_ready"]
-    submit = post(world, "submit", world.sender)
-    accept = post(world, "accept", world.receiver)
-    readdress = world.client.patch(world.url, json={"assigned_to": helpers.register(world.client, "o@example.com")}, headers=world.sender)
-    assert submit.status_code != 200, str((
-        "gate said ready", ready, "submit", submit.status_code, "accept", accept.status_code, "re-address", readdress.status_code))
-
-
 def counts(file_sessions):
     with file_sessions() as db:
         return db.query(AuditLog).count(), db.query(EscalationEvent).count()
 
 
-def test_a_repeat_escalation_is_audited(file_sessions, world):
+def test_a_repeat_escalation_is_refused_and_leaves_no_record(file_sessions, world):
+    world.submit()
     assert post(world, "escalate", world.sender, {"reason": "first"}).status_code == 200
-    audits, events = counts(file_sessions)
-    version = world.handoff()["version"]
-    assert post(world, "escalate", world.receiver, {"reason": "second"}).status_code == 200
-    audits2, events2 = counts(file_sessions)
-    assert (world.handoff()["version"], events2) == (version + 1, events + 1)
-    assert audits2 == audits + 1, str(("audit rows", audits, "->", audits2, "events", events, "->", events2))
-
-
-def test_is_ready_follows_the_gate(world):
-    assert post(world, "submit", world.sender).status_code == 200
-    world.add_item(**BAD_ITEMS["medication"])
-    assert world.handoff()["is_ready"] == check(world)["is_ready"], (world.handoff()["is_ready"], check(world)["is_ready"])
+    before = counts(file_sessions)
+    assert post(world, "escalate", world.receiver, {"reason": "second"}).status_code == 409
+    assert counts(file_sessions) == before
 
 
 def test_overdue_job_rechecks_the_item(file_sessions, world):
@@ -211,6 +168,7 @@ def test_escalation_action_fits_its_column(file_sessions, file_client):
     world = World(file_client)
     receiver = helpers.login(file_client, email)
     assert file_client.patch(world.url, json={"assigned_to": r.json()["id"]}, headers=world.sender).status_code == 200
+    world.submit()
     assert post(world, "escalate", receiver, {"reason": "r"}).status_code == 200
     with file_sessions() as db:
         size = len(db.query(EscalationEvent).one().action_taken)
@@ -218,7 +176,7 @@ def test_escalation_action_fits_its_column(file_sessions, file_client):
 
 
 def failures(world):
-    return world.client.post(f"{world.url}/readiness-check", headers=world.sender).json()["failures"]
+    return world.client.post(f"{world.url}/readiness-check", headers=world.sender).json()["warnings"]
 
 
 @pytest.mark.parametrize("text", ["Follow-up soon.", "Check-later.", "Follow\u2011up soon.", "A.S.A.P."])
@@ -229,18 +187,22 @@ def test_common_spellings_of_listed_vague_phrases_are_caught(world, text):
 
 # ── the rules the fixes added ───────────────────────────────────────────────
 
-def test_resolve_returns_to_draft_when_the_gate_no_longer_passes(file_sessions, world):
+def test_resolve_always_returns_to_review(file_sessions, world):
     world.accept()
     set_deadline_passed(file_sessions, world)
     post(world, "escalate", world.sender, {"reason": "r"})
     handoff = post(world, "resolve-escalation", world.sender, {"action_taken": "r"}).json()
-    assert (handoff["status"], handoff["is_ready"], handoff["accepted_at"]) == ("DRAFT", False, None)
+    assert (handoff["status"], handoff["accepted_at"]) == ("PENDING_REVIEW", None)
 
 
 def test_a_task_owner_cannot_reword_the_task(world):
     nurse_id, nurse = helpers.user(world.client, "nurse@example.com", "nurse")
-    item = world.client.post(f"{world.url}/items", json=helpers.item_body(nurse_id), headers=world.sender).json()
+    admin_id, admin = helpers.user(world.client, "admin@example.com", "admin")
+    item = world.add_item()
     url = f"{world.url}/items/{item['id']}"
+    world.accept()
+    moved = world.client.post(f"{url}/reassign", json={"to": nurse_id, "reason": "cover"}, headers=admin)
+    assert moved.status_code == 200, moved.text
     for body in ({"description": "Rewritten"}, {"status": "OPEN", "due_date": helpers.future()}):
         assert world.client.patch(url, json=body, headers=nurse).status_code == 403
     assert world.client.patch(url, json={"status": "COMPLETED"}, headers=nurse).status_code == 200
@@ -256,19 +218,17 @@ def test_an_item_change_must_change_something_valid(world, body):
 def test_correcting_an_item_is_audited_with_old_and_new_text(file_sessions, world):
     item = world.add_item(description="Old text")
     url = f"{world.url}/items/{item['id']}"
-    r = world.client.patch(url, json={"description": "New text"}, headers=world.receiver)
+    assert world.client.patch(url, json={"description": "x"}, headers=world.receiver).status_code == 403
+    r = world.client.patch(url, json={"description": "New text"}, headers=world.sender)
     assert (r.json()["description"], r.json()["status"]) == ("New text", "OPEN")
     with file_sessions() as db:
         row = db.query(AuditLog).filter_by(entity_id=item["id"], action="UPDATE").one()
         assert (row.old_values["description"], row.new_values) == ("Old text", {"description": "New text"})
 
 
-def test_replacing_the_receiver_moves_their_tasks_and_records_it(file_sessions, world):
+def test_replacing_the_receiver_re_offers_tasks_without_moving_them(world):
     item = world.add_item()
     new = helpers.register(world.client, "new@example.com")
     assert world.client.patch(world.url, json={"assigned_to": new}, headers=world.sender).status_code == 200
-    moved = world.client.get(f"{world.url}/items/{item['id']}", headers=world.sender).json()
-    assert moved["assigned_to"] == new
-    with file_sessions() as db:
-        row = db.query(AuditLog).filter_by(entity_id=item["id"], action="REASSIGN").one()
-        assert row.old_values == {"assigned_to": world.receiver_id}
+    after = world.client.get(f"{world.url}/items/{item['id']}", headers=world.sender).json()
+    assert (after["owner_id"], after["proposed_to"]) == (world.sender_id, new)

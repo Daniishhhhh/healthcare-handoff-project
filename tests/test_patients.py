@@ -124,7 +124,7 @@ def test_get_patient_nurse_with_a_task_can_read(client, auth_headers):
     )
     item = client.post(
         f"/handoffs/{handoff.json()['id']}/items",
-        json=helpers.item_body(nurse_id),
+        json=helpers.item_body(),
         headers=auth_headers,
     )
     assert item.status_code == 201, item.text

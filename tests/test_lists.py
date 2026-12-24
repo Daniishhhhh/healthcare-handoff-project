@@ -64,7 +64,7 @@ def test_a_task_owner_sees_the_entry_once(world, url):
     owner_id, owner = helpers.user(world.client, "owner@example.com", "nurse")
     for _ in range(2):
         response = world.client.post(
-            f"{world.url}/items", json=helpers.item_body(owner_id), headers=world.sender
+            f"{world.url}/items", json=helpers.item_body(), headers=world.sender
         )
         assert response.status_code == 201, response.text
 
@@ -119,7 +119,7 @@ def test_newest_comes_first(world):
 
 def test_handoffs_filter_by_status_and_patient(world, admin):
     other_patient, other_handoff = another(world, 1)
-    world.client.post(f"{world.url}/submit", headers=world.sender)
+    helpers.submit(world.client, f"{world.url}", world.sender)
 
     assert ids(get(world, "/handoffs?status=PENDING_REVIEW", admin)) == [world.handoff_id]
     assert ids(get(world, "/handoffs?status=DRAFT", admin)) == [other_handoff]
@@ -168,7 +168,7 @@ def test_item_list_query_count_does_not_grow(file_sessions, world):
     for number in range(4):
         owner_id = helpers.register(world.client, f"owner{number}@example.com", "nurse")
         world.client.post(
-            f"{world.url}/items", json=helpers.item_body(owner_id), headers=world.sender
+            f"{world.url}/items", json=helpers.item_body(), headers=world.sender
         )
 
     size, many = count_queries(file_sessions, world, f"{world.url}/items", world.sender)

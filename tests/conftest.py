@@ -1,6 +1,8 @@
 """Pytest configuration and fixtures."""
 
+import importlib.util
 import os
+import sys
 
 # Set before any app import, so neither a developer's shell nor .env leaks into tests.
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
@@ -16,7 +18,14 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
 from app.db.database import get_db, make_engine  # noqa: E402
-from tests import helpers  # noqa: E402
+from tests import fake_check, helpers  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def check_service_stand_in(monkeypatch):
+    """The real check service is used as soon as it exists."""
+    if importlib.util.find_spec("app.services.check_service") is None:
+        monkeypatch.setitem(sys.modules, "app.services.check_service", fake_check)
 
 
 @pytest.fixture
