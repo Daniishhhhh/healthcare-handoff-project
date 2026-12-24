@@ -94,3 +94,48 @@ def test_results_keep_sections_that_were_not_rerun(tmp_path):
         {"meta": {"commit": "abc", "seed": 1}, "returncode": 0, "report": {"states": 5}}))
     text = run_all.write_results(tmp_path).read_text(encoding="utf-8")
     assert "Commit abc" in text and '"states": 5' in text and "Not run." in text
+
+
+FAKE_SCRIPT = """import json, sys
+from pathlib import Path
+out = Path(sys.argv[sys.argv.index("--out") + 1])
+assert not out.exists()
+out.write_text(json.dumps({"original": {"runs": []},
+                           "final": {"result": "not run: no migration 0002"}}))
+print("a printed summary, not JSON")
+"""
+
+
+def fake_job(tmp_path, monkeypatch, source):
+    if source is not None:
+        (tmp_path / "fake_builds.py").write_text(source, encoding="utf-8")
+    monkeypatch.setattr(run_all, "ROOT", tmp_path)
+    monkeypatch.setattr(run_all, "SCRIPTS", {"builds": "fake_builds"})
+    return run_all.run_job("builds", tmp_path, False)
+
+
+def test_script_report_is_read_from_its_out_file(tmp_path, monkeypatch):
+    message = fake_job(tmp_path, monkeypatch, FAKE_SCRIPT)
+    assert "PARTLY NOT RUN" in message and "FAILED" not in message
+    data = json.loads((tmp_path / "builds.json").read_text(encoding="utf-8"))
+    assert data["report"]["original"] == {"runs": []} and data["meta"]["seed"]
+    assert "**Build final: not run: no migration 0002**" in run_all.section("builds", tmp_path)
+
+
+@pytest.mark.parametrize("source", ["raise SystemExit(3)", "print('wrote nothing')"])
+def test_a_failing_script_is_reported(tmp_path, monkeypatch, source):
+    assert "FAILED" in fake_job(tmp_path, monkeypatch, source)
+    assert "**FAILED.**" in run_all.section("builds", tmp_path)
+
+
+def test_an_absent_script_is_skipped(tmp_path, monkeypatch):
+    assert "skipped" in fake_job(tmp_path, monkeypatch, None)
+    assert not (tmp_path / "builds.json").exists()
+
+
+def test_a_job_that_hangs_is_stopped(tmp_path, monkeypatch):
+    (tmp_path / "hang.py").write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+    monkeypatch.setattr(run_all, "ROOT", tmp_path)
+    monkeypatch.setattr(run_all, "TIMEOUTS", {"hang": 1})
+    done = run_all.command("hang")
+    assert done.returncode == -1 and "timed out after 1 s" in done.stderr

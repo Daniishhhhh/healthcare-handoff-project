@@ -4,12 +4,15 @@
 
 WARNING: without --dev or --only, this runs E1 on the benchmark: the official run.
 
-At most 3 processes at a time. Each job writes <name>.json to the results folder, and
+At most 3 working processes at a time; a parent that only waits for its child is not
+counted. Each job writes <name>.json to the results folder, and
 RESULTS.md is rebuilt from whatever is there, so --only keeps the other sections.
 """
 
 import argparse
 import json
+import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -27,19 +30,43 @@ SECTIONS = (
     ("model", "E2. Model exploration of app/domain/custody.py"),
     ("builds", "E2. The same harness on three builds"),
     ("races", "E2. Simultaneous requests and crashes"))
-# processes each job may have alive: E1 has the original-rules worker, races starts servers
+# working processes of each job: E1 has the original-rules worker; races runs two servers and
+# the worker that calls them; builds is given the whole limit because it is heavy
 WEIGHTS = {"e1": 2, "e3": 1, "model": 1, "builds": 3, "races": 3}
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
 TIMEOUT = 900
+# compare_builds alone may use 3 builds x 2 task bounds x 150 s before extracting anything
+TIMEOUTS = {"experiments.custody.compare_builds": 2400, "experiments.custody.races": 3600}
+
+
+def kill_tree(process: subprocess.Popen) -> None:
+    """Stop a job we started, with its workers and servers."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.kill()
 
 
 def command(module: str, *args: str) -> subprocess.CompletedProcess:
+    limit = TIMEOUTS.get(module, TIMEOUT)
+    process = subprocess.Popen(
+        [sys.executable, "-m", module, *args], cwd=ROOT, stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
+        start_new_session=os.name != "nt")
     try:
-        return subprocess.run([sys.executable, "-m", module, *args], cwd=ROOT,
-                              capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=TIMEOUT)
+        out, err = process.communicate(timeout=limit)
     except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(module, -1, "", f"timed out after {TIMEOUT} s")
+        kill_tree(process)
+        out, err = process.communicate()
+        return subprocess.CompletedProcess(module, -1, out, f"{err}\ntimed out after {limit} s")
+    except BaseException:
+        kill_tree(process)
+        raise
+    return subprocess.CompletedProcess(module, process.returncode, out, err)
 
 
 def parsed(done: subprocess.CompletedProcess) -> dict:
@@ -52,6 +79,35 @@ def parsed(done: subprocess.CompletedProcess) -> dict:
     if done.returncode:
         result["errors"] = done.stderr.splitlines()[-30:]
     return result
+
+
+def script_report(module: str) -> dict:
+    """compare_builds and races write JSON to --out and print only a summary.
+
+    The file is new every time: both scripts merge into an existing one, which would pass
+    an earlier run's builds off as this run's.
+    """
+    with tempfile.TemporaryDirectory(prefix="run-all-") as tmp:
+        target = Path(tmp) / "report.json"
+        done = command(module, "--out", str(target))
+        result = {"returncode": done.returncode}
+        try:
+            result["report"] = json.loads(target.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            result["returncode"] = done.returncode or 1
+            result["errors"] = ["the script wrote no readable JSON"]
+    if result["returncode"]:
+        result["output"] = done.stdout.splitlines()[-60:]
+        result["errors"] = result.get("errors", []) + done.stderr.splitlines()[-30:]
+    return result
+
+
+def not_run(report) -> list:
+    """The builds a script says it left out."""
+    if not isinstance(report, dict):
+        return []
+    return [f"{build}: {part['result']}" for build, part in report.items()
+            if isinstance(part, dict) and str(part.get("result", "")).startswith("not run")]
 
 
 def run_job(name: str, out: Path, dev: bool) -> str:
@@ -79,12 +135,14 @@ def run_job(name: str, out: Path, dev: bool) -> str:
         elif not (ROOT / (SCRIPTS[name].replace(".", "/") + ".py")).exists():
             return f"{name}: script not present, skipped"
         else:
-            body = parsed(command(SCRIPTS[name]))
+            body = script_report(SCRIPTS[name])
             done_code = body["returncode"]
         done = subprocess.CompletedProcess(name, done_code)
         target.write_text(json.dumps({"meta": meta(MASTER_SEED), **body}, indent=1),
                           encoding="utf-8")
     status = "ok" if done.returncode == 0 else f"FAILED ({done.returncode})"
+    if name in SCRIPTS and done.returncode == 0 and not_run(body["report"]):
+        status = "PARTLY NOT RUN (" + "; ".join(not_run(body["report"])) + ")"
     return f"{name}: {status} in {time.perf_counter() - began:.0f} s"
 
 
@@ -131,6 +189,8 @@ def section(name: str, out: Path) -> str:
     else:
         shown = data.get("report", data.get("output"))
         body = "```json\n" + json.dumps(shown, indent=1) + "\n```"
+        missing = "".join(f"**Build {line}**\n\n" for line in not_run(shown))
+        body = missing + body
     return f"{head}\n\n{body}"
 
 
