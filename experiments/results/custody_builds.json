@@ -1,0 +1,537 @@
+{
+  "original": {
+    "ref": "d631086",
+    "runs": [
+      {
+        "max_tasks": 1,
+        "max_states": 2000,
+        "time_limit_seconds": 240.0,
+        "complete": true,
+        "truncated_by": null,
+        "states": 54,
+        "states_not_expanded": 0,
+        "transitions_tried": 918,
+        "transitions_refused": 297,
+        "states_by_status": {
+          "ACCEPTED": 9,
+          "COMPLETED": 9,
+          "DRAFT": 18,
+          "ESCALATED": 18
+        },
+        "invariants": {
+          "I1": {
+            "result": "not exercised: no route deactivates a user"
+          },
+          "I2": {
+            "result": "property absent"
+          },
+          "I3": {
+            "result": "violated",
+            "violating_transitions": 62,
+            "problems": {
+              "left COMPLETED for ESCALATED": {
+                "count": 36,
+                "path": [
+                  "R:accept",
+                  "S:complete",
+                  "S:escalate"
+                ]
+              },
+              "completed with an open task": {
+                "count": 26,
+                "path": [
+                  "R:accept",
+                  "S:complete",
+                  "S:add_task_self"
+                ]
+              }
+            }
+          },
+          "I4": {
+            "result": "property absent"
+          },
+          "I5": {
+            "result": "property absent"
+          },
+          "I6": {
+            "result": "property absent"
+          },
+          "I7": {
+            "result": "property absent"
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "accept_override",
+          "activate",
+          "check_fail",
+          "check_pass",
+          "check_reopen",
+          "check_start",
+          "deactivate",
+          "decide_accept",
+          "decide_decline",
+          "decide_query",
+          "propose",
+          "reassign_handoff",
+          "reassign_task",
+          "reply",
+          "resolve",
+          "return",
+          "submit"
+        ],
+        "accepted_by_action": {
+          "accept": 18,
+          "add_task_for_receiver": 12,
+          "add_task_self": 24,
+          "break_content": 18,
+          "complete": 27,
+          "escalate": 216,
+          "fix_content": 18,
+          "task_done": 192,
+          "task_reopen": 96
+        },
+        "build": "original",
+        "seconds": 6.6
+      },
+      {
+        "max_tasks": 2,
+        "max_states": 2000,
+        "time_limit_seconds": 240.0,
+        "complete": true,
+        "truncated_by": null,
+        "states": 270,
+        "states_not_expanded": 0,
+        "transitions_tried": 6174,
+        "transitions_refused": 1485,
+        "states_by_status": {
+          "ACCEPTED": 45,
+          "COMPLETED": 45,
+          "DRAFT": 90,
+          "ESCALATED": 90
+        },
+        "invariants": {
+          "I1": {
+            "result": "not exercised: no route deactivates a user"
+          },
+          "I2": {
+            "result": "property absent"
+          },
+          "I3": {
+            "result": "violated",
+            "violating_transitions": 348,
+            "problems": {
+              "left COMPLETED for ESCALATED": {
+                "count": 180,
+                "path": [
+                  "R:accept",
+                  "S:complete",
+                  "S:escalate"
+                ]
+              },
+              "completed with an open task": {
+                "count": 168,
+                "path": [
+                  "R:accept",
+                  "S:complete",
+                  "S:add_task_self"
+                ]
+              }
+            }
+          },
+          "I4": {
+            "result": "property absent"
+          },
+          "I5": {
+            "result": "property absent"
+          },
+          "I6": {
+            "result": "property absent"
+          },
+          "I7": {
+            "result": "property absent"
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "accept_override",
+          "activate",
+          "check_fail",
+          "check_pass",
+          "check_reopen",
+          "check_start",
+          "deactivate",
+          "decide_accept",
+          "decide_decline",
+          "decide_query",
+          "propose",
+          "reassign_handoff",
+          "reassign_task",
+          "reply",
+          "resolve",
+          "return",
+          "submit"
+        ],
+        "accepted_by_action": {
+          "accept": 90,
+          "add_task_for_receiver": 108,
+          "add_task_self": 216,
+          "break_content": 90,
+          "complete": 135,
+          "escalate": 1080,
+          "fix_content": 90,
+          "task_done": 1920,
+          "task_reopen": 960
+        },
+        "build": "original",
+        "seconds": 46.0
+      }
+    ]
+  },
+  "stabilised": {
+    "ref": "cefacd9",
+    "runs": [
+      {
+        "max_tasks": 1,
+        "max_states": 8000,
+        "time_limit_seconds": 900.0,
+        "complete": true,
+        "truncated_by": null,
+        "states": 424,
+        "states_not_expanded": 0,
+        "transitions_tried": 11872,
+        "transitions_refused": 6930,
+        "states_by_status": {
+          "ACCEPTED": 56,
+          "COMPLETED": 32,
+          "DRAFT": 112,
+          "ESCALATED": 112,
+          "PENDING_REVIEW": 112
+        },
+        "invariants": {
+          "I1": {
+            "result": "violated",
+            "violating_transitions": 84,
+            "problems": {
+              "an open task's owner is inactive": {
+                "count": 84,
+                "path": [
+                  "S:add_task_self",
+                  "A:deactivate[S]"
+                ]
+              }
+            }
+          },
+          "I2": {
+            "result": "property absent"
+          },
+          "I3": {
+            "result": "no violation found"
+          },
+          "I4": {
+            "result": "property absent"
+          },
+          "I5": {
+            "result": "property absent"
+          },
+          "I6": {
+            "result": "property absent"
+          },
+          "I7": {
+            "result": "violated",
+            "violating_transitions": 224,
+            "problems": {
+              "left DRAFT for ESCALATED by escalate": {
+                "count": 224,
+                "path": [
+                  "S:escalate"
+                ]
+              }
+            }
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "accept_override",
+          "check_fail",
+          "check_pass",
+          "check_reopen",
+          "check_start",
+          "decide_accept",
+          "decide_decline",
+          "decide_query",
+          "propose",
+          "reassign_handoff",
+          "reassign_task",
+          "reply",
+          "return"
+        ],
+        "accepted_by_action": {
+          "accept": 26,
+          "activate": 1272,
+          "add_task_for_receiver": 42,
+          "add_task_self": 112,
+          "break_content": 56,
+          "complete": 64,
+          "deactivate": 1272,
+          "escalate": 784,
+          "fix_content": 56,
+          "resolve": 224,
+          "submit": 26,
+          "task_done": 672,
+          "task_reopen": 336
+        },
+        "build": "stabilised",
+        "seconds": 77.5
+      },
+      {
+        "max_tasks": 2,
+        "max_states": 8000,
+        "time_limit_seconds": 900.0,
+        "complete": true,
+        "truncated_by": null,
+        "states": 1648,
+        "states_not_expanded": 0,
+        "transitions_tried": 55648,
+        "transitions_refused": 31782,
+        "states_by_status": {
+          "ACCEPTED": 224,
+          "COMPLETED": 80,
+          "DRAFT": 448,
+          "ESCALATED": 448,
+          "PENDING_REVIEW": 448
+        },
+        "invariants": {
+          "I1": {
+            "result": "violated",
+            "violating_transitions": 616,
+            "problems": {
+              "an open task's owner is inactive": {
+                "count": 616,
+                "path": [
+                  "S:add_task_self",
+                  "A:deactivate[S]"
+                ]
+              }
+            }
+          },
+          "I2": {
+            "result": "property absent"
+          },
+          "I3": {
+            "result": "no violation found"
+          },
+          "I4": {
+            "result": "property absent"
+          },
+          "I5": {
+            "result": "property absent"
+          },
+          "I6": {
+            "result": "property absent"
+          },
+          "I7": {
+            "result": "violated",
+            "violating_transitions": 896,
+            "problems": {
+              "left DRAFT for ESCALATED by escalate": {
+                "count": 896,
+                "path": [
+                  "S:escalate"
+                ]
+              }
+            }
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "accept_override",
+          "check_fail",
+          "check_pass",
+          "check_reopen",
+          "check_start",
+          "decide_accept",
+          "decide_decline",
+          "decide_query",
+          "propose",
+          "reassign_handoff",
+          "reassign_task",
+          "reply",
+          "return"
+        ],
+        "accepted_by_action": {
+          "accept": 98,
+          "activate": 4944,
+          "add_task_for_receiver": 294,
+          "add_task_self": 784,
+          "break_content": 224,
+          "complete": 160,
+          "deactivate": 4944,
+          "escalate": 3136,
+          "fix_content": 224,
+          "resolve": 896,
+          "submit": 98,
+          "task_done": 5376,
+          "task_reopen": 2688
+        },
+        "build": "stabilised",
+        "seconds": 324.1
+      }
+    ]
+  },
+  "final": {
+    "ref": "ce46e45",
+    "runs": [
+      {
+        "max_tasks": 1,
+        "max_states": 30000,
+        "time_limit_seconds": 780.0,
+        "complete": false,
+        "truncated_by": "time limit",
+        "states": 6819,
+        "states_not_expanded": 3163,
+        "expanded_all_below_depth": 7,
+        "transitions_tried": 177396,
+        "transitions_refused": 127496,
+        "states_by_status": {
+          "ACCEPTED": 1671,
+          "COMPLETED": 451,
+          "DRAFT": 587,
+          "ESCALATED": 1959,
+          "PENDING_REVIEW": 2151
+        },
+        "invariants": {
+          "I1": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I2": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I3": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I4": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I5": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I6": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I7": {
+            "result": "none found, search truncated by the time limit"
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "add_task_for_receiver"
+        ],
+        "accepted_by_action": {
+          "accept": 150,
+          "accept_override": 1693,
+          "activate": 10968,
+          "add_task_self": 509,
+          "break_content": 328,
+          "check_fail": 913,
+          "check_pass": 913,
+          "check_reopen": 305,
+          "check_start": 913,
+          "complete": 802,
+          "deactivate": 6665,
+          "decide_accept": 625,
+          "decide_decline": 625,
+          "decide_query": 625,
+          "escalate": 6038,
+          "fix_content": 328,
+          "propose": 141,
+          "reassign_handoff": 4935,
+          "reassign_task": 4613,
+          "reply": 40,
+          "resolve": 2356,
+          "return": 1799,
+          "submit": 172,
+          "task_done": 2659,
+          "task_reopen": 785
+        },
+        "build": "final",
+        "seconds": 780.1
+      },
+      {
+        "max_tasks": 2,
+        "max_states": 30000,
+        "time_limit_seconds": 480.0,
+        "complete": false,
+        "truncated_by": "time limit",
+        "states": 5289,
+        "states_not_expanded": 3544,
+        "expanded_all_below_depth": 5,
+        "transitions_tried": 98059,
+        "transitions_refused": 69794,
+        "states_by_status": {
+          "ACCEPTED": 1581,
+          "COMPLETED": 125,
+          "DRAFT": 582,
+          "ESCALATED": 1079,
+          "PENDING_REVIEW": 1922
+        },
+        "invariants": {
+          "I1": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I2": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I3": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I4": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I5": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I6": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I7": {
+            "result": "none found, search truncated by the time limit"
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "add_task_for_receiver"
+        ],
+        "accepted_by_action": {
+          "accept": 60,
+          "accept_override": 775,
+          "activate": 5235,
+          "add_task_self": 1245,
+          "break_content": 282,
+          "check_fail": 538,
+          "check_pass": 538,
+          "check_reopen": 127,
+          "check_start": 538,
+          "complete": 253,
+          "deactivate": 3030,
+          "decide_accept": 620,
+          "decide_decline": 620,
+          "decide_query": 620,
+          "escalate": 3202,
+          "fix_content": 282,
+          "propose": 169,
+          "reassign_handoff": 2698,
+          "reassign_task": 3748,
+          "reply": 13,
+          "resolve": 721,
+          "return": 1059,
+          "submit": 140,
+          "task_done": 1303,
+          "task_reopen": 449
+        },
+        "build": "final",
+        "seconds": 480.2
+      }
+    ]
+  }
+}
