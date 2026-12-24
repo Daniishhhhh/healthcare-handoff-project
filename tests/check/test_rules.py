@@ -9,6 +9,7 @@ import sys
 from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
+from random import Random
 
 import pytest
 
@@ -365,3 +366,31 @@ def test_fixed_seed_is_identical_across_processes():
     first = dump("1")
     assert "Question(" in first
     assert first == dump("2") == dump("31337")
+
+
+# ---------------------------------------------------------------- earlier checks on this content
+
+def _shown_view():
+    return sample()
+
+
+def _asked(view, shown, seed):
+    return rc.build_check(view, Random(seed), shown=shown)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_what_earlier_checks_showed_is_not_asked_while_something_else_can_be(seed):
+    view = _shown_view()
+    shown = "What dose of Ceftriaxone is written? | In the contingency plan, what should be done " \
+            "if \"temperature above 38.5 C\"?"
+    for question in _asked(view, shown, seed):
+        assert not rc.contains(shown, question.correct_text)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_a_handoff_shown_in_full_can_still_be_checked(seed):
+    view = _shown_view()
+    everything = " | ".join(q.correct_text for s in range(60) for planned in
+                            [rc.build_check(view, Random(s))]
+                            for q in (*planned, *(p.follow_up for p in planned if p.follow_up)))
+    assert len(_asked(view, everything, seed)) == rc.budget(view)

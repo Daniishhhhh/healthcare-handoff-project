@@ -151,6 +151,15 @@ class CheckService:
         for check in self._live(handoff.id):
             self._void(check, None, reason)
 
+    def void_for_escalation(self, handoff: Handoff, by: str) -> None:
+        """An open check hides the handoff, so an escalation ends it. It counts as the
+        receiver's own reopen only if they escalated; an unused pass is kept."""
+        self._lock(Handoff, Handoff.id == handoff.id)
+        for check in self._live(handoff.id):
+            if check.status == CheckStatusEnum.OPEN:
+                self._void(check, by if by == check.receiver_id else None,
+                           "The handoff was escalated")
+
     def has_passed(self, handoff: Handoff, receiver_id: str) -> bool:
         """A pass by the current receiver on exactly the current content, not yet used."""
         return receiver_id == handoff.assigned_to and any(
@@ -291,7 +300,7 @@ class CheckService:
 
     def _create(self, handoff: Handoff, user_id: str) -> ReceiverCheck:
         history = (
-            self.db.query(ReceiverCheckQuestion.fact_ref, ReceiverCheckQuestion.field)
+            self.db.query(ReceiverCheckQuestion)
             .join(ReceiverCheck, ReceiverCheck.id == ReceiverCheckQuestion.check_id)
             .filter(ReceiverCheck.handoff_id == handoff.id,
                     ReceiverCheck.content_version == handoff.content_version,
@@ -301,8 +310,9 @@ class CheckService:
         try:
             # SystemRandom reads the operating system's source: no seed to guess
             state = receiver_check.start(handoff_view(self.db, handoff), secrets.SystemRandom(),
-                                         [tuple(row) for row in history],
-                                         _option_rng(handoff.id))
+                                         [(row.fact_ref, row.field) for row in history],
+                                         _option_rng(handoff.id),
+                                         receiver_check.shown_text(history))
         except receiver_check.CheckError as error:
             raise BaseAPIException(error.code, "This handoff has too little to ask about.", 409)
 

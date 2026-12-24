@@ -163,6 +163,8 @@ class CustodyService:
         if state.status != before.status and state.status in (custody.DRAFT, custody.ACCEPTED):
             # a check started since the read above is not in `before`, and none may stay
             CheckService(self.db).void_open(handoff, reason or "The handoff moved on")
+        elif state.status != before.status and state.status == custody.ESCALATED:
+            CheckService(self.db).void_for_escalation(handoff, events[-1].actor)
         self._write_effects(handoff, effects, changed, old_values, new_values, reason)
         self.db.flush()
         return effects
