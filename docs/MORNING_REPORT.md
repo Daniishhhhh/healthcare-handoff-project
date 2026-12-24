@@ -12,7 +12,7 @@ One command serves everything: login, patients, handoffs, readiness gate, accept
 uv venv --python 3.11 .venv
 uv pip install --python .venv -r requirements.txt
 .venv\Scripts\python main.py --demo        # then open http://localhost:8000
-.venv\Scripts\python -m pytest -q -n 3     # 1,753 passed
+.venv\Scripts\python -m pytest -q -n 3     # 1,757 passed
 ```
 
 The demo logins are printed in the terminal the first time you start it. To get new ones, stop the server, delete `test.db` and start again. These steps were tried in the real project folder, where the first two are already done. A fresh clone of this branch also passes all tests and reproduces the benchmark and receiver-check results exactly. The long searches and the 200-trial races were only repeated there in a very small size.
@@ -21,39 +21,34 @@ The demo logins are printed in the terminal the first time you start it. To get 
 
 | Question | Original | Now |
 |---|---|---|
-| Planted faults the gate catches | 45 of 1,200 (3.7%) | **282 of 1,200 (23.5%)** |
+| Planted faults the gate catches (new cases) | 46 of 1,200 (3.8%) | **229 of 1,200 (19.1%)** |
 | Clean handoffs wrongly blocked | 0 of 600 | 0 of 600 |
-| Clean handoffs with a needless warning | 600 of 600 | **538 of 600**, target under 10% **missed** |
+| Clean handoffs with a needless warning | 600 of 600 | **220 of 600**, target under 10% **missed** |
 | Two people accept at once, both succeed | 175 of 200 | **0 of 200** |
 | Crash during accept leaves a half-saved record | 9 of 12 points | **0 of 8 points** |
-| Passing the check without opening the handoff (stable, watcher, unstable) | no check | 36%, 27%, **76%** |
+| Passing the check without opening the handoff (stable, watcher, unstable) | no check | 36%, 27%, **45%** |
+
+The first two decisions below were made after the first results, so the changed gate was tested again on new cases. Our first gate caught 282 of 1,200 and warned about 538 of 600 clean handoffs in the first, registered test.
 
 ## What is weak, failed or not verified
 
 - **The check can be passed without reading**, most easily for unstable patients and for handoffs with few facts. Never claim that it proves reading.
 - **Plain read-back can do better.** In our example it leaves 0.5 unnoticed misses against our 1.4, even if every correction we show is taken in. Expect this question from an examiner.
-- **The gate still misses about three faults in four, and one of our two registered targets failed:** it did not beat the original on wrong blocks (both had none) and it warns far too often.
+- **The gate still misses about four faults in five, and one of our two registered targets failed:** it did not beat the original on wrong blocks (both had none) and it warns far too often.
 - The search of the finished app through its API stopped at a time limit. Only the rules themselves were searched completely, with up to two tasks.
 - **Not verified:** PostgreSQL, real load, real clinical wording, screen readers, any real person using it.
-- **Confirmed but not fixed:** nine smaller problems, among them outdated web packages with known vulnerabilities. See `KNOWN_ISSUES.md`.
+- **Confirmed but not fixed:** eight smaller problems, among them outdated web packages with known vulnerabilities. See `KNOWN_ISSUES.md`.
 - **Skipped:** idea D (rules that earn their place), and a TLA+ specification. About four hours of the night were lost, probably to the laptop sleeping.
 
-## Decisions for you
+## Decided by the owner
 
-1. **Allow no wrong answer for unstable patients?** It cuts 76% to 45%, but a careful reader who misses 1 fact in 10 would pass the first try 66% of the time instead of 95%. I would do it, because retries and the override remain.
-2. **Drop the gate rule that warns when a task is due after the follow-up date?** It causes most needless warnings (538 would become 239) but also 49 of the 282 catches. A changed gate needs new test cases.
-3. **Ask Danish to add a licence file.** The old README said MIT, but there is none.
-4. **Change the old database password** if it was ever used anywhere. It is still in the git history.
-5. **Repeat the prior-art search before you submit.** The four closest items are all from October to December 2026.
-6. **Ask your college about ethics approval** before trying `PILOT_STUDY.md` with classmates.
+1. **No wrong answer is allowed any more, also for unstable patients.** The best attack we know drops from 76% to 45%. The price: a careful reader who misses 1 fact in 10 passes the first try 66% of the time instead of 95%. Retries and the override remain.
+2. **The gate rule about tasks due after the follow-up date is gone.** On the same new cases, needless warnings fall from 540 to 220 of 600, and catches from 281 to 229 of 1,200.
 
-## Pushing
+## Still to do
 
-I have pushed nothing. An earlier state of this branch (`2c04495`) has been on your fork since 12:35 today, probably from VS Code's "Publish Branch" button. To send the finished version:
-
-```powershell
-cd C:\Users\toruc\OneDrive\Desktop\FYP\healthcare-handoff-project
-git push origin receiver-verified
-```
+1. **Ask Danish to add a licence file.** The old README said MIT, but there is none.
+2. **Repeat the prior-art search before submitting.** The four closest items are all from October to December 2026.
+3. **Ask the college about ethics approval** before trying `PILOT_STUDY.md` with classmates.
 
 Every choice made along the way is in `DECISIONS.md`.

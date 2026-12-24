@@ -7,7 +7,7 @@ Searches ran to 24 December 2026. Sources and search limits are in `docs/RESEARC
 We found no prior clinical handoff system in which the receiver cannot accept in the normal way until they have passed a short check **with the handoff hidden and with no way to tick past a miss**, and in which fixed rules compute the questions and the answer keys from the handoff's structured fields. We build one, measure what such a check can and cannot catch, and provide a fault benchmark that other handoff gates can be run against.
 
 What the code does, to be said with the claim:
-- The check passes with no first answer wrong when 2 or 3 facts are asked, and with **at most one of four** wrong when 4 are asked (an unstable patient or critical priority, if there is enough to ask). So a receiver can miss a fact and still accept.
+- The check passes only if **every first answer is right**. It asks about 2 to 4 facts, so a receiver can have missed a fact that was not asked, and still accept. (Until 24 December 2026 one of four answers could be wrong.)
 - After 3 failed checks on the same content no new one starts.
 - Two other paths do not need a passed check: an **audited emergency override** by the receiver, with a typed reason, and an **admin reassignment**, which moves responsibility and that person's open tasks.
 

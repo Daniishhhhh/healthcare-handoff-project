@@ -15,7 +15,6 @@ Found by the reviews and confirmed, but not fixed. None of them matters for a de
 ## Handoffs and tasks
 - **The due date of a draft task can be changed but not removed.**
 - **Nothing escalates by itself.** The code for overdue handoffs exists but nothing schedules it. If that changes, it must skip tasks it has already escalated.
-- **One gate message has a grammar mistake** ("A unstable patient has no contingency plan"). The gate had to stay as it was when it was scored.
 
 ## Not tested
 PostgreSQL (including the downgrade of the database), several server processes at once, browsers other than Edge, and screen readers. Focus handling has no automated test.
