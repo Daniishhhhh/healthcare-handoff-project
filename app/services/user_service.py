@@ -6,10 +6,13 @@ from typing import Optional
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.exceptions import EmailAlreadyExists, LastAdmin, ResourceNotFound
+from app.db.unit_of_work import on_duplicate
+from app.exceptions import EmailAlreadyExists, Forbidden, LastAdmin, ResourceNotFound
+from app.models.receiver_check import CheckStatusEnum, ReceiverCheck
 from app.models.user import RoleEnum, User
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
+from app.services.custody_service import CustodyService
 from app.utils import hash_password
 
 
@@ -25,15 +28,16 @@ class UserService:
         """Store a new account. Without an actor the account is its own author."""
         if self.repo.find_by_email(email):
             raise EmailAlreadyExists(email)
-        user = self.repo.create(
-            User(
-                id=str(uuid.uuid4()),
-                email=email,
-                hashed_password=hash_password(password),
-                role=role,
-                is_active=True,
+        with on_duplicate("email", EmailAlreadyExists(email)):
+            user = self.repo.create(
+                User(
+                    id=str(uuid.uuid4()),
+                    email=email,
+                    hashed_password=hash_password(password),
+                    role=role,
+                    is_active=True,
+                )
             )
-        )
         self.audit_service.log_action(
             user_id=actor_id or user.id,
             entity_type="USER",
@@ -54,7 +58,10 @@ class UserService:
         """Change a role or the active flag, never leaving the system without an admin."""
         # Locks the admins on a server database, so two of them cannot remove
         # each other at the same time. SQLite ignores it; see the count below.
-        self._active_admins().with_for_update().all()
+        admins = self._active_admins().with_for_update().all()
+        # the role check ran before the lock: the actor may have been removed since
+        if actor_id not in {admin.id for admin in admins}:
+            raise Forbidden()
 
         user = self.repo.get(user_id)
         if not user:
@@ -73,6 +80,15 @@ class UserService:
         self.db.flush()
         if self._active_admins().with_entities(func.count(User.id)).scalar() == 0:
             raise LastAdmin()
+        # SQLite has no row locks, so look again now that the write holds its lock
+        if actor_id != user.id and self._active_admins().filter(User.id == actor_id).first() is None:
+            raise Forbidden()
+
+        if before["is_active"] and not after["is_active"]:
+            hidden = [row.handoff_id for row in self.db.query(ReceiverCheck.handoff_id).filter(
+                ReceiverCheck.receiver_id == actor_id,
+                ReceiverCheck.status == CheckStatusEnum.OPEN)]
+            CustodyService(self.db).require_no_open_work(user.id, actor_id, hidden)
 
         self.audit_service.log_action(
             user_id=actor_id,

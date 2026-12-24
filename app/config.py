@@ -19,9 +19,14 @@ MIN_SECRET_KEY_LENGTH = 32
 # Values that have been published in this repository, so anyone can forge tokens with them.
 PLACEHOLDER_SECRET_KEYS = {
     "change_me_in_production",
+    "your_super_secret_key_change_in_production",
     "your_super_secret_key_change_in_production_12345",
     "replace-with-a-random-string-of-at-least-32-characters",
+    "test-only-secret-key-not-used-anywhere-else",
+    "custody-experiment-secret-key-not-used-anywhere-else",
 }
+# a random key of 32 characters has far more different ones; "kkkk..." does not
+MIN_DISTINCT_CHARACTERS = 8
 
 
 class Settings:
@@ -60,12 +65,13 @@ class Settings:
     def _load_secret_key(self) -> str:
         """Return SECRET_KEY, never a missing, short or publicly known one."""
         key = os.getenv("SECRET_KEY", "")
-        if len(key) >= MIN_SECRET_KEY_LENGTH and key not in PLACEHOLDER_SECRET_KEYS:
+        if (len(key) >= MIN_SECRET_KEY_LENGTH and key not in PLACEHOLDER_SECRET_KEYS
+                and len(set(key)) >= MIN_DISTINCT_CHARACTERS):
             return key
 
         problem = (
             f"SECRET_KEY is missing, shorter than {MIN_SECRET_KEY_LENGTH} characters "
-            "or a known placeholder"
+            "a known placeholder or one repeated pattern"
         )
         if not (self.debug or self.database_url == DEFAULT_DATABASE_URL):
             raise RuntimeError(f"{problem}. Set a random value before starting.")

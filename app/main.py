@@ -18,6 +18,9 @@ from app.api.v1.patients import router as patients_router
 from app.api.v1.handoffs import router as handoffs_router
 from app.api.v1.items import router as items_router
 from app.api.v1.users import router as users_router
+from app.api.v1.checks import router as checks_router
+from app.api.v1.me import router as me_router
+from app.api.v1.my_tasks import router as my_tasks_router
 
 logging.basicConfig(
     level=settings.log_level,
@@ -33,7 +36,8 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description="Healthcare Handoff Management Backend",
-        debug=settings.debug,
+        # never debug: it answers a crash with a traceback
+        debug=False,
     )
 
     # CORS middleware
@@ -128,6 +132,9 @@ def create_app() -> FastAPI:
     app.include_router(handoffs_router)
     app.include_router(items_router)
     app.include_router(users_router)
+    app.include_router(checks_router)
+    app.include_router(me_router)
+    app.include_router(my_tasks_router)
 
     @app.on_event("startup")
     async def startup_event():

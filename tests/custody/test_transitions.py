@@ -164,7 +164,8 @@ def test_a_task_added_after_acceptance_belongs_to_its_creator_and_is_not_propose
     before = accepted()
     state = run(before, AddTask(R, "t1"))
     assert state.tasks == (Task("t1", R),)
-    assert state.content_version == before.content_version + 1
+    # not new content: the receiver must not be able to reset their failed checks this way
+    assert state.content_version == before.content_version
 
 
 def test_a_task_id_is_used_once():
@@ -290,6 +291,7 @@ def test_a_passed_check_is_not_replaced():
     (FinishCheck(R, True), "PASSED", "CHECK_PASS"),
     (FinishCheck(R, False), "FAILED", "CHECK_FAIL"),
     (ReopenCheck(R), "VOID", "CHECK_VOID"),
+    (ReopenCheck(R, missed=True), "FAILED", "CHECK_FAIL"),
 ])
 def test_ending_a_check(end, status, action):
     state, effects = effects_of(run(pending(), StartCheck(R, 0)), end)

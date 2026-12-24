@@ -1,10 +1,11 @@
 """Pytest configuration and fixtures."""
 
 import os
+import secrets
 
 # Set before any app import, so neither a developer's shell nor .env leaks into tests.
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
-os.environ["SECRET_KEY"] = "test-only-secret-key-not-used-anywhere-else"
+os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)  # none is written down anywhere
 os.environ["BCRYPT_ROUNDS"] = "4"
 os.environ["DEBUG"] = "False"
 

@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 import uuid
 
 from app.db.unit_of_work import unit_of_work
-from app.db.versioning import check_version, touch
+from app.db.versioning import check_version
+from app.domain import custody
 from app.models.handoff import Handoff, HandoffStatusEnum
+from app.models.handoff_item import ItemStatusEnum
 from app.models.escalation_event import EscalationEvent
 from app.repositories.handoff_repo import HandoffRepository
 from app.repositories.item_repo import HandoffItemRepository
@@ -52,16 +54,8 @@ class EscalationService:
             action_taken: Optional action description
         """
         
-        handoff = self.handoff_repo.get(handoff_id)
-        if not handoff:
-            raise ResourceNotFound("Handoff", handoff_id)
+        handoff = self.handoffs.require_handoff(handoff_id)
         check_version(handoff, expected_version)
-        # A repeat escalation is allowed; it records an event and changes no status
-        repeat = handoff.status == HandoffStatusEnum.ESCALATED
-        if not repeat:
-            self.handoffs.require_transition(handoff, HandoffStatusEnum.ESCALATED)
-
-        # Record escalation event
         event = EscalationEvent(
             id=str(uuid.uuid4()),
             handoff_id=handoff_id,
@@ -69,21 +63,11 @@ class EscalationService:
             reason=reason,
             action_taken=action_taken,
         )
+        # a refused event rolls this back with the rest of the transaction
         event = self.escalation_repo.create(event)
-
-        if repeat:
-            # still a write to the handoff
-            touch(handoff)
-            self.db.flush()
-        else:
-            self.handoffs.transition_status(
-                handoff_id,
-                HandoffStatusEnum.ESCALATED,
-                user_id,
-                reason=reason,
-                audit_action="ESCALATE",
-            )
-
+        self.handoffs.custody.run(
+            handoff, [custody.Escalate(user_id or custody.SYSTEM, reason)],
+            new_values={"escalation_event_id": event.id}, reason=reason)
         return event
 
     def check_and_escalate_overdue(self) -> List[EscalationEvent]:
@@ -121,6 +105,14 @@ class EscalationService:
                     # status as it is now, not as it was when the job started.
                     if handoff.status not in ACTIVE_STATUSES:
                         continue
+                    # the task may have been finished or moved since it was listed
+                    self.db.refresh(item)
+                    if (
+                        item.status == ItemStatusEnum.COMPLETED
+                        or item.due_date is None
+                        or item.due_date >= datetime.utcnow()
+                    ):
+                        continue
                     event = self.escalate_handoff(
                         handoff_id=handoff.id,
                         triggered_by="AUTO",
@@ -150,27 +142,3 @@ class EscalationService:
     def get_recent_escalations(self, limit: int = 50) -> List[EscalationEvent]:
         """Get recent escalation events."""
         return self.escalation_repo.find_recent(limit)
-
-    def resolve_escalation(
-        self,
-        handoff_id: str,
-        user_id: str,
-        action_taken: str,
-        expected_version: Optional[int] = None,
-    ) -> Handoff:
-        """ESCALATED back to PENDING_REVIEW, so the receiver must accept again."""
-
-        handoff = self.handoffs.require_handoff(handoff_id)
-        check_version(handoff, expected_version)
-        # DRAFT can also reach PENDING_REVIEW, but only by submitting
-        if handoff.status != HandoffStatusEnum.ESCALATED:
-            raise InvalidStateTransition(
-                handoff.status.value, HandoffStatusEnum.PENDING_REVIEW.value
-            )
-
-        return self.handoffs.transition_status(
-            handoff_id,
-            HandoffStatusEnum.PENDING_REVIEW,
-            user_id,
-            reason=f"Escalation resolved. Action: {action_taken}",
-        )

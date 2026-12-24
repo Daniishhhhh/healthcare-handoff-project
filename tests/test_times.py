@@ -7,7 +7,7 @@ import pytest
 
 from app.models.handoff import Handoff
 from app.schemas.handoff import HandoffPatch
-from app.schemas.item import ItemUpdate
+from app.api.v1.items import ItemPatch
 from tests import helpers
 from tests.helpers import World
 
@@ -59,18 +59,18 @@ def test_past_deadline_with_an_offset_is_a_422(world):
     past = (datetime.now(IST) - timedelta(hours=1)).isoformat()
     body = helpers.handoff_body(world.patient_id, world.receiver_id, follow_up_deadline=past)
     assert world.client.post("/handoffs", json=body, headers=world.sender).status_code == 422
-    body = helpers.item_body(world.receiver_id, due_date=past)
+    body = helpers.item_body(due_date=past)
     response = world.client.post(f"{world.url}/items", json=body, headers=world.sender)
     assert response.status_code == 422
 
 
 def test_unrepresentable_datetime_is_a_422(world):
-    body = helpers.item_body(world.receiver_id, due_date="9999-12-31T23:00:00-05:00")
+    body = helpers.item_body(due_date="9999-12-31T23:00:00-05:00")
     response = world.client.post(f"{world.url}/items", json=body, headers=world.sender)
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize("schema, field", [(HandoffPatch, "follow_up_deadline"), (ItemUpdate, "due_date")])
+@pytest.mark.parametrize("schema, field", [(HandoffPatch, "follow_up_deadline"), (ItemPatch, "due_date")])
 def test_update_schemas_normalise_too(schema, field):
     parsed = schema(**{field: "2090-03-01T12:00:00+05:30"})
     assert getattr(parsed, field) == INSTANT
@@ -93,11 +93,14 @@ def test_every_datetime_in_every_response_ends_in_z(world):
         client.post(f"{world.url}/readiness-check", headers=sender),
         client.get(f"{world.url}/items", headers=sender),
         client.get(item_url, headers=sender),
-        client.patch(item_url, json={"status": "COMPLETED"}, headers=sender),
-        client.post(f"{world.url}/submit", headers=sender),
+        helpers.submit(client, f"{world.url}", sender),
         client.post(f"{world.url}/escalate", json={"reason": "late"}, headers=sender),
         client.post(f"{world.url}/resolve-escalation", json={"action_taken": "seen"}, headers=sender),
-        client.post(f"{world.url}/accept", headers=receiver),
+        client.post(f"{item_url}/decision", json={"decision": "ACCEPT"}, headers=receiver),
+        client.get("/me/tasks", headers=receiver),
+        client.post(f"{world.url}/accept", json={"override": True, "reason": "Seen at the bedside"},
+                    headers=receiver),
+        client.patch(item_url, json={"status": "COMPLETED"}, headers=receiver),
         client.post(f"{world.url}/complete", headers=receiver),
     ]
 

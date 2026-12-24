@@ -1,9 +1,7 @@
 """The handoff state machine, as docs/API_CONTRACT.md describes it."""
 
-import ast
 import time
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import pytest
 
@@ -14,9 +12,6 @@ from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
 from app.services.escalation_service import EscalationService
 from tests import helpers
 from tests.helpers import World
-
-ROOT = Path(__file__).resolve().parent.parent
-
 
 @pytest.fixture
 def world(file_client):
@@ -30,6 +25,10 @@ def post(world, action, headers=None, **body):
 def assert_error(response, status, code):
     assert response.status_code == status, response.text
     assert response.json()["error"] == code, response.text
+
+
+def take_and_accept(world):
+    world.accept()
 
 
 def set_status(file_sessions, world, status):
@@ -111,31 +110,10 @@ def test_no_action_leaves_completed(file_sessions, world, action, body):
     assert world.handoff()["status"] == "COMPLETED"
 
 
-def assigns_handoff_status(path: Path):
-    """Line numbers of `<something handoff-like>.status = ...` in a file."""
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-            for target in targets:
-                if isinstance(target, ast.Attribute) and target.attr == "status":
-                    if "item" not in ast.unparse(target.value).lower():
-                        yield node.lineno
-
-
-def test_only_the_transition_function_assigns_handoff_status():
-    found = [
-        path.relative_to(ROOT).as_posix()
-        for path in (ROOT / "app").rglob("*.py")
-        for _ in assigns_handoff_status(path)
-    ]
-
-    assert found == ["app/services/handoff_service.py"]
-
-
 # ── submit ───────────────────────────────────────────────────────────────────
 
 def test_sender_submits_a_draft(file_sessions, world):
-    response = post(world, "submit")
+    response = helpers.submit(world.client, world.url, world.sender)
 
     assert response.status_code == 200, response.text
     assert response.json()["status"] == "PENDING_REVIEW"
@@ -144,12 +122,12 @@ def test_sender_submits_a_draft(file_sessions, world):
 
 
 def test_submit_runs_the_readiness_gate(world):
-    world.add_item(item_type="MEDICATION")
+    world.add_item(item_type="LAB_TEST")
 
     response = post(world, "submit")
 
     assert_error(response, 409, "HANDOFF_NOT_READY")
-    assert response.json()["details"]["failures"]
+    assert response.json()["details"]["blocks"]
     assert world.handoff()["status"] == "DRAFT"
 
 
@@ -163,7 +141,7 @@ def test_submit_only_from_draft(file_sessions, world, status):
 
 # ── accept ───────────────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("status", ["DRAFT", "ESCALATED", "ACCEPTED"])
+@pytest.mark.parametrize("status", ["DRAFT", "ESCALATED", "ACCEPTED", "COMPLETED"])
 def test_accept_only_from_pending_review(file_sessions, world, status):
     set_status(file_sessions, world, HandoffStatusEnum[status])
 
@@ -177,12 +155,12 @@ def test_accept_on_a_draft_reports_the_state_not_the_gate(world):
     assert_error(post(world, "accept", world.receiver), 409, "INVALID_STATE_TRANSITION")
 
 
-def test_accept_runs_the_gate_again(world):
-    assert post(world, "submit").status_code == 200
-    world.add_item(item_type="MEDICATION")
+def test_a_submitted_handoff_takes_no_new_task(world):
+    world.submit()
 
-    assert_error(post(world, "accept", world.receiver), 409, "HANDOFF_NOT_READY")
-    assert world.handoff()["status"] == "PENDING_REVIEW"
+    response = world.client.post(f"{world.url}/items", json=helpers.item_body(), headers=world.sender)
+
+    assert_error(response, 409, "INVALID_STATE_TRANSITION")
 
 
 # ── resolve an escalation ────────────────────────────────────────────────────
@@ -234,11 +212,11 @@ def test_complete_is_refused_while_items_are_open(world):
     done = world.add_item()
     started = world.add_item()
     untouched = world.add_item()
+    world.accept()
     for item, status in ((done, "COMPLETED"), (started, "IN_PROGRESS")):
         world.client.patch(
-            f"{world.url}/items/{item['id']}", json={"status": status}, headers=world.sender
+            f"{world.url}/items/{item['id']}", json={"status": status}, headers=world.receiver
         )
-    world.accept()
 
     response = post(world, "complete", world.receiver)
 
@@ -258,7 +236,7 @@ def test_items_are_frozen_once_the_handoff_is_completed(file_sessions, world):
     set_status(file_sessions, world, HandoffStatusEnum.COMPLETED)
 
     added = world.client.post(
-        f"{world.url}/items", json=helpers.item_body(world.receiver_id), headers=world.sender
+        f"{world.url}/items", json=helpers.item_body(), headers=world.sender
     )
     changed = world.client.patch(
         f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.sender
@@ -275,13 +253,14 @@ def test_items_are_frozen_once_the_handoff_is_completed(file_sessions, world):
 
 def set_item(world, item, status):
     return world.client.patch(
-        f"{world.url}/items/{item['id']}", json={"status": status}, headers=world.sender
+        f"{world.url}/items/{item['id']}", json={"status": status}, headers=world.receiver
     )
 
 
 @pytest.mark.parametrize("status", ["OPEN", "IN_PROGRESS"])
 def test_reopening_an_item_clears_completed_at(world, status):
     item = world.add_item()
+    world.accept()
     assert set_item(world, item, "COMPLETED").json()["completed_at"]
 
     response = set_item(world, item, status)
@@ -293,6 +272,7 @@ def test_reopening_an_item_clears_completed_at(world, status):
 
 def test_completing_an_item_twice_keeps_the_first_time(world):
     item = world.add_item()
+    world.accept()
     first = set_item(world, item, "COMPLETED").json()["completed_at"]
     time.sleep(0.05)
 

@@ -12,6 +12,41 @@ export type ItemType =
   | 'OTHER'
 export type ItemStatus = 'OPEN' | 'IN_PROGRESS' | 'COMPLETED'
 
+export type Severity = 'STABLE' | 'WATCHER' | 'UNSTABLE'
+export type AllergyStatus = 'UNKNOWN' | 'NONE_KNOWN' | 'HAS_ALLERGIES'
+export type MedicationAction = 'START' | 'STOP' | 'INCREASE' | 'DECREASE' | 'HOLD'
+export type AllergySeverity = 'MILD' | 'MODERATE' | 'SEVERE'
+export type TransferState = 'NONE' | 'PROPOSED' | 'ACCEPTED' | 'DECLINED' | 'QUERIED'
+export type Decision = 'ACCEPT' | 'DECLINE' | 'QUERY'
+export type CheckStatus = 'OPEN' | 'PASSED' | 'FAILED' | 'VOID' | 'CONSUMED'
+
+export interface MedicationPayload {
+  drug: string
+  action: MedicationAction
+  dose?: string
+  route?: string
+  frequency?: string
+  reason?: string
+}
+
+export interface AllergyPayload {
+  substance: string
+  reaction?: string
+  severity?: AllergySeverity
+}
+
+export interface ContingencyPayload {
+  condition: string
+  action: string
+}
+
+export type NewFact =
+  | { kind: 'MEDICATION'; payload: MedicationPayload }
+  | { kind: 'ALLERGY'; payload: AllergyPayload }
+  | { kind: 'CONTINGENCY'; payload: ContingencyPayload }
+
+export type Fact = NewFact & { id: string }
+
 export interface Page<T> {
   total: number
   limit: number
@@ -52,7 +87,9 @@ export interface Patient {
   mrn: string
   name: string
   date_of_birth: string | null
+  created_by: string
   created_at: string
+  updated_at: string
 }
 
 export interface CreatePatientRequest {
@@ -82,7 +119,52 @@ export interface Handoff {
   updated_at: string
   accepted_at: string | null
   completed_at: string | null
+  illness_severity: Severity | null
+  allergy_status: AllergyStatus
+  facts: Fact[]
+  responsible_id: string
+  responsible_email: string | null
+  content_version: number
+  acknowledged_warnings: AcknowledgedWarning[]
+  check: CheckSummary
+  override: Override | null
 }
+
+export interface AcknowledgedWarning {
+  code: string
+  field: string
+  reason: string
+  user_id: string
+  at: string
+}
+
+export interface CheckSummary {
+  open_check_id: string | null
+  passed: boolean
+  failed_count: number
+  void_count: number
+  attempts_left: number
+}
+
+export interface Override {
+  reason: string
+  at: string
+  skipped: string[]
+}
+
+/** All a receiver may see of a handoff while their check on it is open. */
+export interface LockedHandoff {
+  id: string
+  patient_name: string | null
+  status: string
+  locked: true
+  check_id: string
+}
+
+export type HandoffEntry = Handoff | LockedHandoff
+
+export const isLocked = (entry: object): entry is LockedHandoff =>
+  'locked' in entry && entry.locked === true
 
 export interface CreateHandoffRequest {
   patient_id: string
@@ -93,10 +175,23 @@ export interface CreateHandoffRequest {
   pending_tests?: string
   medication_changes?: string
   additional_notes?: string
+  illness_severity?: Severity
+  allergy_status?: AllergyStatus
+  facts?: NewFact[]
 }
 
-export type UpdateHandoffRequest = Partial<Omit<CreateHandoffRequest, 'patient_id'>> & {
+export interface UpdateHandoffRequest {
   expected_version: number
+  assigned_to?: string
+  priority?: Priority
+  diagnosis_summary?: string
+  follow_up_deadline?: string
+  pending_tests?: string | null
+  medication_changes?: string | null
+  additional_notes?: string | null
+  illness_severity?: Severity
+  allergy_status?: AllergyStatus
+  facts?: NewFact[]
 }
 
 export interface HandoffItem {
@@ -105,8 +200,13 @@ export interface HandoffItem {
   title: string
   description: string | null
   item_type: ItemType
-  assigned_to: string | null
-  assigned_to_email: string | null
+  owner_id: string
+  owner_email: string | null
+  proposed_to: string | null
+  transfer_state: TransferState
+  pending_decision: Decision | null
+  transfer_note: string | null
+  reply_note: string | null
   due_date: string | null
   status: ItemStatus
   version: number
@@ -125,17 +225,65 @@ export interface CreateItemRequest {
   title: string
   description?: string
   item_type: ItemType
-  assigned_to: string
   due_date?: string
 }
 
-// The contract does not fix the shape of a readiness finding, so accept both.
-export type Finding = string | { message: string }
+export interface MyTask extends HandoffItem {
+  patient_name: string | null
+}
+
+export interface MyTasks {
+  owned: (MyTask | LockedHandoff)[]
+  proposed: (MyTask | LockedHandoff)[]
+}
+
+export interface Finding {
+  code: string
+  level: 'BLOCK' | 'WARN'
+  field: string
+  message: string
+  fix: string
+}
 
 export interface ReadinessCheck {
+  handoff_id: string
   is_ready: boolean
-  failures: Finding[]
-  warnings?: Finding[]
+  blocks: Finding[]
+  warnings: Finding[]
+  checked_at: string
+}
+
+export interface Acknowledgement {
+  code: string
+  field: string
+  reason: string
+}
+
+export interface CheckQuestion {
+  id: string
+  prompt: string
+  is_follow_up: boolean
+  options: { id: string; text: string }[]
+}
+
+export interface Check {
+  id: string
+  handoff_id: string
+  status: CheckStatus
+  asked: number
+  budget: number
+  question: CheckQuestion | null
+}
+
+export interface CheckAnswer {
+  correct: boolean
+  source_line: string | null
+  check: Check
+}
+
+export interface MissedFacts {
+  total_checks: number
+  by_kind: { kind: string; field: string; asked: number; missed: number }[]
 }
 
 export interface Toast {

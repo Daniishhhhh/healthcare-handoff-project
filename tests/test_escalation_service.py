@@ -48,7 +48,7 @@ def esc_handoff(db_session, esc_user, esc_patient):
         patient_id=esc_patient.id,
         created_by=esc_user.id,
         assigned_to=esc_user.id,
-        status=HandoffStatusEnum.DRAFT,
+        status=HandoffStatusEnum.PENDING_REVIEW,
         priority=HandoffPriorityEnum.MEDIUM,
         diagnosis_summary="Patient recovering from surgery.",
         follow_up_deadline=datetime.utcnow() + timedelta(days=7),
@@ -62,7 +62,7 @@ def esc_handoff(db_session, esc_user, esc_patient):
 # ── escalate_handoff ──────────────────────────────────────────────────────────
 
 def test_escalate_handoff_transitions_to_escalated(db_session, esc_user, esc_handoff):
-    """Escalating a DRAFT handoff transitions its status to ESCALATED."""
+    """Escalating a submitted handoff transitions its status to ESCALATED."""
     service = EscalationService(db_session)
     event = service.escalate_handoff(
         handoff_id=esc_handoff.id,
@@ -97,32 +97,21 @@ def test_escalate_handoff_creates_event(db_session, esc_user, esc_handoff):
     assert any(e.id == event.id for e in history)
 
 
-def test_escalate_already_escalated_creates_new_event(db_session, esc_user, esc_handoff):
-    """Escalating an already-ESCALATED handoff creates a new event without re-transitioning."""
+def test_an_escalated_or_draft_handoff_cannot_be_escalated(db_session, esc_user, esc_handoff):
+    from app.exceptions import InvalidStateTransition
+
     service = EscalationService(db_session)
+    service.escalate_handoff(esc_handoff.id, "MANUAL", "First escalation", esc_user.id)
+    db_session.commit()
+    with pytest.raises(InvalidStateTransition):
+        service.escalate_handoff(esc_handoff.id, "MANUAL", "Second escalation", esc_user.id)
+    db_session.rollback()
+    assert len(service.get_escalation_history(esc_handoff.id)) == 1
 
-    # First escalation
-    service.escalate_handoff(
-        handoff_id=esc_handoff.id,
-        triggered_by="MANUAL",
-        reason="First escalation",
-        user_id=esc_user.id,
-    )
-    db_session.refresh(esc_handoff)
-    assert esc_handoff.status == HandoffStatusEnum.ESCALATED
-
-    # Second escalation
-    event2 = service.escalate_handoff(
-        handoff_id=esc_handoff.id,
-        triggered_by="MANUAL",
-        reason="Second escalation",
-        user_id=esc_user.id,
-    )
-
-    db_session.refresh(esc_handoff)
-    assert esc_handoff.status == HandoffStatusEnum.ESCALATED  # Unchanged
-    history = service.get_escalation_history(esc_handoff.id)
-    assert len(history) == 2
+    esc_handoff.status = HandoffStatusEnum.DRAFT
+    db_session.commit()
+    with pytest.raises(InvalidStateTransition):
+        service.escalate_handoff(esc_handoff.id, "MANUAL", "A draft", esc_user.id)
 
 
 def test_escalate_nonexistent_handoff_raises(db_session, esc_user):
@@ -144,7 +133,6 @@ def test_escalate_nonexistent_handoff_raises(db_session, esc_user):
 def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, esc_handoff):
     """Resolving an escalation transitions the handoff to PENDING_REVIEW."""
     service = EscalationService(db_session)
-
     service.escalate_handoff(
         handoff_id=esc_handoff.id,
         triggered_by="MANUAL",
@@ -152,7 +140,7 @@ def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, 
         user_id=esc_user.id,
     )
 
-    resolved = service.resolve_escalation(
+    resolved = service.handoffs.resolve_escalation(
         handoff_id=esc_handoff.id,
         user_id=esc_user.id,
         action_taken="Issue resolved by attending physician",
@@ -166,12 +154,12 @@ def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, 
 def test_resolve_non_escalated_handoff_raises(db_session, esc_user, esc_handoff):
     """Resolving a handoff that is not in ESCALATED status is a 409, not a crash."""
     service = EscalationService(db_session)
-    assert esc_handoff.status == HandoffStatusEnum.DRAFT
+    assert esc_handoff.status == HandoffStatusEnum.PENDING_REVIEW
 
     from app.exceptions import InvalidStateTransition
 
     with pytest.raises(InvalidStateTransition):
-        service.resolve_escalation(
+        service.handoffs.resolve_escalation(
             handoff_id=esc_handoff.id,
             user_id=esc_user.id,
             action_taken="Attempted resolution",
@@ -184,7 +172,7 @@ def test_resolve_nonexistent_handoff_raises(db_session, esc_user):
 
     service = EscalationService(db_session)
     with pytest.raises(ResourceNotFound):
-        service.resolve_escalation(
+        service.handoffs.resolve_escalation(
             handoff_id="nonexistent-id",
             user_id=esc_user.id,
             action_taken="Action",
@@ -205,7 +193,7 @@ def test_get_escalation_history_returns_events(db_session, esc_user, esc_handoff
     service = EscalationService(db_session)
 
     service.escalate_handoff(esc_handoff.id, "MANUAL", "Reason 1", esc_user.id)
-    # Re-escalate after it's already escalated (creates second event)
+    service.handoffs.resolve_escalation(esc_handoff.id, esc_user.id, "Seen")
     service.escalate_handoff(esc_handoff.id, "AUTO", "Reason 2", esc_user.id)
 
     history = service.get_escalation_history(esc_handoff.id)

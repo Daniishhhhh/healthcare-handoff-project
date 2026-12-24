@@ -124,10 +124,16 @@ def test_get_patient_nurse_with_a_task_can_read(client, auth_headers):
     )
     item = client.post(
         f"/handoffs/{handoff.json()['id']}/items",
-        json=helpers.item_body(nurse_id),
+        json=helpers.item_body(),
         headers=auth_headers,
     )
     assert item.status_code == 201, item.text
+
+    admin = helpers.user(client, "admin@example.com", "admin")[1]
+    moved = client.post(
+        f"/handoffs/{handoff.json()['id']}/items/{item.json()['id']}/reassign",
+        json={"to": nurse_id, "reason": "cover"}, headers=admin)
+    assert moved.status_code == 200, moved.text
 
     response = client.get(f"/patients/{patient_id}", headers=nurse)
     assert response.status_code == 200

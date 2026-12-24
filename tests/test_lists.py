@@ -62,11 +62,13 @@ def test_lists_are_scoped_to_the_caller(world, admin, url):
 @pytest.mark.parametrize("url", ["/handoffs", "/patients"])
 def test_a_task_owner_sees_the_entry_once(world, url):
     owner_id, owner = helpers.user(world.client, "owner@example.com", "nurse")
+    admin_headers = helpers.user(world.client, "boss@example.com", "admin")[1]
     for _ in range(2):
-        response = world.client.post(
-            f"{world.url}/items", json=helpers.item_body(owner_id), headers=world.sender
-        )
-        assert response.status_code == 201, response.text
+        item = world.add_item()
+        moved = world.client.post(
+            f"{world.url}/items/{item['id']}/reassign",
+            json={"to": owner_id, "reason": "cover"}, headers=admin_headers)
+        assert moved.status_code == 200, moved.text
 
     page = get(world, url, owner)
 
@@ -82,9 +84,9 @@ def test_names_and_emails_are_filled_everywhere(world):
         assert handoff["patient_name"] == "Synthetic Patient"
         assert handoff["created_by_email"] == "sender@example.com"
         assert handoff["assigned_to_email"] == "receiver@example.com"
-    assert item["assigned_to_email"] == "receiver@example.com"
-    assert get(world, f"{world.url}/items")["items"][0]["assigned_to_email"] == "receiver@example.com"
-    assert get(world, f"{world.url}/items/{item['id']}")["assigned_to_email"] == "receiver@example.com"
+    assert item["owner_email"] == "sender@example.com"
+    assert get(world, f"{world.url}/items")["items"][0]["owner_email"] == "sender@example.com"
+    assert get(world, f"{world.url}/items/{item['id']}")["owner_email"] == "sender@example.com"
 
 
 @pytest.mark.parametrize("url,model", [("/handoffs", Handoff), ("/patients", Patient)])
@@ -119,7 +121,7 @@ def test_newest_comes_first(world):
 
 def test_handoffs_filter_by_status_and_patient(world, admin):
     other_patient, other_handoff = another(world, 1)
-    world.client.post(f"{world.url}/submit", headers=world.sender)
+    helpers.submit(world.client, f"{world.url}", world.sender)
 
     assert ids(get(world, "/handoffs?status=PENDING_REVIEW", admin)) == [world.handoff_id]
     assert ids(get(world, "/handoffs?status=DRAFT", admin)) == [other_handoff]
@@ -168,7 +170,7 @@ def test_item_list_query_count_does_not_grow(file_sessions, world):
     for number in range(4):
         owner_id = helpers.register(world.client, f"owner{number}@example.com", "nurse")
         world.client.post(
-            f"{world.url}/items", json=helpers.item_body(owner_id), headers=world.sender
+            f"{world.url}/items", json=helpers.item_body(), headers=world.sender
         )
 
     size, many = count_queries(file_sessions, world, f"{world.url}/items", world.sender)

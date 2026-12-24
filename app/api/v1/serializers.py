@@ -8,11 +8,15 @@ from typing import List
 from sqlalchemy.orm import Session
 
 from app.auth.schemas import UserResponse
+from app.domain import custody
 from app.models.handoff import Handoff
+from app.models.handoff_fact import HandoffFact
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
+from app.models.receiver_check import CheckStatusEnum, ReceiverCheck
 from app.models.user import User
-from app.schemas.handoff import HandoffResponse
+from app.schemas.fact import FactResponse
+from app.schemas.handoff import CheckSummary, HandoffResponse
 from app.schemas.item import ItemResponse
 from app.schemas.patient import PatientResponse
 from app.times import utc_iso
@@ -46,14 +50,54 @@ def _emails(db: Session, user_ids: set) -> dict:
     return dict(db.query(User.id, User.email).filter(User.id.in_(user_ids)).all())
 
 
-def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffResponse]:
-    emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to)})
-    patient_ids = {h.patient_id for h in handoffs}
-    names = {}
-    if patient_ids:
-        names = dict(
-            db.query(Patient.id, Patient.name).filter(Patient.id.in_(patient_ids)).all()
+def _facts(db: Session, handoff_ids: list) -> dict:
+    found: dict = {}
+    if handoff_ids:
+        query = db.query(HandoffFact).filter(HandoffFact.handoff_id.in_(handoff_ids))
+        for fact in query.order_by(HandoffFact.position, HandoffFact.id):
+            found.setdefault(fact.handoff_id, []).append(
+                FactResponse(id=fact.id, kind=fact.kind.value, payload=fact.payload))
+    return found
+
+
+def patient_names(db: Session, patient_ids: set) -> dict:
+    if not patient_ids:
+        return {}
+    return dict(db.query(Patient.id, Patient.name).filter(Patient.id.in_(patient_ids)).all())
+
+
+def _check_summaries(db: Session, handoffs: List[Handoff]) -> dict:
+    """What CheckService.summary says, for a whole page with one query."""
+    by_id = {h.id: h for h in handoffs}
+    found = {h.id: [] for h in handoffs}
+    if by_id:
+        rows = db.query(ReceiverCheck.id, ReceiverCheck.handoff_id, ReceiverCheck.receiver_id,
+                        ReceiverCheck.content_version, ReceiverCheck.status
+                        ).filter(ReceiverCheck.handoff_id.in_(list(by_id)))
+        for row in rows:
+            if row.receiver_id == by_id[row.handoff_id].assigned_to:
+                found[row.handoff_id].append(row)
+
+    summaries = {}
+    for handoff_id, rows in found.items():
+        current = [r.status for r in rows
+                   if r.content_version == by_id[handoff_id].content_version]
+        failed = current.count(CheckStatusEnum.FAILED)
+        summaries[handoff_id] = CheckSummary(
+            open_check_id=next((r.id for r in rows if r.status == CheckStatusEnum.OPEN), None),
+            passed=CheckStatusEnum.PASSED in current,
+            failed_count=failed,
+            void_count=current.count(CheckStatusEnum.VOID),
+            attempts_left=max(0, custody.MAX_FAILED_CHECKS - failed),
         )
+    return summaries
+
+
+def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffResponse]:
+    emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to, h.responsible_id)})
+    facts = _facts(db, [h.id for h in handoffs])
+    names = patient_names(db, {h.patient_id for h in handoffs})
+    checks = _check_summaries(db, handoffs)
 
     return [
         HandoffResponse(
@@ -77,6 +121,15 @@ def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffRespo
             updated_at=utc_iso(h.updated_at),
             accepted_at=utc_iso(h.accepted_at),
             completed_at=utc_iso(h.completed_at),
+            illness_severity=h.illness_severity.value if h.illness_severity else None,
+            allergy_status=h.allergy_status.value,
+            facts=facts.get(h.id, []),
+            responsible_id=h.responsible_id,
+            responsible_email=emails.get(h.responsible_id),
+            content_version=h.content_version,
+            acknowledged_warnings=h.acknowledged_warnings,
+            override=h.override,
+            check=checks[h.id],
         )
         for h in handoffs
     ]
@@ -87,7 +140,7 @@ def handoff_response(db: Session, handoff: Handoff) -> HandoffResponse:
 
 
 def item_responses(db: Session, items: List[HandoffItem]) -> List[ItemResponse]:
-    emails = _emails(db, {item.assigned_to for item in items})
+    emails = _emails(db, {item.owner_id for item in items})
     return [
         ItemResponse(
             id=item.id,
@@ -95,14 +148,19 @@ def item_responses(db: Session, items: List[HandoffItem]) -> List[ItemResponse]:
             title=item.title,
             description=item.description,
             item_type=item.item_type.value,
-            assigned_to=item.assigned_to,
-            assigned_to_email=emails.get(item.assigned_to),
             due_date=utc_iso(item.due_date),
             status=item.status.value,
             version=item.version,
             created_at=utc_iso(item.created_at),
             updated_at=utc_iso(item.updated_at),
             completed_at=utc_iso(item.completed_at),
+            owner_id=item.owner_id,
+            owner_email=emails.get(item.owner_id),
+            proposed_to=item.proposed_to,
+            transfer_state=item.transfer_state.value,
+            pending_decision=item.pending_decision.value if item.pending_decision else None,
+            transfer_note=item.transfer_note,
+            reply_note=item.reply_note,
         )
         for item in items
     ]

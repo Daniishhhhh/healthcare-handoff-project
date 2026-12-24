@@ -30,8 +30,11 @@ def update(world, receiver_id):
 
 
 def add_task(world, assignee_id):
-    body = helpers.item_body(assignee_id)
-    return world.client.post(f"{world.url}/items", json=body, headers=world.sender)
+    """A task reaches another person only when an admin reassigns it."""
+    admin = helpers.user(world.client, "admin@example.com", "admin")[1]
+    item = world.add_item()
+    return world.client.post(f"{world.url}/items/{item['id']}/reassign",
+                             json={"to": assignee_id, "reason": "cover"}, headers=admin)
 
 
 def assert_error(response, status, code):
@@ -68,5 +71,7 @@ def test_task_assignee_must_be_active(world, db_session):
     assert_error(add_task(world, deactivated(world, db_session)), 422, "INVALID_ASSIGNEE")
 
 
-def test_sender_can_give_themselves_a_task(world):
-    assert add_task(world, world.sender_id).status_code == 201
+def test_a_task_can_be_reassigned_to_an_active_user(world):
+    other = helpers.register(world.client, "other@example.com")
+
+    assert add_task(world, other).json()["owner_id"] == other

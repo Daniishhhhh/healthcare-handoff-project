@@ -1,12 +1,14 @@
 import React from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { LogOut, Home, Users, ClipboardList } from 'lucide-react'
+import { LogOut, Home, Users, ClipboardList, ListChecks, BarChart3 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
 const links = [
   { to: '/', label: 'Dashboard', icon: Home },
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/handoffs', label: 'Handoffs', icon: ClipboardList },
+  { to: '/tasks', label: 'My tasks', icon: ListChecks },
+  { to: '/missed-facts', label: 'Missed facts', icon: BarChart3 },
 ]
 
 export const Navbar: React.FC = () => {
@@ -28,7 +30,7 @@ export const Navbar: React.FC = () => {
           <span className="text-2xl font-bold text-blue-600">HandoffPro</span>
         </Link>
 
-        <div className="flex items-center gap-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           {links.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
