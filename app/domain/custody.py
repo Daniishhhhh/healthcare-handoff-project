@@ -22,6 +22,8 @@ allowed, the status fits, the input is valid, then the business rule.
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple, Union
 
+from app.domain.text import visible_length
+
 from app.domain.types import ACCEPTED, COMPLETED, DRAFT, ESCALATED, PENDING_REVIEW
 
 # transfer_state of a task
@@ -309,7 +311,7 @@ def _valid(ok: bool, name: str, message: str) -> None:
 
 
 def _has_text(text: Optional[str], at_least: int = 1) -> bool:
-    return text is not None and len(text.strip()) >= at_least
+    return text is not None and visible_length(text) >= at_least
 
 
 def _is_admin(state: State, user: str) -> bool:

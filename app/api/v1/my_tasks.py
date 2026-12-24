@@ -16,7 +16,11 @@ router = APIRouter(prefix="/me", tags=["me"])
 
 
 def _entries(db: Session, user_id: str, rows) -> list:
-    """`rows` are (item, handoff). A locked handoff gives one entry, under its own id."""
+    """`rows` are (item, handoff). A locked handoff gives one entry, under its own id.
+
+    Locked entries come first, by handoff id: their place among the others would show when
+    the hidden task is due.
+    """
     locks = policy.open_checks(db, user_id, [h.id for _, h in rows])
     names = patient_names(db, {h.patient_id for _, h in rows})
     full = iter(item_responses(db, [i for i, h in rows if h.id not in locks]))
@@ -28,7 +32,7 @@ def _entries(db: Session, user_id: str, rows) -> list:
         elif handoff.id not in stubbed:
             stubbed.add(handoff.id)
             entries.append(locked_stub(handoff, name, locks[handoff.id]))
-    return entries
+    return sorted(entries, key=lambda e: (0, e.id) if getattr(e, "locked", False) else (1, ""))
 
 
 @router.get("/tasks", response_model=MyTasksResponse)

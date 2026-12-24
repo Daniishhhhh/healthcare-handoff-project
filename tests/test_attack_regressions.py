@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.models.audit_log import AuditLog
 from app.models.handoff import Handoff
 from app.models.handoff_item import HandoffItem
 from app.models.receiver_check import ReceiverCheck, ReceiverCheckQuestion
@@ -277,3 +278,63 @@ def test_no_handoff_is_created_for_someone_being_deactivated(
     assert response.status_code == status, response.text
     with file_sessions() as db:
         assert db.query(Handoff).filter(Handoff.created_by == sender_id).count() == 0
+
+
+# ---------------------------------------------------------------- smaller things
+
+INVISIBLE = ["\u200b", "\u2060", "\ufeff", "\u00ad", "\u3164", "\u2800", "\ufe0f", "\x00"]
+
+
+@pytest.mark.parametrize("mark", INVISIBLE)
+def test_a_reason_nobody_can_see_is_no_reason(world, mark):
+    world.submit()
+    post(world, "/accept", world.receiver, 422, override=True, reason=mark * 10)
+    post(world, "/return", world.receiver, 422, reason=mark * 10)
+
+
+def test_an_override_reason_is_counted_in_visible_characters(world):
+    world.submit()
+    post(world, "/accept", world.receiver, 422, override=True, reason="a" + "\u200b" * 20 + "b")
+    post(world, "/accept", world.receiver, override=True, reason="\u0915\u093f\u0938\u0940 \u0915\u093e\u0930\u0923 \u0938\u0947")
+
+
+def test_where_a_locked_task_is_listed_says_nothing_about_it(world):
+    """Else its place among the other tasks shows when the hidden one is due."""
+    def propose(due, mrn):
+        patient = world.client.post("/patients", headers=world.sender,
+                                    json=helpers.patient_body(mrn)).json()["id"]
+        url = "/handoffs/" + world.client.post(
+            "/handoffs", headers=world.sender,
+            json=helpers.handoff_body(patient, world.receiver_id)).json()["id"]
+        world.client.post(f"{url}/items", headers=world.sender,
+                          json=helpers.item_body(due_date=due))
+        assert helpers.submit(world.client, url, world.sender).status_code == 200
+
+    propose("2099-01-01T00:00:00Z", "MRN-A")
+    propose("2099-01-05T00:00:00Z", "MRN-B")
+
+    def position(due):
+        response = world.client.patch(
+            f"{world.url}/items/{task['id']}", headers=world.sender, json={"due_date": due})
+        assert response.status_code == 200, response.text
+        world.submit()
+        check = start(world).json()
+        listed = world.client.get("/me/tasks", headers=world.receiver).json()["proposed"]
+        reopen(world, check)
+        post(world, "/return", world.sender, reason="Changing the date")
+        return [bool(entry.get("locked")) for entry in listed]
+
+    task = world.add_item(due_date="2098-01-01T00:00:00Z")
+    assert position("2098-06-01T00:00:00Z") == position("2099-03-01T00:00:00Z")
+
+
+def test_the_audit_record_of_an_edit_shows_the_old_and_new_facts(world):
+    changed = [{"kind": "ALLERGY", "payload": {"substance": "Penicillin"}}]
+    response = world.client.patch(world.url, headers=world.sender, json={"facts": changed})
+    assert response.status_code == 200, response.text
+    logs = world.db.query(AuditLog).filter(AuditLog.entity_id == world.handoff_id).all()
+    created = next(log for log in logs if log.action.value == "CREATE")
+    assert created.new_values["facts"][0]["kind"] == "CONTINGENCY"
+    last = [log for log in logs if "Penicillin" in str(log.new_values)]
+    assert len(last) == 1
+    assert "Latex" in str(last[0].old_values) and "Latex" not in str(last[0].new_values)

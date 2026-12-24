@@ -110,7 +110,7 @@ Finding: `{code, level: BLOCK|WARN, field, message, fix}`. `field` looks like `s
 | Call | Who, when |
 |---|---|
 | `POST /handoffs/{id}/return` `{reason}` | sender or receiver; PENDING_REVIEW to DRAFT |
-| `POST /handoffs/{id}/accept` `{expected_version?, override?: bool, reason?}` | receiver. Normal: PENDING_REVIEW, all tasks decided, passed check. 409 `CHECK_REQUIRED` or `UNDECIDED_TASKS` (`details.item_ids`). Override: PENDING_REVIEW or ESCALATED, `reason` at least 10 characters |
+| `POST /handoffs/{id}/accept` `{expected_version?, override?: bool, reason?}` | receiver. Normal: PENDING_REVIEW, all tasks decided, passed check. 409 `CHECK_REQUIRED` or `UNDECIDED_TASKS` (`details.item_ids`). Override: PENDING_REVIEW or ESCALATED, `reason` at least 10 visible characters |
 | `POST /handoffs/{id}/escalate` `{reason}` | sender, receiver, responsible, admin; PENDING_REVIEW or ACCEPTED only |
 | `POST /handoffs/{id}/reassign` `{to, reason}` | admin; moves responsibility and that person's open tasks |
 
@@ -137,7 +137,7 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 
 **Check**: `{id, handoff_id, status: OPEN|PASSED|FAILED|VOID|CONSUMED, asked, budget, question: {id, prompt, is_follow_up, options: [{id, text}]} | null}`. "I am not sure" is always the last option.
 
-While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`. No other response or error detail may show content of that handoff.
+While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`; in `/me/tasks` such entries come first. No other response or error detail may show content of that handoff.
 
 ## Users
 `PATCH /users/{id}` deactivating someone who owns open tasks or is responsible for an unfinished handoff: 409 `OWNS_OPEN_WORK`.

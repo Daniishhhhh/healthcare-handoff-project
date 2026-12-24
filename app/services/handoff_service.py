@@ -36,6 +36,10 @@ def finding_dict(finding) -> dict:
     return {name: getattr(finding, name) for name in ("code", "level", "field", "message", "fix")}
 
 
+def _facts(facts: Sequence[Tuple[str, dict]]) -> List[dict]:
+    return [{"kind": kind, "payload": payload} for kind, payload in facts]
+
+
 class HandoffService:
     """Service for managing handoff workflows."""
 
@@ -118,7 +122,7 @@ class HandoffService:
             entity_type="HANDOFF",
             entity_id=handoff.id,
             action="CREATE",
-            new_values=handoff.to_dict(),
+            new_values={**handoff.to_dict(), "facts": _facts(facts)},
             reason=f"Created handoff for patient {patient_id}",
         )
 
@@ -144,8 +148,9 @@ class HandoffService:
             policy.require_valid_receiver(self.db, receiver, handoff.created_by)
 
         old_values = handoff.to_dict()
-        content_changed = facts is not None and [(k, p) for k, p in facts] != [
-            (f.kind.value, f.payload) for f in self.fact_repo.find_by_handoff(handoff.id)]
+        stored = [(f.kind.value, f.payload) for f in self.fact_repo.find_by_handoff(handoff.id)]
+        facts_changed = facts is not None and [(k, p) for k, p in facts] != stored
+        content_changed = facts_changed
         for field, value in changes.items():
             if field not in CONTENT_FIELDS and field != "priority":
                 continue
@@ -158,6 +163,8 @@ class HandoffService:
         if receiver is not None and receiver != handoff.assigned_to:
             events.append(custody.ChangeReceiver(user_id, receiver))
             new_values["assigned_to"] = receiver
+        if facts_changed:  # the record of a changed allergy or dose says what it was
+            old_values["facts"], new_values["facts"] = _facts(stored), _facts(facts)
         if content_changed:
             events.append(custody.EditContent(user_id))
 
@@ -170,7 +177,7 @@ class HandoffService:
             self.audit_service.log_action(
                 user_id, "HANDOFF", handoff.id, "UPDATE", old_values=old_values,
                 new_values=new_values, reason="Updated handoff details")
-        if facts is not None and content_changed:
+        if facts_changed:
             self.fact_repo.replace(handoff.id, facts)
         return handoff
 

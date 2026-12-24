@@ -2,7 +2,9 @@
 
 from typing import Annotated, Optional
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, StringConstraints
+
+from app.domain.text import visible_length
 
 # the largest integer a database offset can hold
 MAX_OFFSET = 2**63 - 1
@@ -18,8 +20,14 @@ class StrictModel(BaseModel):
 
 
 def required_text(max_length: int, min_length: int = 1):
+    def enough_to_read(value: str) -> str:
+        if visible_length(value) < min_length:
+            raise ValueError(f"At least {min_length} visible characters are needed")
+        return value
+
     return Annotated[str, StringConstraints(
-        strip_whitespace=True, min_length=min_length, max_length=max_length)]
+        strip_whitespace=True, min_length=min_length, max_length=max_length),
+        AfterValidator(enough_to_read)]
 
 
 def optional_text(max_length: int):
