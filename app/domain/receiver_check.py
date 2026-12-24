@@ -12,6 +12,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import lru_cache
 from random import Random
 from typing import Iterable, List, Optional, Sequence, Tuple
 
@@ -117,6 +118,7 @@ def _clean(value) -> str:
     return text if normalise(text) else ""
 
 
+@lru_cache(maxsize=8192)  # the pools are compared against every handoff
 def normalise(text: str) -> str:
     """Lower-case words and numbers only, so "500mg" equals "500 MG."."""
     text = unicodedata.normalize("NFKC", text).casefold()
@@ -165,10 +167,13 @@ _ROUTE_INDEX = _alias_table(pools.ROUTES, pools.ROUTE_SPELLINGS)
 _FREQUENCY_INDEX = _alias_table(pools.FREQUENCIES, pools.FREQUENCY_SPELLINGS)
 
 
+_CONCEPT_WORDS = tuple(tuple(f" {normalise(w)} " for w in group) for group in pools.CONCEPT_GROUPS)
+
+
 def _concepts(text: str) -> set:
     haystack = f" {normalise(text)} "
-    return {index for index, group in enumerate(pools.CONCEPT_GROUPS)
-            if any(f" {normalise(word)} " in haystack for word in group)}
+    return {index for index, group in enumerate(_CONCEPT_WORDS)
+            if any(word in haystack for word in group)}
 
 
 def _words(text: str) -> set:
@@ -456,7 +461,8 @@ def _wrong_times(rng: Random, base: datetime, steps: Sequence[timedelta], render
 
 # every pair differs by at least 2 hours
 _HOUR_STEPS = tuple(timedelta(hours=h) for h in (2, 3, 4, 6))
-_DAY_STEPS = tuple(timedelta(days=d) for d in (1, 2, 3))
+# never one day apart: the reader's local date must not be among the wrong ones
+_DAY_STEPS = tuple(timedelta(days=d) for d in (2, 3, 4))
 
 
 # ---------------------------------------------------------------- questions

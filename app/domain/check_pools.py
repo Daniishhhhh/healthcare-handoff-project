@@ -145,6 +145,8 @@ CONCEPT_GROUPS = (
     ("urine culture", "msu", "csu"),
     ("ct head", "ct brain"),
     ("troponin", "trop"),
+    ("echocardiogram", "echo"),
+    ("soya", "soy"),
     ("arterial blood gas", "abg", "blood gas"),
     ("confusion", "delirium"),
 )
