@@ -1,10 +1,14 @@
 """Pydantic schemas for handoff operations."""
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 from typing import Annotated, Optional, List
 from datetime import datetime
 from app.times import UtcDatetime
-from app.models.handoff import HandoffStatusEnum, HandoffPriorityEnum
+from app.models.handoff import (
+    AllergyStatusEnum, HandoffStatusEnum, HandoffPriorityEnum, IllnessSeverityEnum,
+)
+from app.schemas.common import StrictModel, optional_text, required_text
+from app.schemas.fact import FactList, FactResponse
 
 
 class HandoffCreate(BaseModel):
@@ -18,6 +22,10 @@ class HandoffCreate(BaseModel):
     medication_changes: Optional[str] = Field(None, max_length=1000, description="Medication changes and rationale")
     follow_up_deadline: UtcDatetime = Field(..., description="When follow-up must occur")
     additional_notes: Optional[str] = Field(None, max_length=2000, description="Additional clinical notes")
+
+    illness_severity: Optional[IllnessSeverityEnum] = None
+    allergy_status: AllergyStatusEnum = AllergyStatusEnum.UNKNOWN
+    facts: FactList = Field(default_factory=list)
 
     @field_validator("follow_up_deadline")
     @classmethod
@@ -55,9 +63,13 @@ class HandoffPatch(BaseModel):
     medication_changes: Optional[str] = Field(None, max_length=1000)
     follow_up_deadline: Optional[UtcDatetime] = None
     additional_notes: Optional[str] = Field(None, max_length=2000)
+    illness_severity: Optional[IllnessSeverityEnum] = None
+    allergy_status: Optional[AllergyStatusEnum] = None
+    facts: Optional[FactList] = None
     expected_version: Optional[int] = None
 
-    @field_validator("assigned_to", "priority", "diagnosis_summary", "follow_up_deadline")
+    @field_validator("assigned_to", "priority", "diagnosis_summary", "follow_up_deadline",
+                     "allergy_status", "facts")
     @classmethod
     def not_null(cls, v):
         # only runs for fields that were sent
@@ -95,6 +107,70 @@ class ResolveEscalationRequest(VersionedRequest):
     action_taken: ShortText
 
 
+class Acknowledgement(StrictModel):
+    code: required_text(80)
+    field: required_text(100)
+    reason: required_text(500, min_length=5)
+
+
+class SubmitRequest(VersionedRequest):
+    acknowledgements: List[Acknowledgement] = Field(default_factory=list, max_length=200)
+
+
+class ReturnRequest(VersionedRequest):
+    reason: required_text(500)
+
+
+class AcceptRequest(VersionedRequest):
+    override: bool = False
+    reason: optional_text(500) = None
+
+    @model_validator(mode="after")
+    def override_needs_a_reason(self):
+        if self.override and len(self.reason or "") < 10:
+            raise ValueError("An override needs a reason of at least 10 characters")
+        return self
+
+
+class ReassignRequest(StrictModel):
+    to: required_text(36)
+    reason: required_text(500)
+
+
+class AcknowledgedWarning(BaseModel):
+    code: str
+    field: str
+    reason: str
+    user_id: str
+    at: str
+
+
+class CheckSummary(BaseModel):
+    """Checks on the current content."""
+
+    open_check_id: Optional[str] = None
+    passed: bool = False
+    failed_count: int = 0
+    void_count: int = 0
+    attempts_left: int = 3
+
+
+class Override(BaseModel):
+    reason: str
+    at: str
+    skipped: list
+
+
+class LockedHandoff(BaseModel):
+    """All a list may show of a handoff while the caller's check is open."""
+
+    id: str
+    patient_name: Optional[str] = None
+    status: str
+    locked: bool = True
+    check_id: str
+
+
 class HandoffResponse(BaseModel):
     """A handoff, as listed in docs/API_CONTRACT.md."""
 
@@ -118,6 +194,15 @@ class HandoffResponse(BaseModel):
     updated_at: str
     accepted_at: Optional[str]
     completed_at: Optional[str]
+    illness_severity: Optional[str] = None
+    allergy_status: str = "UNKNOWN"
+    facts: List[FactResponse] = Field(default_factory=list)
+    responsible_id: Optional[str] = None
+    responsible_email: Optional[str] = None
+    content_version: int = 1
+    acknowledged_warnings: List[AcknowledgedWarning] = Field(default_factory=list)
+    check: CheckSummary = Field(default_factory=CheckSummary)
+    override: Optional[Override] = None
 
 
 class HandoffList(BaseModel):

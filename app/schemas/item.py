@@ -1,10 +1,11 @@
 """Pydantic schemas for handoff item operations."""
 
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, Field, field_validator, model_validator, ConfigDict
 from typing import Optional
 from datetime import datetime
 from app.times import UtcDatetime
-from app.models.handoff_item import ItemTypeEnum, ItemStatusEnum
+from app.models.handoff_item import DecisionEnum, ItemTypeEnum, ItemStatusEnum
+from app.schemas.common import StrictModel, optional_text, required_text
 
 
 class ItemCreate(BaseModel):
@@ -54,6 +55,21 @@ class ItemUpdate(BaseModel):
         return v
 
 
+class DecisionRequest(StrictModel):
+    decision: DecisionEnum
+    note: optional_text(500) = None
+
+    @model_validator(mode="after")
+    def refusal_needs_a_note(self):
+        if self.decision != DecisionEnum.ACCEPT and not self.note:
+            raise ValueError("DECLINE and QUERY need a note")
+        return self
+
+
+class ReplyRequest(StrictModel):
+    note: required_text(500)
+
+
 class ItemResponse(BaseModel):
     """Response model for item."""
 
@@ -70,5 +86,12 @@ class ItemResponse(BaseModel):
     created_at: str
     updated_at: str
     completed_at: Optional[str]
+    owner_id: Optional[str] = None
+    owner_email: Optional[str] = None
+    proposed_to: Optional[str] = None
+    transfer_state: str = "NONE"
+    pending_decision: Optional[str] = None
+    transfer_note: Optional[str] = None
+    reply_note: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)

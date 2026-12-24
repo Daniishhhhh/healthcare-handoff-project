@@ -1,7 +1,7 @@
 """Handoff service for managing patient handoff workflows."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Sequence, Tuple
 from sqlalchemy.orm import Session
 import uuid
 
@@ -9,6 +9,7 @@ from app import policy
 from app.db.versioning import check_version, touch
 from app.models.handoff import Handoff, HandoffStatusEnum, HandoffPriorityEnum
 from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
+from app.repositories.fact_repo import HandoffFactRepository
 from app.repositories.handoff_repo import HandoffRepository
 from app.repositories.item_repo import HandoffItemRepository
 from app.repositories.patient_repo import PatientRepository
@@ -37,6 +38,7 @@ class HandoffService:
 
     def __init__(self, db: Session):
         self.db = db
+        self.fact_repo = HandoffFactRepository(db)
         self.handoff_repo = HandoffRepository(db)
         self.item_repo = HandoffItemRepository(db)
         self.patient_repo = PatientRepository(db)
@@ -66,6 +68,9 @@ class HandoffService:
         medication_changes: Optional[str] = None,
         follow_up_deadline: Optional[datetime] = None,
         additional_notes: Optional[str] = None,
+        illness_severity: Optional[str] = None,
+        allergy_status: str = "UNKNOWN",
+        facts: Sequence[Tuple[str, dict]] = (),
     ) -> Handoff:
         """Create a new handoff in DRAFT status."""
         
@@ -94,9 +99,12 @@ class HandoffService:
             follow_up_deadline=follow_up_deadline,
             additional_notes=additional_notes,
             is_ready=False,
+            illness_severity=illness_severity,
+            allergy_status=allergy_status,
         )
 
         handoff = self.handoff_repo.create(handoff)
+        self.fact_repo.replace(handoff.id, facts)
 
         self.audit_service.log_action(
             user_id=created_by,
@@ -114,6 +122,7 @@ class HandoffService:
         handoff_id: str,
         user_id: str,
         expected_version: Optional[int] = None,
+        facts: Optional[Sequence[Tuple[str, dict]]] = None,
         **changes,
     ) -> Handoff:
         """Update handoff (only allowed in DRAFT status). The route authorises the caller."""
@@ -133,12 +142,15 @@ class HandoffService:
         # Update allowed fields
         allowed_fields = {
             "diagnosis_summary", "pending_tests", "medication_changes",
-            "follow_up_deadline", "additional_notes", "priority", "assigned_to"
+            "follow_up_deadline", "additional_notes", "priority", "assigned_to",
+            "illness_severity", "allergy_status",
         }
         
         for field, value in changes.items():
             if field in allowed_fields:
                 setattr(handoff, field, value)
+        if facts is not None:
+            self.fact_repo.replace(handoff.id, facts)
         
         touch(handoff)
         handoff = self.handoff_repo.create(handoff)

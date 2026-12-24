@@ -18,6 +18,7 @@ from app.schemas.handoff import (
     ResolveEscalationRequest,
     VersionedRequest,
 )
+from app.schemas.fact import stored_payload
 from app.services.handoff_service import HandoffService
 from app.services.readiness_service import ReadinessService
 from app.services.escalation_service import EscalationService
@@ -54,6 +55,9 @@ async def create_handoff(
             medication_changes=request.medication_changes,
             follow_up_deadline=request.follow_up_deadline,
             additional_notes=request.additional_notes,
+            illness_severity=request.illness_severity,
+            allergy_status=request.allergy_status,
+            facts=[(f.kind, stored_payload(f)) for f in request.facts],
         )
     
     return handoff_response(db, handoff)
@@ -117,7 +121,9 @@ async def update_handoff(
             handoff_id=handoff_id,
             user_id=current_user.user_id,
             expected_version=request.expected_version,
-            **request.model_dump(exclude_unset=True, exclude={"expected_version"}),
+            facts=None if request.facts is None
+            else [(f.kind, stored_payload(f)) for f in request.facts],
+            **request.model_dump(exclude_unset=True, exclude={"expected_version", "facts"}),
         )
     
     return handoff_response(db, handoff)

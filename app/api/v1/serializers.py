@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 
 from app.auth.schemas import UserResponse
 from app.models.handoff import Handoff
+from app.models.handoff_fact import HandoffFact
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
 from app.models.user import User
+from app.schemas.fact import FactResponse
 from app.schemas.handoff import HandoffResponse
 from app.schemas.item import ItemResponse
 from app.schemas.patient import PatientResponse
@@ -46,8 +48,19 @@ def _emails(db: Session, user_ids: set) -> dict:
     return dict(db.query(User.id, User.email).filter(User.id.in_(user_ids)).all())
 
 
+def _facts(db: Session, handoff_ids: list) -> dict:
+    found: dict = {}
+    if handoff_ids:
+        query = db.query(HandoffFact).filter(HandoffFact.handoff_id.in_(handoff_ids))
+        for fact in query.order_by(HandoffFact.position, HandoffFact.id):
+            found.setdefault(fact.handoff_id, []).append(
+                FactResponse(id=fact.id, kind=fact.kind.value, payload=fact.payload))
+    return found
+
+
 def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffResponse]:
-    emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to)})
+    emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to, h.responsible_id)})
+    facts = _facts(db, [h.id for h in handoffs])
     patient_ids = {h.patient_id for h in handoffs}
     names = {}
     if patient_ids:
@@ -77,6 +90,14 @@ def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffRespo
             updated_at=utc_iso(h.updated_at),
             accepted_at=utc_iso(h.accepted_at),
             completed_at=utc_iso(h.completed_at),
+            illness_severity=h.illness_severity.value if h.illness_severity else None,
+            allergy_status=h.allergy_status.value,
+            facts=facts.get(h.id, []),
+            responsible_id=h.responsible_id,
+            responsible_email=emails.get(h.responsible_id),
+            content_version=h.content_version,
+            acknowledged_warnings=h.acknowledged_warnings,
+            override=h.override,
         )
         for h in handoffs
     ]
@@ -103,6 +124,13 @@ def item_responses(db: Session, items: List[HandoffItem]) -> List[ItemResponse]:
             created_at=utc_iso(item.created_at),
             updated_at=utc_iso(item.updated_at),
             completed_at=utc_iso(item.completed_at),
+            owner_id=item.owner_id,
+            owner_email=emails.get(item.owner_id),
+            proposed_to=item.proposed_to,
+            transfer_state=item.transfer_state.value,
+            pending_decision=item.pending_decision.value if item.pending_decision else None,
+            transfer_note=item.transfer_note,
+            reply_note=item.reply_note,
         )
         for item in items
     ]
