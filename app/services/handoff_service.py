@@ -15,6 +15,7 @@ from app.repositories.patient_repo import PatientRepository
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
 from app.services.readiness_service import ReadinessService
+from app.times import utc_iso
 from app.exceptions import (
     ResourceNotFound,
     InvalidStateTransition,
@@ -32,7 +33,8 @@ class HandoffService:
         HandoffStatusEnum.PENDING_REVIEW: [HandoffStatusEnum.ACCEPTED, HandoffStatusEnum.ESCALATED],
         HandoffStatusEnum.ACCEPTED: [HandoffStatusEnum.COMPLETED, HandoffStatusEnum.ESCALATED],
         HandoffStatusEnum.COMPLETED: [],
-        HandoffStatusEnum.ESCALATED: [HandoffStatusEnum.PENDING_REVIEW],
+        # back to DRAFT if it was never submitted or no longer passes the gate
+        HandoffStatusEnum.ESCALATED: [HandoffStatusEnum.PENDING_REVIEW, HandoffStatusEnum.DRAFT],
     }
 
     def __init__(self, db: Session):
@@ -129,6 +131,7 @@ class HandoffService:
             policy.require_valid_receiver(self.db, changes["assigned_to"], handoff.created_by)
 
         old_values = handoff.to_dict()
+        old_receiver = handoff.assigned_to
         
         # Update allowed fields
         allowed_fields = {
@@ -153,7 +156,32 @@ class HandoffService:
             reason="Updated handoff details",
         )
 
+        if handoff.assigned_to != old_receiver:
+            self._move_items(handoff, old_receiver, user_id)
+
         return handoff
+
+    def _move_items(self, handoff: Handoff, old_receiver: str, user_id: str) -> None:
+        """A replaced receiver's tasks go to the new one.
+
+        A task gives its owner access to the patient, so leaving them behind
+        would leave a wrongly named receiver with access nobody can take back.
+        """
+        for item in self.item_repo.find_by_handoff(handoff.id):
+            if item.assigned_to != old_receiver:
+                continue
+            item.assigned_to = handoff.assigned_to
+            touch(item)
+            self.db.flush()
+            self.audit_service.log_action(
+                user_id=user_id,
+                entity_type="HANDOFF_ITEM",
+                entity_id=item.id,
+                action="REASSIGN",
+                old_values={"assigned_to": old_receiver},
+                new_values={"assigned_to": handoff.assigned_to},
+                reason="The handoff's receiver was replaced",
+            )
 
     def require_transition(self, handoff: Handoff, new_status: HandoffStatusEnum) -> None:
         if new_status not in self.STATE_TRANSITIONS[handoff.status]:
@@ -201,9 +229,14 @@ class HandoffService:
             handoff.accepted_at = datetime.utcnow()
         elif new_status_enum == HandoffStatusEnum.COMPLETED:
             handoff.completed_at = datetime.utcnow()
-        elif new_status_enum == HandoffStatusEnum.PENDING_REVIEW:
-            # back for review, so no longer accepted; the audit trail keeps the history
+        elif new_status_enum in (HandoffStatusEnum.PENDING_REVIEW, HandoffStatusEnum.DRAFT):
+            # back for review or rework, so no longer accepted; the audit trail keeps the history
             handoff.accepted_at = None
+        if new_status_enum == HandoffStatusEnum.DRAFT:
+            # it has to be submitted again
+            handoff.is_ready = False
+            handoff.last_readiness_check_at = None
+            handoff.readiness_check_result = None
 
         touch(handoff)
         handoff = self.handoff_repo.create(handoff)
@@ -308,12 +341,15 @@ class HandoffService:
     def update_item_status(
         self,
         item_id: str,
-        new_status: str,
+        new_status: Optional[str],
         user_id: str,
         reason: Optional[str] = None,
         expected_version: Optional[int] = None,
+        description: Optional[str] = None,
+        due_date: Optional[datetime] = None,
     ) -> HandoffItem:
-        """Move an item between OPEN, IN_PROGRESS and COMPLETED, in any direction.
+        """Move an item between OPEN, IN_PROGRESS and COMPLETED, in any direction,
+        and correct its description or due date. None means "keep".
 
         A finished item can be reopened (a tick made by mistake) for as long as
         the handoff itself is not completed.
@@ -326,19 +362,29 @@ class HandoffService:
         handoff = self.handoff_repo.get(item.handoff_id)
         self._require_open(handoff)
         
-        # Validate new status
-        try:
-            status_enum = ItemStatusEnum[new_status.upper()]
-        except KeyError:
-            raise InvalidStateTransition(item.status.value, new_status)
+        old_values = {"status": item.status.value}
+        new_values = {}
 
-        old_status = item.status.value
-        item.status = status_enum
+        if new_status is not None:
+            try:
+                status_enum = ItemStatusEnum[new_status.upper()]
+            except KeyError:
+                raise InvalidStateTransition(item.status.value, new_status)
+            item.status = status_enum
+            new_values["status"] = status_enum.value
 
-        if status_enum != ItemStatusEnum.COMPLETED:
-            item.completed_at = None
-        elif item.completed_at is None:
-            item.completed_at = datetime.utcnow()
+            if status_enum != ItemStatusEnum.COMPLETED:
+                item.completed_at = None
+            elif item.completed_at is None:
+                item.completed_at = datetime.utcnow()
+
+        if description is not None:
+            old_values["description"] = item.description
+            item.description = new_values["description"] = description
+        if due_date is not None:
+            old_values["due_date"] = utc_iso(item.due_date)
+            item.due_date = due_date
+            new_values["due_date"] = utc_iso(due_date)
 
         touch(item)
         item = self.item_repo.create(item)
@@ -349,9 +395,9 @@ class HandoffService:
             entity_type="HANDOFF_ITEM",
             entity_id=item.id,
             action="UPDATE",
-            old_values={"status": old_status},
-            new_values={"status": status_enum.value},
-            reason=reason or f"Updated status from {old_status} to {status_enum.value}",
+            old_values=old_values,
+            new_values=new_values,
+            reason=reason or f"Updated task: {', '.join(new_values)}",
         )
 
         return item
@@ -361,6 +407,11 @@ class HandoffService:
 
         Without this, "complete the handoff" and "add an item" would write
         different rows and could both succeed.
+
+        Once submitted, is_ready says whether the handoff still passes the gate.
         """
+        if handoff.status != HandoffStatusEnum.DRAFT:
+            result = ReadinessService(self.db).validate_handoff(handoff)
+            handoff.is_ready = result["is_ready"]
         touch(handoff)
         self.db.flush()

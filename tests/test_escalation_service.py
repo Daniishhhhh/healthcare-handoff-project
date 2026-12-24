@@ -144,6 +144,7 @@ def test_escalate_nonexistent_handoff_raises(db_session, esc_user):
 def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, esc_handoff):
     """Resolving an escalation transitions the handoff to PENDING_REVIEW."""
     service = EscalationService(db_session)
+    service.handoffs.submit_handoff(esc_handoff.id, esc_user.id)
 
     service.escalate_handoff(
         handoff_id=esc_handoff.id,
@@ -161,6 +162,16 @@ def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, 
     assert resolved.status == HandoffStatusEnum.PENDING_REVIEW
     db_session.refresh(esc_handoff)
     assert esc_handoff.status == HandoffStatusEnum.PENDING_REVIEW
+
+
+def test_resolving_a_never_submitted_handoff_returns_it_to_draft(db_session, esc_user, esc_handoff):
+    service = EscalationService(db_session)
+    service.escalate_handoff(esc_handoff.id, "MANUAL", "Reason", esc_user.id)
+
+    resolved = service.resolve_escalation(esc_handoff.id, esc_user.id, "Seen")
+
+    assert resolved.status == HandoffStatusEnum.DRAFT
+    assert resolved.is_ready is False
 
 
 def test_resolve_non_escalated_handoff_raises(db_session, esc_user, esc_handoff):
