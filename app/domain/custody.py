@@ -520,6 +520,11 @@ def _accept(state: State, event: Accept) -> Tuple[State, Effects]:
 
     if _check_is_good(state):
         check, ended = replace(state.check, status=CHECK_CONSUMED), ()
+    elif state.check is not None and state.check.status == CHECK_OPEN:
+        # Only an override gets here. The check was not passed, and it counts, or a receiver
+        # could override, escalate, resolve and start again without running out of checks.
+        given_up, ended = _end_check(state, event, CHECK_FAILED, "CHECK_FAIL")
+        check = given_up.check
     else:
         check, ended = _void_live_check(state, event.actor)
 

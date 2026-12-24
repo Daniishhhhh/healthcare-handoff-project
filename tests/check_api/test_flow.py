@@ -234,3 +234,54 @@ def test_audit_holds_statuses_only(api):
         assert set(log.new_values) == {"status", "handoff_id", "content_version"}
         assert log.reason is None
     assert {failed["id"], passed["id"]} <= {log.entity_id for log in logs}
+
+
+# ---------------------------------------------------------------- after an override
+
+def back_to_review(api, handoff_id):
+    """Everything here is open to the receiver alone."""
+    for path, body in (("accept", {"override": True, "reason": "urgent bedside care"}),
+                       ("escalate", {"reason": "please review"}),
+                       ("resolve-escalation", {"action_taken": "reviewed"})):
+        response = api.client.post(f"/handoffs/{handoff_id}/{path}", headers=api.receiver, json=body)
+        assert response.status_code == 200, response.text
+
+
+def test_an_override_during_a_check_uses_up_an_attempt(api):
+    """It was void before, so override, escalate, resolve and start again never ran out."""
+    handoff_id = api.handoff()
+    for used in (1, 2, 3):
+        check = api.start(handoff_id).json()
+        back_to_review(api, handoff_id)
+        assert api.check_row(check["id"]).status.value == "FAILED"
+        summary = api.client.get(f"/handoffs/{handoff_id}", headers=api.sender).json()["check"]
+        assert (summary["failed_count"], summary["attempts_left"]) == (used, 3 - used)
+    refused = api.start(handoff_id)
+    assert (refused.status_code, refused.json()["error"]) == (409, "CHECK_ATTEMPTS_USED")
+    # urgent care is never blocked
+    back_to_review(api, handoff_id)
+
+
+def test_a_receiver_is_not_asked_about_tasks_they_added(api):
+    handoff_id = api.handoff(4)
+    back_to_review(api, handoff_id)
+    api.client.post(f"/handoffs/{handoff_id}/accept", headers=api.receiver,
+                    json={"override": True, "reason": "urgent bedside care"})
+    for who, title in ((api.receiver, "Own marker test"), (api.sender, "Repeat potassium")):
+        response = api.client.post(f"/handoffs/{handoff_id}/items", headers=who,
+                                   json={"title": title, "item_type": "LAB_TEST"})
+        assert response.status_code == 201, response.text
+    items = {i["title"]: i["id"] for i in api.client.get(
+        f"/handoffs/{handoff_id}/items", headers=api.sender).json()["items"]}
+    for path, body in (("escalate", {"reason": "please review"}),
+                       ("resolve-escalation", {"action_taken": "reviewed"})):
+        api.client.post(f"/handoffs/{handoff_id}/{path}", headers=api.receiver, json=body)
+
+    asked = set()
+    for _ in range(3):
+        check = api.start(handoff_id).json()
+        api.run(check, wrong=(0, 1))
+        asked |= {q.fact_ref for q in api.db.query(ReceiverCheckQuestion)
+                  .filter_by(check_id=check["id"])}
+    assert f"items[{items['Own marker test']}]" not in asked
+    assert f"items[{items['Repeat potassium']}]" in asked

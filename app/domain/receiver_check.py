@@ -524,6 +524,8 @@ def _fields(view: HandoffView, fact: AskableFact) -> List[str]:
         return ["substance", "reaction", "severity"]
     if fact.kind == CONTINGENCY:
         return ["condition", "action"]
+    if view.receiver_id and _find(view, fact.ref).owner_id == view.receiver_id:
+        return ["title", "due_date"]  # they took it themselves after an earlier accept
     return ["title", "due_date", "owner"]
 
 

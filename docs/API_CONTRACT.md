@@ -104,7 +104,7 @@ An item moves freely between the three statuses while its handoff is not COMPLET
 `check: {open_check_id | null, passed: bool, failed_count, void_count, attempts_left}` (about the current content),
 `override: {reason, at, skipped: [...]} | null` (the last override; it stays after later accepts and returns),
 `returned: {reason, at, by_email} | null` (the latest return, only while DRAFT),
-`escalation: {reason, action_taken, at, by_email} | null` (the latest escalation, only while ESCALATED; `action_taken` is the text recorded with the escalation itself, not the one of resolving it, and may be null; `by_email` is null when the system escalated).
+`escalation: {reason, action_taken, at, by_email} | null` (the latest escalation, only while ESCALATED; `action_taken` is the text recorded with the escalation itself, not the one of resolving it, and is null when a person escalated in the app; `by_email` is null when the system escalated).
 - `check.passed` is true after a passed check on the current content, also once the accept has used it up, for as long as the handoff stays accepted (`accepted_at` set), except when the present accept is an override that skipped the check. Resolving an escalation clears `accepted_at`: `passed` is then false and a new check is needed.
 - `returned` and `escalation`, like every other field, are not in the reduced entry of a receiver with an open check.
 - `POST /handoffs` and `PATCH /handoffs/{id}` (sender, DRAFT) accept `illness_severity`, `allergy_status` and `facts: [{kind, payload}]`. Sending `facts` replaces the whole list.
@@ -148,7 +148,7 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 
 **Check**: `{id, handoff_id, status: OPEN|PASSED|FAILED|VOID|CONSUMED, asked, budget, question: {id, prompt, is_follow_up, options: [{id, text}]} | null}`. "I am not sure" is always the last option.
 
-An escalation ends an open check (VOID).
+An escalation ends an open check (VOID). An accept with an override ends it as FAILED, which uses up an attempt. The receiver is never asked about tasks they added themselves after an earlier accept, nor who owns a task they already hold.
 
 ### Times in a check
 `timezone` is an IANA name such as `Asia/Kolkata`; the default is `UTC` and an unknown name is 422. Every time and date in that check's prompts, options and source lines is in that zone. A time is written `25 Dec 2026, 10:41 UTC+05:30` (`UTC` alone when the offset is zero), with the offset in force at that instant; a date is written `25 Dec 2026`, and a question about a date names the zone. The web app writes every time in exactly this form, in the browser's zone, and sends that zone, so that someone who read the page can recognise the answer word for word. A check that is already open or passed is returned as it was built, in its own zone.

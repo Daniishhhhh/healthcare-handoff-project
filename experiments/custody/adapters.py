@@ -340,7 +340,7 @@ class Final(Stabilised):
         obs["passed_now"] = any(s == "PASSED" and v == version for s, v in checks)
         obs["failed"] = min(3, sum(s == "FAILED" and v == version for s, v in checks))
         # checks the receiver gave up without them counting, as CheckService._reopens counts
-        # them (a void made by return or override has no user). After 2 the next one fails.
+        # them (a void made by a return has no user, and an override makes it FAILED). After 2 the next one fails.
         obs["reopens"] = min(2, self.query(
             "SELECT COUNT(*) FROM audit_logs a "
             "JOIN receiver_checks c ON c.id=a.entity_id "

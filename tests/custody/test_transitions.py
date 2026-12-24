@@ -371,7 +371,7 @@ def test_accept_leaves_a_task_offered_back_to_the_sender_alone():
 
 @pytest.mark.parametrize("build, skipped, check", [
     (lambda: pending("t1"), ["CHECK_REQUIRED", "UNDECIDED_TASKS"], None),
-    (lambda: run(pending("t1"), StartCheck(R, 0)), ["CHECK_REQUIRED", "UNDECIDED_TASKS"], "VOID"),
+    (lambda: run(pending("t1"), StartCheck(R, 0)), ["CHECK_REQUIRED", "UNDECIDED_TASKS"], "FAILED"),
     (lambda: run(pending(), StartCheck(R, 0), FinishCheck(R, False)), ["CHECK_REQUIRED"], "FAILED"),
     (lambda: passed(pending("t1")), ["UNDECIDED_TASKS"], "CONSUMED"),
     (escalated, ["ESCALATION_OPEN", "CHECK_REQUIRED"], None),

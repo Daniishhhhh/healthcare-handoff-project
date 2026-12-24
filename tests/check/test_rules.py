@@ -432,3 +432,15 @@ def test_a_pool_drug_is_still_asked_by_name():
     asked = {q.field for seed in range(100) for q in rc.build_check(view, Random(seed))
              if q.fact_ref == "facts[m]"}
     assert "drug" in asked
+
+
+@pytest.mark.parametrize("owner,asked", [("r", False), ("s", True), (None, True)])
+def test_a_receiver_is_not_asked_who_owns_a_task_they_hold(owner, asked):
+    view = replace(sample(), receiver_id="r")
+    view = replace(view, tasks=(replace(view.tasks[0], owner_id=owner),))
+    fields = set()
+    for seed in range(200):
+        for q in rc.build_check(view, random.Random(seed)):
+            fields |= {(p.kind, p.field) for p in (q, q.follow_up) if p}
+    assert (("PENDING_TEST", "owner") in fields) is asked
+    assert ("PENDING_TEST", "due_date") in fields

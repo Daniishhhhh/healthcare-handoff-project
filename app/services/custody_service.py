@@ -149,7 +149,7 @@ class CustodyService:
                 raise refusal(rejected)
             effects.extend(produced)
 
-        self._write_check(handoff, before, state, reason)
+        self._write_check(handoff, before, state, events, reason)
         changed = self._write(handoff, before, state, items, events, new_item)
         for note in effects:
             if isinstance(note, custody.TaskNote):
@@ -162,14 +162,14 @@ class CustodyService:
         self._still_active(before, state)
         if state.status != before.status and state.status in (custody.DRAFT, custody.ACCEPTED):
             # a check started since the read above is not in `before`, and none may stay
-            CheckService(self.db).void_open(handoff, reason or "The handoff moved on")
+            self._end_checks(handoff, events, reason or "The handoff moved on")
         elif state.status != before.status and state.status == custody.ESCALATED:
             CheckService(self.db).void_for_escalation(handoff, events[-1].actor)
         self._write_effects(handoff, effects, changed, old_values, new_values, reason)
         self.db.flush()
         return effects
 
-    def _write_check(self, handoff, before, state, reason) -> None:
+    def _write_check(self, handoff, before, state, events, reason) -> None:
         """Runs before the handoff changes: the check service matches on its content."""
         if before.check is None or state.check == before.check:
             return
@@ -177,8 +177,14 @@ class CustodyService:
         if state.check.status == custody.CHECK_CONSUMED:
             if not checks.consume_passed(handoff, state.receiver):
                 raise CheckRequired()  # used or voided since it was read
-        elif state.check.status == custody.CHECK_VOID:
-            checks.void_open(handoff, reason or "The handoff changed")
+        elif state.check.status in (custody.CHECK_VOID, custody.CHECK_FAILED):
+            self._end_checks(handoff, events, reason or "The handoff changed")
+
+    def _end_checks(self, handoff, events, reason: str) -> None:
+        """A return voids what is live. An override ends an open check as a failed one."""
+        overrider = next((e.actor for e in events
+                          if isinstance(e, custody.Accept) and e.override), None)
+        CheckService(self.db).end_live(handoff, reason, failed_by=overrider)
 
     def _write(self, handoff, before, state, items, events, new_item) -> Dict[str, HandoffItem]:
         now = datetime.utcnow()

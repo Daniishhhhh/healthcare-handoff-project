@@ -42,7 +42,7 @@ def test_pass_on_old_content_does_not_count(api):
     assert checks.summary(handoff).passed is False
 
 
-def test_summary_and_void_open(api):
+def test_summary_and_end_live(api):
     handoff_id = api.handoff()
     api.reopen(api.start(handoff_id).json()["id"])
     api.run(api.start(handoff_id).json(), wrong=(0,))
@@ -55,7 +55,7 @@ def test_summary_and_void_open(api):
         "open_check_id": open_id, "passed": False, "failed_count": 1,
         "void_count": 1, "attempts_left": 2}
 
-    checks.void_open(handoff, "Returned to the sender")
+    checks.end_live(handoff, "Returned to the sender")
     api.db.commit()
     assert api.check_row(open_id).status.value == "VOID"
     log = api.db.query(AuditLog).filter_by(
@@ -63,11 +63,11 @@ def test_summary_and_void_open(api):
     assert log.reason == "Returned to the sender" and log.user_id is None
 
 
-def test_void_open_also_voids_an_unused_pass(api):
+def test_end_live_also_voids_an_unused_pass(api):
     handoff_id = api.handoff()
     check = api.run(api.start(handoff_id).json())
     checks, handoff = service(api, handoff_id)
-    checks.void_open(handoff, "Returned to the sender")
+    checks.end_live(handoff, "Returned to the sender")
     api.db.commit()
     assert api.check_row(check["id"]).status.value == "VOID"
     assert not checks.has_passed(api.row(handoff_id), api.receiver_id)

@@ -54,7 +54,7 @@ def test_the_latest_escalation_is_shown_while_the_handoff_is_escalated(world):
     post(world, "escalate", world.sender, {"reason": "Condition worsening"})
     shown = both(world, world.receiver)["escalation"]
     assert (shown["reason"], shown["action_taken"], shown["by_email"]) == (
-        "Condition worsening", "Escalated by sender@example.com", "sender@example.com")
+        "Condition worsening", None, "sender@example.com")
     assert shown["at"].endswith("Z")
 
     assert post(world, "resolve-escalation", world.sender,

@@ -158,10 +158,9 @@ def test_overdue_job_rechecks_the_item(file_sessions, world):
     assert r["status"] == "ACCEPTED", ("escalated although its only task was finished", r["status"])
 
 
-def test_escalation_action_fits_its_column(file_sessions, file_client):
-    """The longest address signup accepts, against escalation_events.action_taken VARCHAR(255)."""
+def test_escalating_with_the_longest_address_works(file_sessions, file_client):
+    """The address used to be copied into escalation_events.action_taken, VARCHAR(255)."""
     domain = ".".join(["d" * 60] * 3) + ".com"
-    email = "a" * (254 - 1 - len(domain)) + "@" + domain
     email = "a" * min(64, 254 - 1 - len(domain)) + "@" + domain
     r = file_client.post("/auth/signup", json={"email": email, "password": helpers.PASSWORD, "role": "nurse"})
     assert r.status_code == 201, r.text
@@ -171,8 +170,8 @@ def test_escalation_action_fits_its_column(file_sessions, file_client):
     world.submit()
     assert post(world, "escalate", receiver, {"reason": "r"}).status_code == 200
     with file_sessions() as db:
-        size = len(db.query(EscalationEvent).one().action_taken)
-    assert size <= 255, (len(email), size)
+        event = db.query(EscalationEvent).one()
+        assert (event.reason, event.action_taken) == ("r", None)
 
 
 def failures(world):

@@ -127,7 +127,7 @@ def test_no_pass_survives_voiding_during_the_final_answer(sessions):
     def void(handoff_id):
         with sessions() as db:
             with unit_of_work(db):
-                CheckService(db).void_open(db.get(Handoff, handoff_id), "Returned")
+                CheckService(db).end_live(db.get(Handoff, handoff_id), "Returned")
 
     for _ in range(20):
         handoff_id = new_handoff(sessions)

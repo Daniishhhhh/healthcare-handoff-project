@@ -101,5 +101,5 @@ export const SEVERITY_LABELS: Record<Severity, string> = {
 export const ALLERGY_STATUS_LABELS: Record<AllergyStatus, string> = {
   UNKNOWN: 'Unknown (not yet established)',
   NONE_KNOWN: 'No known allergies',
-  HAS_ALLERGIES: 'Has allergies (list them below)',
+  HAS_ALLERGIES: 'Allergies recorded', // the words the receiver check uses
 }

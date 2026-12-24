@@ -304,8 +304,6 @@ async def escalate_handoff(
             triggered_by="MANUAL",
             reason=request.reason,
             user_id=current_user.user_id,
-            # the column holds 255 characters
-            action_taken=f"Escalated by {current_user.email}"[:255],
             expected_version=request.expected_version,
         )
         response = {

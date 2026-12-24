@@ -245,7 +245,7 @@ export const HandoffEditor: React.FC<EditorProps> = ({ draft, onSaved, onCancel 
           >
             {Object.entries(ALLERGY_STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
-                {label}
+                {value === 'HAS_ALLERGIES' ? 'Has allergies (list them below)' : label}
               </option>
             ))}
           </select>

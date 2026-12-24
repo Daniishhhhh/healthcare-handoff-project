@@ -14,6 +14,7 @@ a count of wrong answers.
 import hashlib
 import hmac
 import secrets
+from dataclasses import replace
 from datetime import datetime, timezone, tzinfo
 from random import Random
 from typing import List, Optional
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.domain import custody, receiver_check
+from app.domain.types import HandoffView
 from app.exceptions import (
     BaseAPIException, CheckAttemptsUsed, Forbidden, InvalidStateTransition, NotCurrentQuestion,
     ResourceNotFound, UnknownOption,
@@ -164,13 +166,20 @@ class CheckService:
 
     # ---------------------------------------------------------------- for the handoff services
 
-    def void_open(self, handoff: Handoff, reason: str) -> None:
-        """Void the open check and any unused pass, as custody does on return."""
+    def end_live(self, handoff: Handoff, reason: str, failed_by: Optional[str] = None) -> None:
+        """End the open check and any unused pass, as custody does on return and accept.
+
+        They become void, except the open check of `failed_by`, a receiver who accepted
+        with an override: that one uses up an attempt.
+        """
         self.db.flush()
         # or a final answer could commit a pass between the read and the update
         self._lock(Handoff, Handoff.id == handoff.id)
         for check in self._live(handoff.id):
-            self._void(check, None, reason)
+            if check.status == CheckStatusEnum.OPEN and check.receiver_id == failed_by:
+                self._close(check, CheckStatusEnum.FAILED, failed_by, "Accepted with an override")
+            else:
+                self._void(check, None, reason)
 
     def void_for_escalation(self, handoff: Handoff, by: str) -> None:
         """An open check hides the handoff, so an escalation ends it. It counts as the
@@ -282,7 +291,7 @@ class CheckService:
 
     def _reopens(self, handoff: Handoff, receiver_id: str) -> int:
         """Checks on this content the receiver gave up without it counting. A check the
-        system voided (return, override) has no user on its record and is not one."""
+        system voided (a return, for example) has no user on its record and is not one."""
         return (self.db.query(AuditLog.id)
                 .join(ReceiverCheck, ReceiverCheck.id == AuditLog.entity_id)
                 .filter(ReceiverCheck.handoff_id == handoff.id,
@@ -331,7 +340,8 @@ class CheckService:
         try:
             # SystemRandom reads the operating system's source: no seed to guess
             view = handoff_view(self.db, handoff)
-            state = receiver_check.start(view, secrets.SystemRandom(),
+            state = receiver_check.start(self._without_own_tasks(view, user_id),
+                                         secrets.SystemRandom(),
                                          [(row.fact_ref, row.field) for row in history],
                                          _option_rng(handoff.id),
                                          receiver_check.shown_text(history, view, zone), zone)
@@ -357,6 +367,15 @@ class CheckService:
         ])
         self._record("CHECK_START", check, user_id)
         return check
+
+    def _without_own_tasks(self, view: HandoffView, user_id: str) -> HandoffView:
+        """A receiver who has accepted once may have added tasks. They know those unread."""
+        own = {row.entity_id for row in self.db.query(AuditLog.entity_id).filter(
+            AuditLog.entity_type == "HANDOFF_ITEM",
+            AuditLog.entity_id.in_([task.id for task in view.tasks]),
+            AuditLog.action == AuditActionEnum.CREATE,
+            AuditLog.user_id == user_id)}
+        return replace(view, tasks=tuple(t for t in view.tasks if t.id not in own))
 
     def _finish(self, handoff: Handoff, check: ReceiverCheck,
                 result: receiver_check.Result, now: datetime) -> None:
