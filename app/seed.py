@@ -207,9 +207,19 @@ def _demo_records(db: Session, ids: dict) -> None:
     )
 
 
-def create_demo(db: Session) -> str:
+def _has_demo_account(db: Session) -> bool:
     repo = UserRepository(db)
-    if any(repo.find_by_email(email) for _, email, _ in DEMO_ACCOUNTS):
+    return any(repo.find_by_email(email) for _, email, _ in DEMO_ACCOUNTS)
+
+
+def demo_accounts_exist(engine: Engine = configured_engine) -> bool:
+    """For a caller that wants to go on where ``demo`` would refuse."""
+    with Session(engine) as db:
+        return _has_demo_account(db)
+
+
+def create_demo(db: Session) -> str:
+    if _has_demo_account(db):
         raise SeedError("The demo accounts already exist; nothing was changed")
 
     ids, lines = {}, []

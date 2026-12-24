@@ -98,6 +98,52 @@ def build_web(web_dir: Path, rebuild: bool = False) -> bool:
 
 # --- database ----------------------------------------------------------------
 
+def refuse_unversioned_database(url: str) -> None:
+    """Stop, without changing anything, if the tables are there but Alembic's record is not.
+
+    Databases made before this project used Alembic look like that. The upgrade would
+    fail on the first table, and which revision they match depends on their age.
+    """
+    from sqlalchemy import create_engine, inspect, text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    try:
+        engine = create_engine(url)
+        try:
+            found = inspect(engine)
+            tables = set(found.get_table_names())
+            if not tables & {"users", "patients", "handoffs"}:
+                return
+            if "alembic_version" in tables:
+                with engine.connect() as connection:
+                    if connection.execute(text("SELECT COUNT(*) FROM alembic_version")).scalar():
+                        return
+            versioned = all(
+                name in tables and "version" in {c["name"] for c in found.get_columns(name)}
+                for name in ("handoffs", "handoff_items"))
+        finally:
+            engine.dispose()
+    except SQLAlchemyError:
+        return  # the migration reports a database it cannot open
+
+    message = [
+        "This database has the application's tables but no Alembic revision, so it was made "
+        "before the project used Alembic. It was not changed, and the server is not starting.",
+        "Start with a new database: set DATABASE_URL to a new one, or move the old SQLite "
+        "file away.",
+    ]
+    if versioned:
+        message.append(
+            "To keep the data instead, back the database up, run 'python -m alembic stamp 0001' "
+            "in this folder and start again. This fits only if its tables match the first "
+            "revision, which is not checked here.")
+    else:
+        message.append(
+            "Its tables are older than the first Alembic revision, so they cannot be upgraded "
+            "in place.")
+    raise SystemExit("\n".join(message))
+
+
 def run_migrations() -> None:
     """Upgrade the database to the newest Alembic revision.
 
@@ -105,6 +151,7 @@ def run_migrations() -> None:
     """
     from app.config import settings
 
+    refuse_unversioned_database(settings.database_url)
     env = os.environ.copy()
     # migrations/env.py falls back to the URL in alembic.ini, which is not
     # necessarily the database the app itself uses.
@@ -123,6 +170,16 @@ def seed_demo() -> None:
     """Do what ``python -m app.seed demo`` does."""
     if importlib.util.find_spec("app.seed") is None:
         raise SystemExit("--demo needs app/seed.py, which is not in this checkout.")
+
+    from app import seed
+
+    if seed.demo_accounts_exist():
+        print(
+            "Demo accounts already exist, so no demo data was added. Their passwords were "
+            "shown only when they were created; for new ones, start with a new database.",
+            flush=True,
+        )
+        return
 
     saved_argv = sys.argv
     sys.argv = ["app.seed", "demo"]
