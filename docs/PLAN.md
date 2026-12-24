@@ -76,7 +76,7 @@ Order for the receiver: read, decide each task, check, accept.
 4. A wrong answer, or "I am not sure", shows the exact source line, then asks a different question about the same fact. **That follow-up is teaching only and never counts towards passing.**
 5. **Passing depends on first answers only**: none wrong when 2 or 3 facts are asked, at most 1 wrong when 4 are asked. Otherwise FAILED, the handoff opens for reading again, and a new check is needed. Guessing evenly among 4 options therefore passes one check with probability 1/16, 1/64 and 13/256 for 2, 3 and 4 facts.
 6. After 3 FAILED checks on the same content, no new check starts (409 `CHECK_ATTEMPTS_USED`). The receiver talks to the sender and returns the handoff, or uses the override.
-7. `POST /checks/{id}/reopen` lets the receiver read again at any time; that check becomes VOID. The next check prefers facts and fields not yet asked. The sender sees the number of failed and voided checks.
+7. `POST /checks/{id}/reopen` lets the receiver read again at any time. That check becomes VOID, or FAILED if a first answer in it was already wrong (changed on 24 December: with VOID, someone could guess, give up at every miss and never use up an attempt). The next check prefers facts and fields not yet asked. The sender sees the number of failed and voided checks.
 8. `POST /handoffs/{id}/accept` consumes the PASSED check in the same transaction.
 9. **Override**: `accept {override: true, reason}`, at least 10 characters, from PENDING_REVIEW or ESCALATED, whatever the check says, including while a check is OPEN. Audited with what was skipped, and shown to the sender. ESCALATED always means the handoff was submitted, because drafts cannot be escalated.
 

@@ -118,7 +118,7 @@ class CheckService:
                               check=self._response(check))
 
     def reopen(self, check_id: str, user_id: str) -> CheckResponse:
-        """Give up the open check to read again.
+        """Give up the open check to read again. After a miss that is a failed check.
 
         Works in any handoff status: an open check hides the handoff, so there must
         always be a way out of it.
@@ -128,8 +128,9 @@ class CheckService:
         self._lock(ReceiverCheck, ReceiverCheck.id == check.id)
         self.db.refresh(handoff)
         self.db.refresh(check)
-        self._apply(handoff, check, custody.ReopenCheck(user_id))
-        self._void(check, user_id, None)
+        missed = any(r.is_correct is False for r in self._questions(check.id))
+        state = self._apply(handoff, check, custody.ReopenCheck(user_id, missed))
+        self._close(check, CheckStatusEnum(state.check.status), user_id, None)
         return self._response(check)
 
     # ---------------------------------------------------------------- for the handoff services
@@ -318,15 +319,21 @@ class CheckService:
                      old=CheckStatusEnum.OPEN)
 
     def _void(self, check: ReceiverCheck, by: Optional[str], reason: Optional[str]) -> None:
+        self._close(check, CheckStatusEnum.VOID, by, reason)
+
+    def _close(self, check: ReceiverCheck, status: CheckStatusEnum, by: Optional[str],
+               reason: Optional[str]) -> None:
+        """End a check before its last question."""
         old = check.status
         changed = self.db.execute(
             update(ReceiverCheck)
             .where(ReceiverCheck.id == check.id, ReceiverCheck.status == old)
-            .values(status=CheckStatusEnum.VOID, finished_at=datetime.utcnow())
+            .values(status=status, finished_at=datetime.utcnow())
         ).rowcount
         self.db.refresh(check)
         if changed:
-            self._record("CHECK_VOID", check, by, old=old, reason=reason)
+            action = "CHECK_FAIL" if status == CheckStatusEnum.FAILED else "CHECK_VOID"
+            self._record(action, check, by, old=old, reason=reason)
 
     def _record(self, action: str, check: ReceiverCheck, by: Optional[str],
                 old: Optional[CheckStatusEnum] = None, reason: Optional[str] = None) -> None:

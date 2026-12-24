@@ -117,7 +117,7 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 | `POST /handoffs/{id}/checks` | receiver, PENDING_REVIEW. Starts a check or returns the open one: **Check**. 409 `CHECK_ATTEMPTS_USED` after 3 failures on this content |
 | `GET /checks/{check_id}` | **Check** |
 | `POST /checks/{check_id}/answers` `{question_id, option_id}` | `{correct: bool, source_line: string or null, check: Check}`; `source_line` only when wrong |
-| `POST /checks/{check_id}/reopen` | **Check** with status VOID |
+| `POST /checks/{check_id}/reopen` | **Check** with status VOID, or FAILED (uses up an attempt) if a first answer in it was already wrong |
 | `GET /me/missed-facts` | `{total_checks, by_kind: [{kind, field, asked, missed}]}` for handoffs I sent; first answers only |
 
 **Check**: `{id, handoff_id, status: OPEN|PASSED|FAILED|VOID|CONSUMED, asked, budget, question: {id, prompt, is_follow_up, options: [{id, text}]} | null}`. "I am not sure" is always the last option.

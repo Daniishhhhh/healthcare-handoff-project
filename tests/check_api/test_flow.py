@@ -6,6 +6,7 @@ import pytest
 
 from app.models.audit_log import AuditLog
 from app.models.receiver_check import ReceiverCheckQuestion
+from app.services.check_service import CheckService
 from tests import helpers
 from tests.check_api.conftest import correct_option, wrong_option
 
@@ -143,6 +144,28 @@ def test_reopen_voids_and_the_next_check_asks_something_else(api):
     assert second["id"] != first["id"]
     planned = {(r.fact_ref, r.field) for r in rows(api.db, second["id"]) if not r.is_follow_up}
     assert not planned & seen
+
+
+def test_reopening_after_a_miss_counts_as_a_failed_check(api):
+    """Else a receiver could guess, give up at every miss and never run out of checks."""
+    handoff_id = api.handoff(4)
+    for used in (1, 2, 3):
+        check = api.start(handoff_id).json()
+        first = check["question"]["id"]
+        assert api.answer(check["id"], first, wrong_option(api.db, first)).status_code == 200
+        response = api.reopen(check["id"])
+        assert response.status_code == 200 and response.json()["status"] == "FAILED"
+        assert api.check_row(check["id"]).finished_at is not None
+        assert CheckService(api.db).summary(api.row(handoff_id)).failed_count == used
+    assert api.start(handoff_id).json()["error"] == "CHECK_ATTEMPTS_USED"
+
+
+def test_reopening_after_right_answers_only_does_not_count(api):
+    handoff_id = api.handoff(4)
+    check = api.start(handoff_id).json()
+    first = check["question"]["id"]
+    api.answer(check["id"], first, correct_option(api.db, first))
+    assert api.reopen(check["id"]).json()["status"] == "VOID"
 
 
 def test_a_passed_check_is_returned_not_replaced(api):
