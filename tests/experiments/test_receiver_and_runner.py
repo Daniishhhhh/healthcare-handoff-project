@@ -237,6 +237,8 @@ def test_passing_without_reading_is_repeatable_and_counts_attempts():
 
 
 def test_the_price_of_the_stricter_rule():
-    assert unread.honest(0, "none wrong") == unread.honest(0, "present") == 1
-    assert unread.honest(0.1, "none wrong") == pytest.approx(0.9 ** 4)
-    assert unread.honest(0.1, "present") == pytest.approx(0.9 ** 4 + 4 * 0.1 * 0.9 ** 3)
+    old, present = unread.OLD_RULE, unread.PRESENT_RULE
+    assert unread.RULES[present] is rc.passes
+    assert unread.honest(0, present) == unread.honest(0, old) == 1
+    assert unread.honest(0.1, present) == pytest.approx(0.9 ** 4)
+    assert unread.honest(0.1, old) == pytest.approx(0.9 ** 4 + 4 * 0.1 * 0.9 ** 3)

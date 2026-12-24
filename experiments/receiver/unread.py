@@ -7,9 +7,9 @@ source line. It plays the real CheckService on an in-memory database, so attempt
 restarts and the choice of questions are those of the app. The strategies come from an
 independent attacker's scripts. Written after the results were seen, so not a registered test.
 
-Two pass rules are compared for the patients who get 4 questions: the present one (one first
-answer may be wrong) and a stricter one (none may be). The second table shows the price of
-the stricter rule for an honest receiver who did read.
+Two pass rules are compared for the patients who get 4 questions: the one the app used until
+24 December 2026 (one first answer may be wrong) and the present one (none may be). The second
+table shows the price of the present rule for an honest receiver who did read.
 
 The service draws from the operating system's random source and keys its wrong options with
 the server secret. Here both are seeded, so that a run can be repeated.
@@ -48,7 +48,10 @@ from experiments.receiver import e3
 from experiments.stats import MASTER_SEED, meta, rate, show
 
 PRIORITIES = {"STABLE": "LOW", "WATCHER": "HIGH", "UNSTABLE": "HIGH"}
-RULES = {"present": rc.passes, "none wrong": lambda asked, wrong: wrong == 0}
+# The old rule stays first: both use one stream of draws, and this order repeats earlier runs.
+OLD_RULE, PRESENT_RULE = "one of four may be wrong", "none wrong"
+RULES = {OLD_RULE: lambda asked, wrong: wrong <= (1 if asked >= 4 else 0),
+         PRESENT_RULE: rc.passes}
 CONTENTS = {"realistic": "as the benchmark's clean handoffs",
             "one fact": "one medication and nothing else"}
 STRATEGIES = {
@@ -316,7 +319,7 @@ def group(job: tuple) -> list:
     ids = [app.handoff(severity, content, i) for i in range(handoffs)]
     with mock.patch.object(check_service, "secrets", seeded), \
             mock.patch.object(check_service, "_option_rng", option_rng), e3.cached_text():
-        for rule in RULES if severity == "UNSTABLE" else ("present",):
+        for rule in RULES if severity == "UNSTABLE" else (PRESENT_RULE,):
             for strategy in STRATEGIES:
                 with mock.patch.object(rc, "passes", RULES[rule]):
                     runs = [attack(app, h, strategy, rule,
@@ -363,8 +366,8 @@ def markdown(report: dict) -> str:
                      if (r["severity"], r["rule"]) == (severity, rule)}
             lines.append(f"| {severity} | {rule} | "
                          + " | ".join(cells[s] for s in STRATEGIES) + " |")
-    lines += ["", "Only 4-question checks allow a wrong first answer, so \"none wrong\" differs "
-              "from the present rule only for those.", "",
+    lines += ["", f"The app uses \"{PRESENT_RULE}\". Until 24 December 2026 it used "
+              f"\"{OLD_RULE}\", which differs only when 4 questions are asked.", "",
               "The price for an honest receiver who read the handoff and misses each of 4 facts "
               "independently (computed, not simulated; \"within 3\" assumes that nothing is "
               "learned between checks):", "",
