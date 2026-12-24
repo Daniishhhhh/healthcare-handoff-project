@@ -12,19 +12,26 @@ Shorthand (PRN, STAT, NPO, q8h, BD, TDS, ...) is never flagged for being shortha
 
 Placeholders
     A drug, dose, summary, reason or side of a contingency plan that only says
-    "none", "n/a", "TBC", "unknown" or similar (BLANK) counts as empty.
+    "none", "n/a", "TBC", "unknown" or similar (BLANK) counts as empty. A drug,
+    dose, summary or side of a plan that only points elsewhere ("as charted",
+    "see drug chart", "as prescribed") is empty too.
 
 Allergy entries
-    An entry made only of negations and words such as "known", "drug" or "allergy"
-    ("Nil known drug allergies", "N.K.D.A.") lists no allergen. A closing remark
-    that a drug is tolerated ("... (tolerates aspirin)", "... but aspirin OK")
-    exempts that drug from that entry only; any negation in the entry ("not",
-    "cannot", "poorly", "?") switches the exemption off.
+    An entry made only of negations and words about allergy recording in general
+    ("Nil known drug allergies", "N.K.D.A.", "Denies allergies", "No adverse
+    drug reactions reported"), optionally with a clause saying that was confirmed,
+    lists no allergen. One other word ("except", a drug) keeps it as an entry.
+    A closing remark that a drug is tolerated ("... (tolerates aspirin)",
+    "... has tolerated aspirin", "... but aspirin OK") exempts that drug from that
+    entry only; a negation in the remark ("not", "cannot", "poorly") or a "?"
+    anywhere switches the exemption off.
 
 Drug names
     ALIASES maps a few spellings, abbreviations and brands to one name. For
-    START_AND_STOP a trailing salt word is ignored unless what is left is a metal
-    ion ("potassium chloride"). Modified-release or coated forms stay distinct.
+    START_AND_STOP amounts and trailing salt words are ignored (unless what is left
+    is a metal ion, "potassium chloride"). A form word ("inhaler", "patch") is
+    ignored when only one side has one, so inhaler to nebules is not flagged.
+    Modified-release or coated forms stay distinct.
 
 Vague wording (VAGUE_WORDING)
     Only the phrases in VAGUE_PHRASES, matched on word boundaries with spaces or
@@ -129,10 +136,21 @@ ceased increase increases increased increasing reduction decrease decreases decr
 reduced reducing hold holds held holding withhold withheld up down""".split())
 
 # words around a drug name that are not the substance
-_AMOUNT = re.compile(r"\d+(?:mg|mcg|microgram|g|kg|ml|l|units?|iu)?")
-_NOT_SUBSTANCE = frozenset("""mg mcg g kg ml l unit units iu iv po im sc oral tablet tablets tab tabs
+# "\u03bcg" is what NFKC and casefold make of the micro sign
+_UNITS = frozenset("""mg milligram milligrams mcg \u03bcg ug microgram micrograms nanogram nanograms
+g gram grams kg ml l unit units iu""".split())
+_AMOUNT = re.compile(r"\d+(?:" + "|".join(sorted(_UNITS, key=len, reverse=True)) + r")?")
+_NOT_SUBSTANCE = _UNITS | frozenset("""iv po im sc oral tablet tablets tab tabs
 capsule capsules cap caps injection inj infusion allergy allergies allergic drug drugs
 antibiotic antibiotics prn sos""".split())
+
+# form words, each mapped to one spelling
+_FORMS = {word: forms.split()[0] for forms in (
+    "inhaler inhalers", "neb nebs nebule nebules nebuliser nebulizer", "patch patches",
+    "liquid syrup suspension solution elixir", "cream creams", "ointment", "gel",
+    "drop drops", "spray sprays", "suppository suppositories", "sachet sachets",
+    "pen pens", "vial vials", "ampoule ampoules", "powder",
+) for word in forms.split()}
 
 # a required text that holds only one of these is empty
 BLANK = frozenset(("", "none", "nil", "na", "n a", "not applicable", "tbc", "tbd",
@@ -143,9 +161,14 @@ BLANK = frozenset(("", "none", "nil", "na", "n a", "not applicable", "tbc", "tbd
 _NOT_THERE = frozenset(("", "none", "nil", "na", "n a", "not applicable"))
 
 # an allergy entry made of these, with at least one negation, lists no allergen
-_NEGATIONS = frozenset("no nil none nka nkda nkfa".split())
-_NO_ALLERGY_WORDS = _NEGATIONS | frozenset(
-    "known drug drugs food or and allergy allergies allergic".split())
+_NEGATIONS = frozenset("no nil none nka nkda nkfa denies denied".split())
+_NO_ALLERGY_WORDS = _NEGATIONS | frozenset("""known drug drugs medication medications medicine
+medicines food or and to any of date allergy allergies allergic intolerance intolerances adverse
+reaction reactions reported documented recorded confirmed""".split())
+# a further clause that only says how that was established
+_CONFIRMED = frozenset("confirmed checked verified".split())
+_CONFIRMING_WORDS = _CONFIRMED | frozenset(
+    "with by on at patient pt family relative nurse gp admission today".split())
 
 # a note made of these, with at least one negation or "unchanged", says nothing is there
 _NOTHING = frozenset("no nil none nothing unchanged na".split())
@@ -154,18 +177,24 @@ usual current meds medication medications medicines drugs test tests pending out
 present currently today this shift""".split())
 
 # entries after one of these say which drug is tolerated
-_TOLERANCE_BREAK = re.compile(r"[(;,]|\s[-\u2013\u2014]\s|\bbut\b")
+_PUNCTUATION_BREAK = r"[(;,]|\s[-\u2013\u2014]\s"
+_HAS_TOLERATED = r"(?:(?:has|have|had) )?(?:previously )?"
+# the last alternative lets the verb start the remark with no punctuation
+_TOLERANCE_BREAK = re.compile(
+    _PUNCTUATION_BREAK + r"|\bbut\b|(?P<verb> (?=" + _HAS_TOLERATED + r"tolerat))")
 _TOLERATED = re.compile(
-    r"(?:(?:tolerates|tolerating|can take|can have) (?P<a>[^();,]+)"
-    r"|(?P<b>[^();,]+?) (?:is )?(?:ok|okay|fine|tolerated))")
+    r"(?:" + _HAS_TOLERATED + r"(?:tolerates|tolerated|tolerating|can take|can have) "
+    r"(?P<a>[^();]+)|(?P<b>[^();,]+?) (?:is )?(?:ok|okay|fine|tolerated))")
 _NOT_TOLERATED = frozenset("""not no never cannot cant t unable poorly badly intolerant unsure
-unknown""".split())
+unknown unclear uncertain whether if query possibly nor stopped failed doesnt didnt hasnt
+havent isnt wasnt""".split())
 
 _GENERIC_DRUG_WORDS = frozenset("""acid calcium chloride hydrochloride magnesium phosphate
 potassium sodium sulfate sulphate vitamin""".split())
 
 _SALTS = frozenset("""sulfate sulphate tartrate succinate hydrochloride hcl sodium potassium
-maleate besylate mesylate citrate fumarate phosphate acetate""".split())
+maleate besylate besilate mesylate mesilate tosylate tosilate citrate fumarate hemifumarate
+phosphate acetate monohydrate dihydrate trihydrate""".split())
 
 _IONS = frozenset("sodium potassium magnesium calcium ferrous ferric zinc ammonium".split())
 
@@ -198,7 +227,13 @@ oral mouth via neb inhaled topical only and not once twice thrice one two three 
 seven eight nine ten twelve directed prescribed charted see chart tablet tablets tab tabs capsule
 capsules puff puffs drops spray sachet patch suppository sublingual buccal rectal nasal
 intranasal transdermal subcutaneous intravenous intramuscular unit units microgram micrograms
-milligrams gram grams minutes mins apart between interval needed required necessary""".split())
+milligrams gram grams minutes mins apart between interval needed required necessary""".split()
+) | _UNITS | frozenset(_FORMS) | frozenset("""orally intravenously subcutaneously topically
+sublingually rectally nasally nebulised inhalation nightly regularly bed overnight""".split())
+# a required text made only of this points elsewhere and states nothing
+_POINTER = re.compile(
+    r"(?:(?:as|per|see|refer|to|on|in) )+(?:(?:the|drug|medication|med) )*"
+    r"(?:charted|chart|prescribed|directed|notes|mar|kardex)|charted")
 # words that are no indication in a reason either, on top of the above
 _NOT_INDICATION = frozenset("new reduced step".split())
 
@@ -249,6 +284,11 @@ def _blank(value: Any) -> bool:
     return text in BLANK
 
 
+def _unfilled(value: Any) -> bool:
+    """For a required text: blank, or only a pointer such as "as charted"."""
+    return _blank(value) or bool(_POINTER.fullmatch(" ".join(_words(value))))
+
+
 def _says_no_allergy(value: Any) -> bool:
     """No words, or every clause is a negation about allergies in general."""
     if " ".join(_words(value)) in _NOT_THERE:
@@ -257,9 +297,17 @@ def _says_no_allergy(value: Any) -> bool:
     # "N.K.D.A." is one word
     text = re.sub(r"\b(?:[a-z]\.\s?){2,}",
                   lambda m: m.group().replace(".", "").replace(" ", "") + " ", text)
-    clauses = [set(words) for words in map(_words, re.split(r"[.;,]", text)) if words]
-    return bool(clauses) and all(
-        _NEGATIONS & words and words <= _NO_ALLERGY_WORDS for words in clauses)
+    negated = False
+    for clause in re.split(r"[.;,]", text):
+        rest = set()
+        # brackets and dashes only set a confirmation apart; "allergies - none" is one
+        for words in map(set, map(_words, re.split(r"[()]|\s[-\u2013\u2014]\s", clause))):
+            if not (_CONFIRMED & words and words <= _CONFIRMING_WORDS):
+                rest |= words
+        if not rest <= _NO_ALLERGY_WORDS or (rest and not _NEGATIONS & rest):
+            return False
+        negated = negated or bool(rest)
+    return negated
 
 
 def _says_nothing(value: Any) -> bool:
@@ -322,12 +370,16 @@ def _substance(value: Any) -> List[str]:
         if w not in _NOT_SUBSTANCE and not _AMOUNT.fullmatch(w)))
 
 
-def _identity(value: Any) -> str:
-    """The drug for START_AND_STOP: its name without trailing salt words."""
-    words = _substance(value)
-    while len(words) > 1 and words[-1] in _SALTS and words[-2] not in _IONS:
+def _identity(value: Any) -> Tuple[str, frozenset]:
+    """For START_AND_STOP: the name without trailing salt and form words, and the forms."""
+    words, forms = _substance(value), set()
+    while len(words) > 1:
+        if words[-1] in _FORMS:
+            forms.add(_FORMS[words[-1]])
+        elif not (words[-1] in _SALTS and words[-2] not in _IONS):
+            break
         words = words[:-1]
-    return "".join(words)
+    return "".join(words), frozenset(forms)
 
 
 def _spans(words: List[str]) -> set:
@@ -366,13 +418,21 @@ def _name(value: Any) -> _Name:
 def _allergen(value: Any) -> Tuple[_Name, frozenset]:
     """The allergen in an entry, and the keys of drugs the entry says are tolerated."""
     text = " ".join(_fold(value).split())
-    if len(text) <= 200 and "?" not in text and not _NOT_TOLERATED & set(_words(text)):
+    if len(text) <= 200 and "?" not in text:
         for cut in _TOLERANCE_BREAK.finditer(text):
             tail = text[cut.end():].strip(" .)")
             found = _TOLERATED.fullmatch(tail)
+            if not found:
+                continue
+            said = tail
+            if cut["verb"]:  # "never tolerated x": the negation is before the cut
+                said = re.split(_PUNCTUATION_BREAK, text[:cut.start()])[-1] + " " + tail
             main = _name(text[:cut.start()])
-            if found and main.key:
-                drugs = re.split(r"\band\b|&", found["a"] or found["b"])
+            # a list of tolerated drugs is only read inside brackets
+            listed = found["a"] or found["b"]
+            if (main.key and not _NOT_TOLERATED & set(_words(said))
+                    and ("," not in listed or cut.group() == "(")):
+                drugs = re.split(r",|\band\b|&", listed)
                 return main, frozenset(_name(d).key for d in drugs) - {""}
     return _name(value), frozenset()
 
@@ -401,6 +461,8 @@ def _is_padded(reason: str, drug: Any) -> bool:
 def _says_what_for(text: str, drug: Any) -> bool:
     skip = (_DOSING_WORDS | _NOT_INDICATION | STOPWORDS | FILLER_WORDS | ACTION_WORDS
             | BLANK | set(_words(drug)))
+    # "p.o." and "b.d." are one word each
+    text = re.sub(r"\b[a-z](?:\.[a-z])+\b\.?", lambda m: m.group().replace(".", ""), _fold(text))
     return any(w not in skip and not any(c.isdigit() for c in w) for w in _words(text))
 
 
@@ -421,7 +483,7 @@ class _Med(NamedTuple):
     drug: str
     substance: _Name
     distinctive: frozenset  # words of the drug name
-    identity: str  # the name without its salt
+    identity: Tuple[str, frozenset]  # name without salt and form, and the forms
     action: str  # "" if missing or unrecognised
     dose: str
     route: str
@@ -464,7 +526,7 @@ def _parse(view: HandoffView, now: datetime) -> _Ctx:
                 name, _text(get("drug")).strip(), _name(get("drug")),
                 frozenset(w for w in _substance(get("drug")) if len(w) > 1)
                 - _GENERIC_DRUG_WORDS,
-                "" if _blank(get("drug")) else _identity(get("drug")),
+                ("", frozenset()) if _unfilled(get("drug")) else _identity(get("drug")),
                 action if action in ("START", "STOP", "INCREASE", "DECREASE", "HOLD") else "",
                 _text(get("dose")), _text(get("route")), _text(get("frequency")),
                 _text(get("reason"))))
@@ -493,7 +555,7 @@ def _parse(view: HandoffView, now: datetime) -> _Ctx:
 
 
 def _has_plan(ctx: _Ctx) -> bool:
-    return any(not _blank(cond) and not _blank(action)
+    return any(not _unfilled(cond) and not _unfilled(action)
                for _, cond, action in ctx.contingencies)
 
 
@@ -509,7 +571,7 @@ def _no_severity(c: _Ctx) -> Iterator[Hit]:
 
 
 def _empty_summary(c: _Ctx) -> Iterator[Hit]:
-    if _blank(c.view.summary):
+    if _unfilled(c.view.summary):
         yield "summary", "The summary is empty.", "Write what is going on with the patient."
 
 
@@ -545,7 +607,7 @@ def _deadline_past(c: _Ctx) -> Iterator[Hit]:
 
 def _medication_incomplete(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
-        if _blank(m.drug):
+        if _unfilled(m.drug):
             yield f"{m.field}.drug", "A medication change names no drug.", "Name the drug."
         if not m.action:
             yield (f"{m.field}.action", "A medication change has no action.",
@@ -554,7 +616,7 @@ def _medication_incomplete(c: _Ctx) -> Iterator[Hit]:
 
 def _dose_missing(c: _Ctx) -> Iterator[Hit]:
     for m in c.meds:
-        if m.action in ("START", "INCREASE") and _blank(m.dose):
+        if m.action in ("START", "INCREASE") and _unfilled(m.dose):
             yield (f"{m.field}.dose", f"No dose for {_short(m.drug) or 'the drug'}.",
                    "Give the dose.")
 
@@ -601,9 +663,14 @@ def _drug_allergy(c: _Ctx) -> Iterator[Hit]:
 
 
 def _start_and_stop(c: _Ctx) -> Iterator[Hit]:
-    started = {m.identity for m in c.meds if m.action == "START"}
+    started = {}
     for m in c.meds:
-        if m.action == "STOP" and m.identity and m.identity in started:
+        if m.action == "START":
+            started.setdefault(m.identity[0], []).append(m.identity[1])
+    for m in c.meds:
+        name, forms = m.identity
+        if m.action == "STOP" and name and any(
+                not forms or not other or forms == other for other in started.get(name, ())):
             yield (f"{m.field}.action", f"{_short(m.drug)} is both started and stopped.",
                    "Keep one entry, or record a change of dose.")
 
