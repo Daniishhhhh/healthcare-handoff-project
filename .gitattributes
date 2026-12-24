@@ -1,0 +1,2 @@
+# Keep the frozen baseline byte-for-byte on every platform.
+experiments/baseline/*.txt -text

@@ -1,19 +1,23 @@
 """FastAPI application factory."""
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
+from sqlalchemy.exc import OperationalError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from http import HTTPStatus
 import logging
+import os
 
 from app.config import settings
-from app.db.database import engine
-from app.db.base import Base
 from app.exceptions import BaseAPIException
 from app.auth.routes import router as auth_router
 from app.api.v1.patients import router as patients_router
 from app.api.v1.handoffs import router as handoffs_router
 from app.api.v1.items import router as items_router
+from app.api.v1.users import router as users_router
 
 logging.basicConfig(
     level=settings.log_level,
@@ -32,8 +36,7 @@ def create_app() -> FastAPI:
         debug=settings.debug,
     )
 
-    Base.metadata.create_all(bind=engine)
-
+    # CORS middleware
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
@@ -47,6 +50,36 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.detail,
+        )
+
+    @app.exception_handler(RequestValidationError)
+    async def request_error_handler(request, exc: RequestValidationError):
+        # field and message only: the raw errors echo the input, passwords included
+        errors = {}
+        for error in exc.errors():
+            location = error["loc"]
+            field = ".".join(str(part) for part in location[1:]) or str(location[0])
+            errors[field] = error["msg"]
+
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": "VALIDATION_ERROR",
+                "message": "Validation failed",
+                "details": errors,
+            },
+        )
+
+    # unknown paths and methods; the API's own exceptions have their handler above
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request, exc: StarletteHTTPException):
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error": HTTPStatus(exc.status_code).name,
+                "message": str(exc.detail),
+            },
+            headers=exc.headers,
         )
 
     @app.exception_handler(ValidationError)
@@ -76,21 +109,33 @@ def create_app() -> FastAPI:
             },
         )
 
+    @app.exception_handler(OperationalError)
+    async def database_error_handler(request, exc: OperationalError):
+        # SQLite gives up this way when another writer holds the file too long
+        if "database is locked" in str(exc.orig):
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "error": "DATABASE_BUSY",
+                    "message": "The database is busy. Try again.",
+                },
+            )
+        return await general_exception_handler(request, exc)
+
     # Include routers
     app.include_router(auth_router)
     app.include_router(patients_router)
     app.include_router(handoffs_router)
     app.include_router(items_router)
+    app.include_router(users_router)
 
     @app.on_event("startup")
     async def startup_event():
         logger.info(f"Starting {settings.app_name} v{settings.app_version}")
-        # TODO: Start background tasks here (APScheduler for escalation checks)
 
     @app.on_event("shutdown")
     async def shutdown_event():
         logger.info("Shutting down application")
-        # TODO: Cleanup background tasks
 
     return app
 

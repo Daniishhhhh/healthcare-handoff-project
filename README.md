@@ -5,7 +5,7 @@
 [![Node 18+](https://img.shields.io/badge/Node-18%2B-green)](https://nodejs.org)
 [![React 19+](https://img.shields.io/badge/React-19%2B-blue)](https://react.dev)
 
-A production-grade, full-stack healthcare management system designed to streamline patient handoffs between medical professionals. This comprehensive platform enables secure, HIPAA-compliant workflows for managing patient transitions of care with built-in audit logging, escalation handling, and real-time status tracking.
+A full-stack research prototype designed to streamline patient handoffs between medical professionals. This comprehensive platform supports workflows for managing patient transitions of care with built-in audit logging, escalation handling, and real-time status tracking.
 
 ## 🎯 Overview
 
