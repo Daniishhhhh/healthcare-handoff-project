@@ -1,7 +1,7 @@
 """Pydantic schemas for handoff operations."""
 
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
-from typing import Annotated, Optional, List
+from typing import Annotated, Optional, List, Union
 from datetime import datetime
 from app.times import UtcDatetime
 from app.models.handoff import (
@@ -209,4 +209,4 @@ class HandoffList(BaseModel):
     total: int
     limit: int
     offset: int
-    items: List[HandoffResponse]
+    items: List[Union[HandoffResponse, LockedHandoff]]

@@ -149,10 +149,10 @@ class HandoffService:
         for field, value in changes.items():
             if field in allowed_fields:
                 setattr(handoff, field, value)
-        if facts is not None:
-            self.fact_repo.replace(handoff.id, facts)
         
         touch(handoff)
+        if facts is not None:
+            self.fact_repo.replace(handoff.id, facts)  # flushes the handoff too: one version bump
         handoff = self.handoff_repo.create(handoff)
 
         self.audit_service.log_action(

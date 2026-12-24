@@ -162,7 +162,9 @@ def downgrade() -> None:
     op.drop_table('handoff_facts')
 
     op.execute("UPDATE handoff_items SET owner_id = proposed_to "
-               "WHERE transfer_state = 'PROPOSED' AND proposed_to IS NOT NULL")
+               "WHERE transfer_state = 'PROPOSED' AND proposed_to IS NOT NULL "
+               # after acceptance a proposal is only an offer: the owner has not changed
+               "AND handoff_id IN (SELECT id FROM handoffs WHERE accepted_at IS NULL)")
 
     with op.batch_alter_table('handoff_items') as batch:
         batch.drop_index('ix_handoff_items_proposed_to')

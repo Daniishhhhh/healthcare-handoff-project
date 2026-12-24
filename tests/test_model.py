@@ -79,8 +79,10 @@ def test_facts_reach_the_response_and_the_gate_view(client, db_session):
     assert (data["responsible_id"], data["content_version"]) == (sender_id, 1)
     assert [f["payload"] for f in data["facts"]] == [{"substance": "Latex"}]
 
-    patched = client.patch(f"/handoffs/{data['id']}", headers=sender, json={"facts": [
-        {"kind": "CONTINGENCY", "payload": {"condition": "Fever", "action": "Call"}}]})
+    patched = client.patch(f"/handoffs/{data['id']}", headers=sender, json={
+        "additional_notes": "Synthetic note",
+        "facts": [{"kind": "CONTINGENCY", "payload": {"condition": "Fever", "action": "Call"}}]})
+    assert patched.json()["version"] == data["version"] + 1
     assert [f["kind"] for f in patched.json()["facts"]] == ["CONTINGENCY"]
 
     handoff = HandoffService(db_session).require_handoff(data["id"])

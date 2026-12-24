@@ -74,6 +74,10 @@ def test_downgrade_restores_the_old_shape_and_upgrades_again(old_database):
         "INSERT INTO audit_logs (id, entity_type, entity_id, action, reason, created_at) "
         "VALUES ('b', 'HANDOFF', 'draft', 'ACCEPT_OVERRIDE', 'urgent', :at)", at=WHEN)
 
+    # offered back to the sender after acceptance, so still the owner's task
+    run(old_database, "UPDATE handoff_items SET transfer_state = 'PROPOSED', proposed_to = 'sender' "
+                      "WHERE id = 'item_accepted'")
+
     command.downgrade(alembic_config(), "0001")
 
     items = rows(old_database, "SELECT id, assigned_to FROM handoff_items")
