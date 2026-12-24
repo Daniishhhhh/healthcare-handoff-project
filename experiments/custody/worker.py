@@ -6,6 +6,7 @@
 import json
 import sys
 import time
+import zlib
 from collections import Counter, deque
 
 import common
@@ -69,7 +70,7 @@ def explore(adapter, hid, raw, max_tasks, max_states, time_limit) -> dict:
     # history: whether the handoff is in review or beyond through a submit (part of the state)
     start_key = adapter.key(start_obs, ())
     seen = {start_key}
-    queue = deque([(start_db, start_obs, [])])
+    queue = deque([(zlib.compress(start_db, 1), start_obs, [])])
     edges = refused = 0
     broken: Counter = Counter()
     examples: dict = {}
@@ -86,7 +87,8 @@ def explore(adapter, hid, raw, max_tasks, max_states, time_limit) -> dict:
         if time.perf_counter() - began > time_limit:
             truncated = "time limit"
             break
-        snapshot, before, path = queue.popleft()
+        packed, before, path = queue.popleft()
+        snapshot = zlib.decompress(packed)
         raw.deserialize(snapshot)
         dirty = False
         for name, actor, run in adapter.actions(hid, before, max_tasks):
@@ -131,7 +133,7 @@ def explore(adapter, hid, raw, max_tasks, max_states, time_limit) -> dict:
                 continue
             seen.add(key)
             statuses[after["status"]] += 1
-            queue.append((raw.serialize(), after, path + [step]))
+            queue.append((zlib.compress(raw.serialize(), 1), after, path + [step]))
 
     def verdict(inv):
         if inv in adapter.absent:
@@ -153,6 +155,8 @@ def explore(adapter, hid, raw, max_tasks, max_states, time_limit) -> dict:
         "truncated_by": truncated,
         "states": len(seen),
         "states_not_expanded": len(queue),
+        # every state reachable in fewer actions than this was expanded (not under a state cap)
+        "expanded_all_below_depth": len(queue[0][2]) if truncated == "time limit" and queue else None,
         "transitions_tried": edges,
         "transitions_refused": refused,
         "states_by_status": dict(sorted(statuses.items())),
