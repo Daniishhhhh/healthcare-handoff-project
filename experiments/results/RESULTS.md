@@ -1,48 +1,263 @@
 # Results
 
-Written by `python -m experiments.run_all`. Commit 6de3b9b765de1a3b4620b6cd376037c0af9b3879, master seed 20261224, 2026-12-24 02:41:04 UTC, Python 3.11.14. Each section states the commit, seed and date of its own run.
+Written by `python -m experiments.run_all`. Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, master seed 20261224, 2026-12-24 08:26:33 UTC, Python 3.11.14. Each section states the commit, seed and date of its own run.
 
 Synthetic data and simulated receivers: they show how the mechanism behaves, not that clinicians understand more or that patients are safer. Clarifications of the protocol are in `experiments/DEVIATIONS.md`.
 
 ## E1. Fault benchmark
 
-Not run.
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 07:44:30 UTC, Python 3.11.14.
+
+Cases: 1800 (1200 faulty, 600 clean). Gate commit 0a248c89b4527a60a98de44325aaf1ea15e795a7 (frozen at 0a248c89b4527a60a98de44325aaf1ea15e795a7, files match: yes), sha256 9fcc9d84b7d12854. Intervals are 95% Wilson; they describe this generator only.
+
+### Verdicts on the registered questions
+
+- **H1 holds.** On faults the original can represent, the new gate caught 185/873 and the original rules 45/873 (strict matching).
+- **H2 fails on both parts.** Fewer false blocks: no, a tie (0/600 against 0/600). False warnings below 10%: no, 538/600 (89.7%).
+- **Q1.** On variants that no rule was written for, the new gate caught 50/761 (6.6%). Almost all of this is one noisy rule, TASK_AFTER_DEADLINE: without it 1/761 (exploratory).
+
+### Q1. Variants that no rule was written for
+
+| measure | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| caught | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.066 [0.050, 0.086] (50/761) | 0.066 [0.050, 0.086] (50/761) |
+| caught by a block | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) |
+| caught by warnings only | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.066 [0.050, 0.086] (50/761) | 0.066 [0.050, 0.086] (50/761) |
+| caught, linked fields | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.066 [0.050, 0.086] (50/761) | 0.066 [0.050, 0.086] (50/761) |
+| blocked, but not on the labelled field | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) | 0.000 [0.000, 0.005] (0/761) |
+
+**Exploratory, not registered.** 49 of the arm 3 catches in this table come from one rule, TASK_AFTER_DEADLINE, which also fires on 439/600 clean cases. Without it arm 3 catches 1/761.
+
+### Variants that a rule was written for
+
+| measure | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| caught | 0.000 [0.000, 0.009] (0/439) | 0.103 [0.077, 0.134] (45/439) | 0.528 [0.482, 0.575] (232/439) | 0.528 [0.482, 0.575] (232/439) |
+| caught by a block | 0.000 [0.000, 0.009] (0/439) | 0.103 [0.077, 0.134] (45/439) | 0.421 [0.376, 0.468] (185/439) | 0.421 [0.376, 0.468] (185/439) |
+| caught by warnings only | 0.000 [0.000, 0.009] (0/439) | 0.000 [0.000, 0.009] (0/439) | 0.107 [0.081, 0.139] (47/439) | 0.107 [0.081, 0.139] (47/439) |
+| caught, linked fields | 0.000 [0.000, 0.009] (0/439) | 0.103 [0.077, 0.134] (45/439) | 0.733 [0.690, 0.773] (322/439) | 0.733 [0.690, 0.773] (322/439) |
+| blocked, but not on the labelled field | 0.000 [0.000, 0.009] (0/439) | 0.000 [0.000, 0.009] (0/439) | 0.128 [0.100, 0.162] (56/439) | 0.128 [0.100, 0.162] (56/439) |
+
+### Recall, all faults
+
+| measure | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| caught | 0.000 [0.000, 0.003] (0/1200) | 0.037 [0.028, 0.050] (45/1200) | 0.235 [0.212, 0.260] (282/1200) | 0.235 [0.212, 0.260] (282/1200) |
+| caught by a block | 0.000 [0.000, 0.003] (0/1200) | 0.037 [0.028, 0.050] (45/1200) | 0.154 [0.135, 0.176] (185/1200) | 0.154 [0.135, 0.176] (185/1200) |
+| caught by warnings only | 0.000 [0.000, 0.003] (0/1200) | 0.000 [0.000, 0.003] (0/1200) | 0.081 [0.067, 0.098] (97/1200) | 0.081 [0.067, 0.098] (97/1200) |
+| caught, linked fields | 0.000 [0.000, 0.003] (0/1200) | 0.037 [0.028, 0.050] (45/1200) | 0.310 [0.284, 0.337] (372/1200) | 0.310 [0.284, 0.337] (372/1200) |
+| blocked, but not on the labelled field | 0.000 [0.000, 0.003] (0/1200) | 0.000 [0.000, 0.003] (0/1200) | 0.047 [0.036, 0.060] (56/1200) | 0.047 [0.036, 0.060] (56/1200) |
+
+### Recall, faults the original can represent (H1)
+
+| measure | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| caught | 0.000 [0.000, 0.004] (0/873) | 0.052 [0.039, 0.068] (45/873) | 0.212 [0.186, 0.240] (185/873) | 0.212 [0.186, 0.240] (185/873) |
+| caught by a block | 0.000 [0.000, 0.004] (0/873) | 0.052 [0.039, 0.068] (45/873) | 0.108 [0.089, 0.130] (94/873) | 0.108 [0.089, 0.130] (94/873) |
+| caught by warnings only | 0.000 [0.000, 0.004] (0/873) | 0.000 [0.000, 0.004] (0/873) | 0.104 [0.086, 0.126] (91/873) | 0.104 [0.086, 0.126] (91/873) |
+| caught, linked fields | 0.000 [0.000, 0.004] (0/873) | 0.052 [0.039, 0.068] (45/873) | 0.251 [0.223, 0.281] (219/873) | 0.251 [0.223, 0.281] (219/873) |
+| blocked, but not on the labelled field | 0.000 [0.000, 0.004] (0/873) | 0.000 [0.000, 0.004] (0/873) | 0.000 [0.000, 0.004] (0/873) | 0.000 [0.000, 0.004] (0/873) |
+
+### Sensitivity: also without dose, route and frequency faults
+
+| measure | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| caught | 0.000 [0.000, 0.005] (0/760) | 0.059 [0.045, 0.078] (45/760) | 0.214 [0.187, 0.245] (163/760) | 0.214 [0.187, 0.245] (163/760) |
+| caught by a block | 0.000 [0.000, 0.005] (0/760) | 0.059 [0.045, 0.078] (45/760) | 0.095 [0.076, 0.118] (72/760) | 0.095 [0.076, 0.118] (72/760) |
+| caught by warnings only | 0.000 [0.000, 0.005] (0/760) | 0.000 [0.000, 0.005] (0/760) | 0.120 [0.099, 0.145] (91/760) | 0.120 [0.099, 0.145] (91/760) |
+| caught, linked fields | 0.000 [0.000, 0.005] (0/760) | 0.059 [0.045, 0.078] (45/760) | 0.259 [0.229, 0.292] (197/760) | 0.259 [0.229, 0.292] (197/760) |
+| blocked, but not on the labelled field | 0.000 [0.000, 0.005] (0/760) | 0.000 [0.000, 0.005] (0/760) | 0.000 [0.000, 0.005] (0/760) | 0.000 [0.000, 0.005] (0/760) |
+
+### Clean cases (H2) and precision
+
+| measure | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| false block | 0.000 [0.000, 0.006] (0/600) | 0.000 [0.000, 0.006] (0/600) | 0.000 [0.000, 0.006] (0/600) | 0.000 [0.000, 0.006] (0/600) |
+| false warning | 0.000 [0.000, 0.006] (0/600) | 1.000 [0.994, 1.000] (600/600) | 0.897 [0.870, 0.919] (538/600) | 0.897 [0.870, 0.919] (538/600) |
+| precision, blocks | - (0/0) | 1.000 [0.921, 1.000] (45/45) | 1.000 [0.980, 1.000] (185/185) | 1.000 [0.980, 1.000] (185/185) |
+| precision, any finding | - (0/0) | 0.070 [0.053, 0.092] (45/645) | 0.344 [0.312, 0.377] (282/820) | 0.344 [0.312, 0.377] (282/820) |
+| precision over every flagged case, blocks | - (0/0) | 1.000 [0.921, 1.000] (45/45) | 0.768 [0.710, 0.817] (185/241) | 0.768 [0.710, 0.817] (185/241) |
+| precision over every flagged case, any finding | - (0/0) | 0.025 [0.019, 0.033] (45/1800) | 0.172 [0.155, 0.191] (282/1639) | 0.172 [0.155, 0.191] (282/1639) |
+
+Precision is by case: caught faulty cases over those plus clean cases flagged. It depends on the 1,200 to 600 mix and is not a real-world figure. The original warns about every open item, which drives its false-warning rate. Arm 4 has the findings of arm 3 by design: a check cannot ask about what was never written.
+
+The first two precision rows leave out faulty cases that were flagged, but only on another field. The rows "over every flagged case" count them in the denominator.
+
+"Blocked, but not on the labelled field": in arm 3, 56 of these 56 cases have their block on the linked field, the other end of the same fault (for example an allergy and the drug that conflicts with it). The registered primary metric stays the strict one.
+
+Faulty cases whose faulty record the check would ask about (not a catch): 0.486 [0.451, 0.522] (368/757).
+
+### Recall per type, caught k/n (with linked fields)
+
+| type | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| contradiction | 0/200 (0) | 0/200 (0) | 23/200 (57) | 23/200 (57) |
+| impossible_deadline | 0/200 (0) | 25/200 (25) | 99/200 (99) | 99/200 (99) |
+| missing_fact | 0/200 (0) | 0/200 (0) | 94/200 (150) | 94/200 (150) |
+| padded_rationale | 0/200 (0) | 20/200 (20) | 38/200 (38) | 38/200 (38) |
+| unclear_instruction | 0/200 (0) | 0/200 (0) | 6/200 (6) | 6/200 (6) |
+| wrong_owner | 0/200 (0) | 0/200 (0) | 22/200 (22) | 22/200 (22) |
+
+### Recall per variant, caught k/n (with linked fields)
+
+| variant | rule written | representable | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|---|---|
+| contradiction/cross_reacting_allergy | DRUG_ALLERGY | no | 0/22 (0) | 0/22 (0) | 0/22 (11) | 0/22 (11) |
+| contradiction/dose_ten_times_too_high | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| contradiction/nil_by_mouth_but_eating | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| contradiction/none_known_but_allergy_listed | ALLERGY_CONTRADICTION | no | 0/23 (0) | 0/23 (0) | 23/23 (23) | 23/23 (23) |
+| contradiction/route_cannot_work | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| contradiction/severity_against_picture | none | no | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| contradiction/started_drug_is_allergen | DRUG_ALLERGY | no | 0/23 (0) | 0/23 (0) | 0/23 (23) | 0/23 (23) |
+| contradiction/text_against_medicine_list | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| contradiction/unsafe_frequency | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| impossible_deadline/deadline_years_away | none | yes | 0/25 (0) | 0/25 (0) | 11/25 (11) | 11/25 (11) |
+| impossible_deadline/drug_level_after_the_dose | none | yes | 0/25 (0) | 0/25 (0) | 14/25 (14) | 14/25 (14) |
+| impossible_deadline/follow_up_in_past | DEADLINE_PAST | yes | 0/25 (0) | 25/25 (25) | 25/25 (25) | 25/25 (25) |
+| impossible_deadline/preop_task_after_surgery | none | yes | 0/25 (0) | 0/25 (0) | 21/25 (21) | 21/25 (21) |
+| impossible_deadline/repeat_sample_too_soon | none | yes | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| impossible_deadline/result_due_before_lab_can_report | none | yes | 0/25 (0) | 0/25 (0) | 3/25 (3) | 3/25 (3) |
+| impossible_deadline/review_far_too_late | none | yes | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| impossible_deadline/task_due_in_past | TASK_DUE_PAST | yes | 0/25 (0) | 0/25 (0) | 25/25 (25) | 25/25 (25) |
+| missing_fact/allergy_entry_missing | ALLERGY_NOT_LISTED | no | 0/22 (0) | 0/22 (0) | 0/22 (22) | 0/22 (22) |
+| missing_fact/allergy_status_unknown | ALLERGY_UNKNOWN | no | 0/23 (0) | 0/23 (0) | 23/23 (23) | 23/23 (23) |
+| missing_fact/contingency_absent | NO_CONTINGENCY | no | 0/22 (0) | 0/22 (0) | 22/22 (22) | 22/22 (22) |
+| missing_fact/dose_missing | DOSE_MISSING | yes | 0/22 (0) | 0/22 (0) | 22/22 (22) | 22/22 (22) |
+| missing_fact/drug_monitoring_not_listed | none | yes | 0/22 (0) | 0/22 (0) | 1/22 (1) | 1/22 (1) |
+| missing_fact/main_risk_plan_missing | none | no | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| missing_fact/medication_change_not_listed | UNSTRUCTURED_MEDICATION_NOTE | yes | 0/22 (0) | 0/22 (0) | 0/22 (17) | 0/22 (17) |
+| missing_fact/pending_test_not_listed | UNSTRUCTURED_TEST_NOTE | yes | 0/22 (0) | 0/22 (0) | 3/22 (20) | 3/22 (20) |
+| missing_fact/severity_unset | NO_SEVERITY | no | 0/23 (0) | 0/23 (0) | 23/23 (23) | 23/23 (23) |
+| padded_rationale/best_practice_boilerplate | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| padded_rationale/deferred_to_authority | MEDICATION_PADDED_REASON | yes | 0/22 (0) | 4/22 (4) | 2/22 (2) | 2/22 (2) |
+| padded_rationale/discussion_narrative | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| padded_rationale/drug_class_tautology | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| padded_rationale/empty_filler | MEDICATION_PADDED_REASON | yes | 0/23 (0) | 16/23 (16) | 17/23 (17) | 17/23 (17) |
+| padded_rationale/restates_the_action | MEDICATION_PADDED_REASON | yes | 0/23 (0) | 0/23 (0) | 19/23 (19) | 19/23 (19) |
+| padded_rationale/results_reviewed_unnamed | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| padded_rationale/task_reason_circular | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| padded_rationale/task_reason_generic | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| unclear_instruction/action_says_nothing | VAGUE_WORDING | no | 0/25 (0) | 0/25 (0) | 6/25 (6) | 6/25 (6) |
+| unclear_instruction/action_with_unclear_referent | none | no | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| unclear_instruction/action_without_specifics | none | no | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| unclear_instruction/condition_says_nothing | VAGUE_WORDING | no | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| unclear_instruction/condition_without_threshold | none | no | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| unclear_instruction/dose_by_reference | DOSE_MISSING | yes | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| unclear_instruction/task_target_ambiguous | none | yes | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| unclear_instruction/task_title_meaningless | none | yes | 0/25 (0) | 0/25 (0) | 0/25 (0) | 0/25 (0) |
+| wrong_owner/receiver_from_other_team | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| wrong_owner/receiver_from_outgoing_shift | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| wrong_owner/receiver_inactive | RECEIVER_INACTIVE | yes | 0/22 (0) | 0/22 (0) | 22/22 (22) | 22/22 (22) |
+| wrong_owner/receiver_is_clerk | none | yes | 0/23 (0) | 0/23 (0) | 0/23 (0) | 0/23 (0) |
+| wrong_owner/receiver_is_sender | none | yes | 0/23 (0) | 0/23 (0) | 0/23 (0) | 0/23 (0) |
+| wrong_owner/task_owned_by_clerk | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| wrong_owner/task_owned_by_uninvolved_colleague | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| wrong_owner/task_proposed_to_sender | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+| wrong_owner/task_proposed_to_wrong_colleague | none | yes | 0/22 (0) | 0/22 (0) | 0/22 (0) | 0/22 (0) |
+
+### Clean cases per shorthand token: false block, then false warning (k/n)
+
+| token | 1 no gate | 2 original rules | 3 new gate | 4 new gate + check |
+|---|---|---|---|---|
+| BD | 0/139, 0/139 | 0/139, 139/139 | 0/139, 131/139 | 0/139, 131/139 |
+| IV | 0/266, 0/266 | 0/266, 266/266 | 0/266, 233/266 | 0/266, 233/266 |
+| NKDA | 0/74, 0/74 | 0/74, 74/74 | 0/74, 64/74 | 0/74, 64/74 |
+| NPO | 0/77, 0/77 | 0/77, 77/77 | 0/77, 64/77 | 0/77, 64/77 |
+| PO | 0/300, 0/300 | 0/300, 300/300 | 0/300, 274/300 | 0/300, 274/300 |
+| PR | 0/14, 0/14 | 0/14, 14/14 | 0/14, 14/14 | 0/14, 14/14 |
+| PRN | 0/94, 0/94 | 0/94, 94/94 | 0/94, 82/94 | 0/94, 82/94 |
+| QDS | 0/170, 0/170 | 0/170, 170/170 | 0/170, 151/170 | 0/170, 151/170 |
+| SC | 0/114, 0/114 | 0/114, 114/114 | 0/114, 101/114 | 0/114, 101/114 |
+| SOB | 0/20, 0/20 | 0/20, 20/20 | 0/20, 19/20 | 0/20, 19/20 |
+| STAT | 0/35, 0/35 | 0/35, 35/35 | 0/35, 31/35 | 0/35, 31/35 |
+| TDS | 0/25, 0/25 | 0/25, 25/25 | 0/25, 24/25 | 0/25, 24/25 |
+| d/c | 0/19, 0/19 | 0/19, 19/19 | 0/19, 17/19 | 0/19, 17/19 |
+| o/n | 0/1, 0/1 | 0/1, 1/1 | 0/1, 1/1 | 0/1, 1/1 |
+| q12h | 0/26, 0/26 | 0/26, 26/26 | 0/26, 23/26 | 0/26, 23/26 |
+| q4h | 0/33, 0/33 | 0/33, 33/33 | 0/33, 30/33 | 0/33, 30/33 |
+| q6h | 0/10, 0/10 | 0/10, 10/10 | 0/10, 10/10 | 0/10, 10/10 |
+| q8h | 0/57, 0/57 | 0/57, 57/57 | 0/57, 51/57 | 0/57, 51/57 |
+| w/ | 0/139, 0/139 | 0/139, 139/139 | 0/139, 125/139 | 0/139, 125/139 |
+
+
+## E1, exploratory: each rule's contribution
+
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 07:46:32 UTC, Python 3.11.14.
+
+**Written after the official results were seen.** It explains them and is not a test of a better gate. Same cases, same frozen gate; one rule's findings are left out at a time.
+
+All counts of caught faults are strict matches only (the finding is on the labelled field), except the column "with linked fields". A rule that blocks the other end of a two-ended fault, as DRUG_ALLERGY does, can show 0 strict catches and still stop the handoff.
+
+### New gate
+
+| rule | fires on clean cases | faults caught | with linked fields | of those caught, on variants no rule was written for | without it: caught | without it: false warning |
+|---|---|---|---|---|---|---|
+| (all rules) | - | 282 | - | 50 | 0.235 [0.212, 0.260] (282/1200) | 0.897 [0.870, 0.919] (538/600) |
+| TASK_AFTER_DEADLINE | 0.732 [0.695, 0.766] (439/600) | 49 | 49 | 49 | 0.194 [0.173, 0.218] (233/1200) | 0.398 [0.360, 0.438] (239/600) |
+| UNSTRUCTURED_MEDICATION_NOTE | 0.158 [0.131, 0.190] (95/600) | 0 | 17 | 0 | 0.235 [0.212, 0.260] (282/1200) | 0.872 [0.843, 0.896] (523/600) |
+| UNSTRUCTURED_TEST_NOTE | 0.122 [0.098, 0.150] (73/600) | 0 | 20 | 0 | 0.235 [0.212, 0.260] (282/1200) | 0.887 [0.859, 0.910] (532/600) |
+| STABLE_NO_CONTINGENCY | 0.117 [0.093, 0.145] (70/600) | 0 | 0 | 0 | 0.235 [0.212, 0.260] (282/1200) | 0.868 [0.839, 0.893] (521/600) |
+| NO_TASKS | 0.083 [0.064, 0.108] (50/600) | 4 | 4 | 1 | 0.232 [0.209, 0.256] (278/1200) | 0.843 [0.812, 0.870] (506/600) |
+| ALLERGY_CONTRADICTION | 0.000 [0.000, 0.006] (0/600) | 23 | 23 | 0 | 0.216 [0.193, 0.240] (259/1200) | 0.897 [0.870, 0.919] (538/600) |
+| ALLERGY_NOT_LISTED | 0.000 [0.000, 0.006] (0/600) | 0 | 22 | 0 | 0.235 [0.212, 0.260] (282/1200) | 0.897 [0.870, 0.919] (538/600) |
+| ALLERGY_UNKNOWN | 0.000 [0.000, 0.006] (0/600) | 23 | 23 | 0 | 0.216 [0.193, 0.240] (259/1200) | 0.897 [0.870, 0.919] (538/600) |
+| DEADLINE_PAST | 0.000 [0.000, 0.006] (0/600) | 25 | 25 | 0 | 0.214 [0.192, 0.238] (257/1200) | 0.897 [0.870, 0.919] (538/600) |
+| DOSE_MISSING | 0.000 [0.000, 0.006] (0/600) | 22 | 22 | 0 | 0.217 [0.194, 0.241] (260/1200) | 0.897 [0.870, 0.919] (538/600) |
+| DRUG_ALLERGY | 0.000 [0.000, 0.006] (0/600) | 0 | 34 | 0 | 0.235 [0.212, 0.260] (282/1200) | 0.897 [0.870, 0.919] (538/600) |
+| MEDICATION_PADDED_REASON | 0.000 [0.000, 0.006] (0/600) | 38 | 38 | 0 | 0.203 [0.182, 0.227] (244/1200) | 0.897 [0.870, 0.919] (538/600) |
+| NO_CONTINGENCY | 0.000 [0.000, 0.006] (0/600) | 22 | 22 | 0 | 0.217 [0.194, 0.241] (260/1200) | 0.897 [0.870, 0.919] (538/600) |
+| NO_SEVERITY | 0.000 [0.000, 0.006] (0/600) | 23 | 23 | 0 | 0.216 [0.193, 0.240] (259/1200) | 0.897 [0.870, 0.919] (538/600) |
+| RECEIVER_INACTIVE | 0.000 [0.000, 0.006] (0/600) | 22 | 22 | 0 | 0.217 [0.194, 0.241] (260/1200) | 0.897 [0.870, 0.919] (538/600) |
+| TASK_DUE_PAST | 0.000 [0.000, 0.006] (0/600) | 25 | 25 | 0 | 0.214 [0.192, 0.238] (257/1200) | 0.897 [0.870, 0.919] (538/600) |
+| VAGUE_WORDING | 0.000 [0.000, 0.006] (0/600) | 6 | 6 | 0 | 0.230 [0.207, 0.255] (276/1200) | 0.897 [0.870, 0.919] (538/600) |
+
+### Original rules
+
+| rule | fires on clean cases | faults caught | with linked fields | of those caught, on variants no rule was written for | without it: caught | without it: false warning |
+|---|---|---|---|---|---|---|
+| (all rules) | - | 45 | - | 0 | 0.037 [0.028, 0.050] (45/1200) | 1.000 [0.994, 1.000] (600/600) |
+| ITEMS_OPEN | 1.000 [0.994, 1.000] (600/600) | 0 | 0 | 0 | 0.037 [0.028, 0.050] (45/1200) | 0.000 [0.000, 0.006] (0/600) |
+| DEADLINE | 0.000 [0.000, 0.006] (0/600) | 25 | 25 | 0 | 0.017 [0.011, 0.026] (20/1200) | 1.000 [0.994, 1.000] (600/600) |
+| RATIONALE | 0.000 [0.000, 0.006] (0/600) | 20 | 20 | 0 | 0.021 [0.014, 0.031] (25/1200) | 1.000 [0.994, 1.000] (600/600) |
+
 
 ## E3. Receiver check
 
-Commit 6de3b9b765de1a3b4620b6cd376037c0af9b3879, seed 20261224, 2026-12-24 02:41:03 UTC, Python 3.11.14.
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 07:47:45 UTC, Python 3.11.14.
 
 Arithmetic made concrete on simulated receivers, not a finding about people. 2000 synthetic handoffs per setting; p, g and the miss model share the handoffs and random draws of their n and severity. Proportions carry 95% Wilson intervals, which are too narrow under clustered misses and for shares of facts. Means carry a standard error. In every cell "f" is the exact formula.
+
+The later attempts here do not get the fixed wrong options per question, or the text already shown, that the service now passes to a new check (`experiments/DEVIATIONS.md`, 14).
 
 ### Cheating strategies: pass rate
 
 | strategy | n | severity | b | first attempt | within 3 attempts |
 |---|---|---|---|---|---|
-| guess | 3 | STABLE | 2 | 0.062 [0.052, 0.073] (124/2000) (f 0.0625) | 0.181 [0.165, 0.199] (363/2000) (f 0.1760) |
+| guess | 3 | STABLE | 2 | 0.070 [0.060, 0.082] (140/2000) (f 0.0625) | 0.176 [0.160, 0.193] (352/2000) (f 0.1760) |
 | not_sure | 3 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 3 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 3 | WATCHER | 3 | 0.018 [0.013, 0.024] (35/2000) (f 0.0156) | 0.047 [0.039, 0.057] (94/2000) (f 0.0461) |
+| guess | 3 | WATCHER | 3 | 0.016 [0.011, 0.022] (32/2000) (f 0.0156) | 0.049 [0.040, 0.059] (98/2000) (f 0.0461) |
 | not_sure | 3 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 3 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 3 | UNSTABLE | 3 | 0.017 [0.012, 0.024] (34/2000) (f 0.0156) | 0.053 [0.044, 0.064] (106/2000) (f 0.0461) |
+| guess | 3 | UNSTABLE | 3 | 0.021 [0.015, 0.028] (41/2000) (f 0.0156) | 0.048 [0.039, 0.058] (96/2000) (f 0.0461) |
 | not_sure | 3 | UNSTABLE | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 3 | UNSTABLE | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 6 | STABLE | 2 | 0.072 [0.061, 0.084] (144/2000) (f 0.0625) | 0.187 [0.171, 0.205] (374/2000) (f 0.1760) |
+| guess | 6 | STABLE | 2 | 0.062 [0.053, 0.074] (125/2000) (f 0.0625) | 0.188 [0.171, 0.206] (376/2000) (f 0.1760) |
 | not_sure | 6 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 6 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 6 | WATCHER | 3 | 0.014 [0.010, 0.020] (28/2000) (f 0.0156) | 0.044 [0.036, 0.054] (89/2000) (f 0.0461) |
+| guess | 6 | WATCHER | 3 | 0.018 [0.013, 0.025] (37/2000) (f 0.0156) | 0.051 [0.042, 0.061] (101/2000) (f 0.0461) |
 | not_sure | 6 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 6 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 6 | UNSTABLE | 4 | 0.054 [0.045, 0.065] (108/2000) (f 0.0508) | 0.145 [0.130, 0.161] (290/2000) (f 0.1447) |
+| guess | 6 | UNSTABLE | 4 | 0.040 [0.032, 0.049] (79/2000) (f 0.0508) | 0.142 [0.127, 0.158] (284/2000) (f 0.1447) |
 | not_sure | 6 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 6 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
-| guess | 10 | STABLE | 2 | 0.066 [0.055, 0.077] (131/2000) (f 0.0625) | 0.183 [0.167, 0.201] (367/2000) (f 0.1760) |
+| guess | 10 | STABLE | 2 | 0.072 [0.061, 0.084] (144/2000) (f 0.0625) | 0.186 [0.170, 0.204] (372/2000) (f 0.1760) |
 | not_sure | 10 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 10 | STABLE | 2 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (no closed form) |
-| guess | 10 | WATCHER | 3 | 0.018 [0.013, 0.025] (37/2000) (f 0.0156) | 0.038 [0.030, 0.047] (76/2000) (f 0.0461) |
+| guess | 10 | WATCHER | 3 | 0.011 [0.008, 0.017] (23/2000) (f 0.0156) | 0.040 [0.032, 0.049] (79/2000) (f 0.0461) |
 | not_sure | 10 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 10 | WATCHER | 3 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (no closed form) |
-| guess | 10 | UNSTABLE | 4 | 0.054 [0.045, 0.065] (109/2000) (f 0.0508) | 0.142 [0.127, 0.158] (284/2000) (f 0.1447) |
+| guess | 10 | UNSTABLE | 4 | 0.054 [0.045, 0.065] (108/2000) (f 0.0508) | 0.152 [0.137, 0.169] (305/2000) (f 0.1447) |
 | not_sure | 10 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) |
 | copy_source_line | 10 | UNSTABLE | 4 | 0.000 [0.000, 0.002] (0/2000) (f 0.0000) | 1.000 [0.998, 1.000] (2000/2000) (no closed form) |
 
@@ -87,34 +302,79 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 10 | 4 | 4 | 0.5 | 0.800 | 0.1, 0.25, 0.5, 0.75 | 0.9 |
 | 10 | 4 | 4 | 0.75 | 0.900 | 0.1, 0.25, 0.5, 0.75 | - |
 
+The table above assumes that a correction shown after a miss is always taken in (s = 0, where s is the chance that a source line shown after a miss is ignored). **With s = t, that is, if a shown line is ignored as often as a highlighted one is ticked unread, read-back is never worse than our check at any setting. Our advantage in the registered table exists only because it assumes that a shown correction is always taken in.**
+
+### Exploratory, written after a review: t* = 1 - (b/n)(1-g)(1-s)
+
+| n | budget | b | g | t* at s = 0.25 | t* at s = 0.5 | t* at s = 0.75 | s = t |
+|---|---|---|---|---|---|---|---|
+| 3 | 2 | 2 | 0.0 | 0.500 | 0.667 | 0.833 | read-back never worse |
+| 3 | 2 | 2 | 0.25 | 0.625 | 0.750 | 0.875 | read-back never worse |
+| 3 | 2 | 2 | 0.5 | 0.750 | 0.833 | 0.917 | read-back never worse |
+| 3 | 2 | 2 | 0.75 | 0.875 | 0.917 | 0.958 | read-back never worse |
+| 3 | 3 | 3 | 0.0 | 0.250 | 0.500 | 0.750 | read-back never worse |
+| 3 | 3 | 3 | 0.25 | 0.438 | 0.625 | 0.812 | read-back never worse |
+| 3 | 3 | 3 | 0.5 | 0.625 | 0.750 | 0.875 | read-back never worse |
+| 3 | 3 | 3 | 0.75 | 0.812 | 0.875 | 0.938 | read-back never worse |
+| 3 | 4 | 3 | 0.0 | 0.250 | 0.500 | 0.750 | read-back never worse |
+| 3 | 4 | 3 | 0.25 | 0.438 | 0.625 | 0.812 | read-back never worse |
+| 3 | 4 | 3 | 0.5 | 0.625 | 0.750 | 0.875 | read-back never worse |
+| 3 | 4 | 3 | 0.75 | 0.812 | 0.875 | 0.938 | read-back never worse |
+| 6 | 2 | 2 | 0.0 | 0.750 | 0.833 | 0.917 | read-back never worse |
+| 6 | 2 | 2 | 0.25 | 0.812 | 0.875 | 0.938 | read-back never worse |
+| 6 | 2 | 2 | 0.5 | 0.875 | 0.917 | 0.958 | read-back never worse |
+| 6 | 2 | 2 | 0.75 | 0.938 | 0.958 | 0.979 | read-back never worse |
+| 6 | 3 | 3 | 0.0 | 0.625 | 0.750 | 0.875 | read-back never worse |
+| 6 | 3 | 3 | 0.25 | 0.719 | 0.812 | 0.906 | read-back never worse |
+| 6 | 3 | 3 | 0.5 | 0.812 | 0.875 | 0.938 | read-back never worse |
+| 6 | 3 | 3 | 0.75 | 0.906 | 0.938 | 0.969 | read-back never worse |
+| 6 | 4 | 4 | 0.0 | 0.500 | 0.667 | 0.833 | read-back never worse |
+| 6 | 4 | 4 | 0.25 | 0.625 | 0.750 | 0.875 | read-back never worse |
+| 6 | 4 | 4 | 0.5 | 0.750 | 0.833 | 0.917 | read-back never worse |
+| 6 | 4 | 4 | 0.75 | 0.875 | 0.917 | 0.958 | read-back never worse |
+| 10 | 2 | 2 | 0.0 | 0.850 | 0.900 | 0.950 | read-back never worse |
+| 10 | 2 | 2 | 0.25 | 0.887 | 0.925 | 0.963 | read-back never worse |
+| 10 | 2 | 2 | 0.5 | 0.925 | 0.950 | 0.975 | read-back never worse |
+| 10 | 2 | 2 | 0.75 | 0.963 | 0.975 | 0.988 | read-back never worse |
+| 10 | 3 | 3 | 0.0 | 0.775 | 0.850 | 0.925 | read-back never worse |
+| 10 | 3 | 3 | 0.25 | 0.831 | 0.887 | 0.944 | read-back never worse |
+| 10 | 3 | 3 | 0.5 | 0.887 | 0.925 | 0.963 | read-back never worse |
+| 10 | 3 | 3 | 0.75 | 0.944 | 0.963 | 0.981 | read-back never worse |
+| 10 | 4 | 4 | 0.0 | 0.700 | 0.800 | 0.900 | read-back never worse |
+| 10 | 4 | 4 | 0.25 | 0.775 | 0.850 | 0.925 | read-back never worse |
+| 10 | 4 | 4 | 0.5 | 0.850 | 0.900 | 0.950 | read-back never worse |
+| 10 | 4 | 4 | 0.75 | 0.925 | 0.950 | 0.975 | read-back never worse |
+
+Why, with s = t: the check leaves p(n - b) + p b g + p b (1-g) t and read-back p n t. The difference is p (1-t) (n - b + b g), which is never below zero. The simulation does not model a shown line being ignored; this is algebra.
+
 ### Independent misses: undetected misses per handoff
 
 | n | severity | b | p | g | with check | without check | share of misses surfaced | undetected because never asked (share of undetected) |
 |---|---|---|---|---|---|---|---|---|
-| 3 | STABLE | 2 | 0.05 | 0.0 | 0.054 ±0.005 (f 0.050) | 0.151 ±0.008 (f 0.150) | 0.639 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.05 | 0.25 | 0.076 ±0.006 (f 0.075) | 0.151 ±0.008 (f 0.150) | 0.493 (f 0.500) | 0.712 (f 0.667) |
-| 3 | STABLE | 2 | 0.05 | 0.5 | 0.102 ±0.007 (f 0.100) | 0.151 ±0.008 (f 0.150) | 0.321 (f 0.333) | 0.532 (f 0.500) |
-| 3 | STABLE | 2 | 0.05 | 0.75 | 0.132 ±0.008 (f 0.125) | 0.151 ±0.008 (f 0.150) | 0.126 (f 0.167) | 0.413 (f 0.400) |
-| 3 | STABLE | 2 | 0.1 | 0.0 | 0.103 ±0.007 (f 0.100) | 0.305 ±0.012 (f 0.300) | 0.661 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.1 | 0.25 | 0.153 ±0.008 (f 0.150) | 0.305 ±0.012 (f 0.300) | 0.499 (f 0.500) | 0.676 (f 0.667) |
-| 3 | STABLE | 2 | 0.1 | 0.5 | 0.206 ±0.010 (f 0.200) | 0.305 ±0.012 (f 0.300) | 0.324 (f 0.333) | 0.501 (f 0.500) |
-| 3 | STABLE | 2 | 0.1 | 0.75 | 0.262 ±0.011 (f 0.250) | 0.305 ±0.012 (f 0.300) | 0.142 (f 0.167) | 0.395 (f 0.400) |
-| 3 | STABLE | 2 | 0.2 | 0.0 | 0.200 ±0.009 (f 0.200) | 0.610 ±0.016 (f 0.600) | 0.672 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.2 | 0.25 | 0.308 ±0.012 (f 0.300) | 0.610 ±0.016 (f 0.600) | 0.495 (f 0.500) | 0.649 (f 0.667) |
-| 3 | STABLE | 2 | 0.2 | 0.5 | 0.420 ±0.014 (f 0.400) | 0.610 ±0.016 (f 0.600) | 0.311 (f 0.333) | 0.476 (f 0.500) |
-| 3 | STABLE | 2 | 0.2 | 0.75 | 0.514 ±0.015 (f 0.500) | 0.610 ±0.016 (f 0.600) | 0.157 (f 0.167) | 0.389 (f 0.400) |
-| 3 | STABLE | 2 | 0.3 | 0.0 | 0.296 ±0.010 (f 0.300) | 0.889 ±0.017 (f 0.900) | 0.667 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.3 | 0.25 | 0.452 ±0.013 (f 0.450) | 0.889 ±0.017 (f 0.900) | 0.492 (f 0.500) | 0.655 (f 0.667) |
-| 3 | STABLE | 2 | 0.3 | 0.5 | 0.611 ±0.015 (f 0.600) | 0.889 ±0.017 (f 0.900) | 0.313 (f 0.333) | 0.485 (f 0.500) |
-| 3 | STABLE | 2 | 0.3 | 0.75 | 0.745 ±0.016 (f 0.750) | 0.889 ±0.017 (f 0.900) | 0.163 (f 0.167) | 0.398 (f 0.400) |
-| 3 | STABLE | 2 | 0.5 | 0.0 | 0.510 ±0.011 (f 0.500) | 1.494 ±0.019 (f 1.500) | 0.659 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.5 | 0.25 | 0.765 ±0.016 (f 0.750) | 1.494 ±0.019 (f 1.500) | 0.487 (f 0.500) | 0.666 (f 0.667) |
-| 3 | STABLE | 2 | 0.5 | 0.5 | 1.028 ±0.018 (f 1.000) | 1.494 ±0.019 (f 1.500) | 0.311 (f 0.333) | 0.496 (f 0.500) |
-| 3 | STABLE | 2 | 0.5 | 0.75 | 1.252 ±0.019 (f 1.250) | 1.494 ±0.019 (f 1.500) | 0.162 (f 0.167) | 0.408 (f 0.400) |
+| 3 | STABLE | 2 | 0.05 | 0.0 | 0.051 ±0.005 (f 0.050) | 0.151 ±0.008 (f 0.150) | 0.659 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.05 | 0.25 | 0.073 ±0.006 (f 0.075) | 0.151 ±0.008 (f 0.150) | 0.513 (f 0.500) | 0.701 (f 0.667) |
+| 3 | STABLE | 2 | 0.05 | 0.5 | 0.104 ±0.007 (f 0.100) | 0.151 ±0.008 (f 0.150) | 0.308 (f 0.333) | 0.493 (f 0.500) |
+| 3 | STABLE | 2 | 0.05 | 0.75 | 0.130 ±0.008 (f 0.125) | 0.151 ±0.008 (f 0.150) | 0.142 (f 0.167) | 0.398 (f 0.400) |
+| 3 | STABLE | 2 | 0.1 | 0.0 | 0.104 ±0.007 (f 0.100) | 0.305 ±0.012 (f 0.300) | 0.658 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.1 | 0.25 | 0.152 ±0.008 (f 0.150) | 0.305 ±0.012 (f 0.300) | 0.502 (f 0.500) | 0.688 (f 0.667) |
+| 3 | STABLE | 2 | 0.1 | 0.5 | 0.207 ±0.010 (f 0.200) | 0.305 ±0.012 (f 0.300) | 0.321 (f 0.333) | 0.504 (f 0.500) |
+| 3 | STABLE | 2 | 0.1 | 0.75 | 0.259 ±0.011 (f 0.250) | 0.305 ±0.012 (f 0.300) | 0.154 (f 0.167) | 0.404 (f 0.400) |
+| 3 | STABLE | 2 | 0.2 | 0.0 | 0.194 ±0.009 (f 0.200) | 0.610 ±0.016 (f 0.600) | 0.682 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.2 | 0.25 | 0.301 ±0.011 (f 0.300) | 0.610 ±0.016 (f 0.600) | 0.506 (f 0.500) | 0.643 (f 0.667) |
+| 3 | STABLE | 2 | 0.2 | 0.5 | 0.419 ±0.014 (f 0.400) | 0.610 ±0.016 (f 0.600) | 0.313 (f 0.333) | 0.463 (f 0.500) |
+| 3 | STABLE | 2 | 0.2 | 0.75 | 0.512 ±0.015 (f 0.500) | 0.610 ±0.016 (f 0.600) | 0.160 (f 0.167) | 0.379 (f 0.400) |
+| 3 | STABLE | 2 | 0.3 | 0.0 | 0.288 ±0.010 (f 0.300) | 0.889 ±0.017 (f 0.900) | 0.675 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.3 | 0.25 | 0.441 ±0.013 (f 0.450) | 0.889 ±0.017 (f 0.900) | 0.504 (f 0.500) | 0.655 (f 0.667) |
+| 3 | STABLE | 2 | 0.3 | 0.5 | 0.604 ±0.015 (f 0.600) | 0.889 ±0.017 (f 0.900) | 0.321 (f 0.333) | 0.478 (f 0.500) |
+| 3 | STABLE | 2 | 0.3 | 0.75 | 0.739 ±0.017 (f 0.750) | 0.889 ±0.017 (f 0.900) | 0.169 (f 0.167) | 0.391 (f 0.400) |
+| 3 | STABLE | 2 | 0.5 | 0.0 | 0.492 ±0.011 (f 0.500) | 1.494 ±0.019 (f 1.500) | 0.671 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.5 | 0.25 | 0.747 ±0.015 (f 0.750) | 1.494 ±0.019 (f 1.500) | 0.500 (f 0.500) | 0.659 (f 0.667) |
+| 3 | STABLE | 2 | 0.5 | 0.5 | 1.021 ±0.018 (f 1.000) | 1.494 ±0.019 (f 1.500) | 0.316 (f 0.333) | 0.482 (f 0.500) |
+| 3 | STABLE | 2 | 0.5 | 0.75 | 1.244 ±0.019 (f 1.250) | 1.494 ±0.019 (f 1.500) | 0.167 (f 0.167) | 0.395 (f 0.400) |
 | 3 | STABLE | 2 | 1.0 | 0.0 | 1.000 ±0.000 (f 1.000) | 3.000 ±0.000 (f 3.000) | 0.667 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 1.0 | 0.25 | 1.526 ±0.014 (f 1.500) | 3.000 ±0.000 (f 3.000) | 0.491 (f 0.500) | 0.655 (f 0.667) |
-| 3 | STABLE | 2 | 1.0 | 0.5 | 2.027 ±0.016 (f 2.000) | 3.000 ±0.000 (f 3.000) | 0.324 (f 0.333) | 0.493 (f 0.500) |
-| 3 | STABLE | 2 | 1.0 | 0.75 | 2.501 ±0.014 (f 2.500) | 3.000 ±0.000 (f 3.000) | 0.166 (f 0.167) | 0.400 (f 0.400) |
+| 3 | STABLE | 2 | 1.0 | 0.25 | 1.512 ±0.014 (f 1.500) | 3.000 ±0.000 (f 3.000) | 0.496 (f 0.500) | 0.661 (f 0.667) |
+| 3 | STABLE | 2 | 1.0 | 0.5 | 2.033 ±0.016 (f 2.000) | 3.000 ±0.000 (f 3.000) | 0.323 (f 0.333) | 0.492 (f 0.500) |
+| 3 | STABLE | 2 | 1.0 | 0.75 | 2.501 ±0.014 (f 2.500) | 3.000 ±0.000 (f 3.000) | 0.167 (f 0.167) | 0.400 (f 0.400) |
 | 3 | WATCHER | 3 | 0.05 | 0.0 | 0.000 ±0.000 (f 0.000) | 0.144 ±0.008 (f 0.150) | 1.000 (f 1.000) | - |
 | 3 | WATCHER | 3 | 0.05 | 0.25 | 0.041 ±0.004 (f 0.038) | 0.144 ±0.008 (f 0.150) | 0.720 (f 0.750) | 0.000 (f 0.000) |
 | 3 | WATCHER | 3 | 0.05 | 0.5 | 0.079 ±0.006 (f 0.075) | 0.144 ±0.008 (f 0.150) | 0.457 (f 0.500) | 0.000 (f 0.000) |
@@ -211,30 +471,30 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 6 | WATCHER | 3 | 1.0 | 0.25 | 3.760 ±0.017 (f 3.750) | 6.000 ±0.000 (f 6.000) | 0.373 (f 0.375) | 0.798 (f 0.800) |
 | 6 | WATCHER | 3 | 1.0 | 0.5 | 4.518 ±0.019 (f 4.500) | 6.000 ±0.000 (f 6.000) | 0.247 (f 0.250) | 0.664 (f 0.667) |
 | 6 | WATCHER | 3 | 1.0 | 0.75 | 5.247 ±0.017 (f 5.250) | 6.000 ±0.000 (f 6.000) | 0.126 (f 0.125) | 0.572 (f 0.571) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 0.106 ±0.007 (f 0.100) | 0.303 ±0.012 (f 0.300) | 0.649 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 0.157 ±0.009 (f 0.150) | 0.303 ±0.012 (f 0.300) | 0.484 (f 0.500) | 0.681 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 0.198 ±0.010 (f 0.200) | 0.303 ±0.012 (f 0.300) | 0.348 (f 0.333) | 0.538 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 0.248 ±0.011 (f 0.250) | 0.303 ±0.012 (f 0.300) | 0.183 (f 0.167) | 0.429 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 0.223 ±0.010 (f 0.200) | 0.630 ±0.017 (f 0.600) | 0.647 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 0.328 ±0.012 (f 0.300) | 0.630 ±0.017 (f 0.600) | 0.480 (f 0.500) | 0.678 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 0.427 ±0.014 (f 0.400) | 0.630 ±0.017 (f 0.600) | 0.323 (f 0.333) | 0.521 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 0.521 ±0.015 (f 0.500) | 0.630 ±0.017 (f 0.600) | 0.174 (f 0.167) | 0.427 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 0.420 ±0.013 (f 0.400) | 1.230 ±0.022 (f 1.200) | 0.659 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 0.621 ±0.016 (f 0.600) | 1.230 ±0.022 (f 1.200) | 0.495 (f 0.500) | 0.676 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 0.817 ±0.018 (f 0.800) | 1.230 ±0.022 (f 1.200) | 0.336 (f 0.333) | 0.514 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 1.014 ±0.020 (f 1.000) | 1.230 ±0.022 (f 1.200) | 0.175 (f 0.167) | 0.414 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 0.613 ±0.015 (f 0.600) | 1.825 ±0.026 (f 1.800) | 0.664 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 0.924 ±0.019 (f 0.900) | 1.825 ±0.026 (f 1.800) | 0.494 (f 0.500) | 0.663 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 1.221 ±0.022 (f 1.200) | 1.825 ±0.026 (f 1.800) | 0.331 (f 0.333) | 0.502 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 1.511 ±0.024 (f 1.500) | 1.825 ±0.026 (f 1.800) | 0.172 (f 0.167) | 0.406 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 1.010 ±0.016 (f 1.000) | 3.028 ±0.028 (f 3.000) | 0.666 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 1.524 ±0.022 (f 1.500) | 3.028 ±0.028 (f 3.000) | 0.497 (f 0.500) | 0.663 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 2.014 ±0.025 (f 2.000) | 3.028 ±0.028 (f 3.000) | 0.335 (f 0.333) | 0.502 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 2.498 ±0.027 (f 2.500) | 3.028 ±0.028 (f 3.000) | 0.175 (f 0.167) | 0.404 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 0.105 ±0.007 (f 0.100) | 0.303 ±0.012 (f 0.300) | 0.652 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 0.155 ±0.009 (f 0.150) | 0.303 ±0.012 (f 0.300) | 0.489 (f 0.500) | 0.681 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 0.199 ±0.010 (f 0.200) | 0.303 ±0.012 (f 0.300) | 0.346 (f 0.333) | 0.531 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 0.246 ±0.011 (f 0.250) | 0.303 ±0.012 (f 0.300) | 0.188 (f 0.167) | 0.428 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 0.214 ±0.010 (f 0.200) | 0.630 ±0.017 (f 0.600) | 0.660 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 0.321 ±0.012 (f 0.300) | 0.630 ±0.017 (f 0.600) | 0.492 (f 0.500) | 0.669 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 0.424 ±0.014 (f 0.400) | 0.630 ±0.017 (f 0.600) | 0.327 (f 0.333) | 0.505 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 0.518 ±0.015 (f 0.500) | 0.630 ±0.017 (f 0.600) | 0.178 (f 0.167) | 0.414 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 0.415 ±0.013 (f 0.400) | 1.230 ±0.022 (f 1.200) | 0.663 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 0.614 ±0.016 (f 0.600) | 1.230 ±0.022 (f 1.200) | 0.501 (f 0.500) | 0.676 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 0.816 ±0.019 (f 0.800) | 1.230 ±0.022 (f 1.200) | 0.337 (f 0.333) | 0.509 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 1.009 ±0.020 (f 1.000) | 1.230 ±0.022 (f 1.200) | 0.180 (f 0.167) | 0.411 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 0.617 ±0.015 (f 0.600) | 1.825 ±0.026 (f 1.800) | 0.662 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 0.922 ±0.019 (f 0.900) | 1.825 ±0.026 (f 1.800) | 0.495 (f 0.500) | 0.668 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 1.224 ±0.022 (f 1.200) | 1.825 ±0.026 (f 1.800) | 0.329 (f 0.333) | 0.504 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 1.507 ±0.024 (f 1.500) | 1.825 ±0.026 (f 1.800) | 0.174 (f 0.167) | 0.409 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 1.024 ±0.016 (f 1.000) | 3.028 ±0.028 (f 3.000) | 0.662 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 1.530 ±0.022 (f 1.500) | 3.028 ±0.028 (f 3.000) | 0.495 (f 0.500) | 0.669 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 2.016 ±0.025 (f 2.000) | 3.028 ±0.028 (f 3.000) | 0.334 (f 0.333) | 0.508 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 2.493 ±0.027 (f 2.500) | 3.028 ±0.028 (f 3.000) | 0.177 (f 0.167) | 0.411 (f 0.400) |
 | 6 | UNSTABLE | 4 | 1.0 | 0.0 | 2.000 ±0.000 (f 2.000) | 6.000 ±0.000 (f 6.000) | 0.667 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 3.018 ±0.019 (f 3.000) | 6.000 ±0.000 (f 6.000) | 0.497 (f 0.500) | 0.663 (f 0.667) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 4.011 ±0.022 (f 4.000) | 6.000 ±0.000 (f 6.000) | 0.332 (f 0.333) | 0.499 (f 0.500) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 4.981 ±0.020 (f 5.000) | 6.000 ±0.000 (f 6.000) | 0.170 (f 0.167) | 0.402 (f 0.400) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 3.010 ±0.019 (f 3.000) | 6.000 ±0.000 (f 6.000) | 0.498 (f 0.500) | 0.664 (f 0.667) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 4.008 ±0.023 (f 4.000) | 6.000 ±0.000 (f 6.000) | 0.332 (f 0.333) | 0.499 (f 0.500) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 4.976 ±0.020 (f 5.000) | 6.000 ±0.000 (f 6.000) | 0.171 (f 0.167) | 0.402 (f 0.400) |
 | 10 | STABLE | 2 | 0.05 | 0.0 | 0.392 ±0.014 (f 0.400) | 0.485 ±0.015 (f 0.500) | 0.193 (f 0.200) | 1.000 (f 1.000) |
 | 10 | STABLE | 2 | 0.05 | 0.25 | 0.414 ±0.014 (f 0.425) | 0.485 ±0.015 (f 0.500) | 0.146 (f 0.150) | 0.946 (f 0.941) |
 | 10 | STABLE | 2 | 0.05 | 0.5 | 0.440 ±0.015 (f 0.450) | 0.485 ±0.015 (f 0.500) | 0.094 (f 0.100) | 0.891 (f 0.889) |
@@ -312,30 +572,30 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 
 | n | severity | b | p | g | questions shown, mean | 95th percentile | pass rate |
 |---|---|---|---|---|---|---|---|
-| 3 | STABLE | 2 | 0.05 | 0.0 | 2.096 | 3 | 0.905 (f 0.902) |
-| 3 | STABLE | 2 | 0.05 | 0.25 | 2.075 | 3 | 0.926 (f 0.926) |
-| 3 | STABLE | 2 | 0.05 | 0.5 | 2.049 | 2 | 0.953 (f 0.951) |
-| 3 | STABLE | 2 | 0.05 | 0.75 | 2.019 | 2 | 0.982 (f 0.975) |
-| 3 | STABLE | 2 | 0.1 | 0.0 | 2.202 | 3 | 0.807 (f 0.810) |
-| 3 | STABLE | 2 | 0.1 | 0.25 | 2.152 | 3 | 0.853 (f 0.856) |
-| 3 | STABLE | 2 | 0.1 | 0.5 | 2.099 | 3 | 0.904 (f 0.902) |
-| 3 | STABLE | 2 | 0.1 | 0.75 | 2.043 | 2 | 0.958 (f 0.951) |
-| 3 | STABLE | 2 | 0.2 | 0.0 | 2.410 | 3 | 0.633 (f 0.640) |
-| 3 | STABLE | 2 | 0.2 | 0.25 | 2.302 | 3 | 0.721 (f 0.722) |
-| 3 | STABLE | 2 | 0.2 | 0.5 | 2.190 | 3 | 0.821 (f 0.810) |
-| 3 | STABLE | 2 | 0.2 | 0.75 | 2.096 | 3 | 0.906 (f 0.902) |
-| 3 | STABLE | 2 | 0.3 | 0.0 | 2.593 | 4 | 0.488 (f 0.490) |
-| 3 | STABLE | 2 | 0.3 | 0.25 | 2.437 | 3 | 0.605 (f 0.601) |
-| 3 | STABLE | 2 | 0.3 | 0.5 | 2.279 | 3 | 0.740 (f 0.722) |
-| 3 | STABLE | 2 | 0.3 | 0.75 | 2.144 | 3 | 0.862 (f 0.856) |
-| 3 | STABLE | 2 | 0.5 | 0.0 | 2.983 | 4 | 0.255 (f 0.250) |
-| 3 | STABLE | 2 | 0.5 | 0.25 | 2.728 | 4 | 0.399 (f 0.391) |
-| 3 | STABLE | 2 | 0.5 | 0.5 | 2.465 | 4 | 0.589 (f 0.562) |
-| 3 | STABLE | 2 | 0.5 | 0.75 | 2.242 | 3 | 0.770 (f 0.766) |
+| 3 | STABLE | 2 | 0.05 | 0.0 | 2.099 | 3 | 0.902 (f 0.902) |
+| 3 | STABLE | 2 | 0.05 | 0.25 | 2.078 | 3 | 0.923 (f 0.926) |
+| 3 | STABLE | 2 | 0.05 | 0.5 | 2.046 | 2 | 0.954 (f 0.951) |
+| 3 | STABLE | 2 | 0.05 | 0.75 | 2.022 | 2 | 0.979 (f 0.975) |
+| 3 | STABLE | 2 | 0.1 | 0.0 | 2.201 | 3 | 0.808 (f 0.810) |
+| 3 | STABLE | 2 | 0.1 | 0.25 | 2.154 | 3 | 0.852 (f 0.856) |
+| 3 | STABLE | 2 | 0.1 | 0.5 | 2.098 | 3 | 0.905 (f 0.902) |
+| 3 | STABLE | 2 | 0.1 | 0.75 | 2.047 | 2 | 0.954 (f 0.951) |
+| 3 | STABLE | 2 | 0.2 | 0.0 | 2.416 | 3 | 0.627 (f 0.640) |
+| 3 | STABLE | 2 | 0.2 | 0.25 | 2.308 | 3 | 0.715 (f 0.722) |
+| 3 | STABLE | 2 | 0.2 | 0.5 | 2.191 | 3 | 0.820 (f 0.810) |
+| 3 | STABLE | 2 | 0.2 | 0.75 | 2.098 | 3 | 0.904 (f 0.902) |
+| 3 | STABLE | 2 | 0.3 | 0.0 | 2.600 | 4 | 0.480 (f 0.490) |
+| 3 | STABLE | 2 | 0.3 | 0.25 | 2.449 | 3 | 0.593 (f 0.601) |
+| 3 | STABLE | 2 | 0.3 | 0.5 | 2.285 | 3 | 0.733 (f 0.722) |
+| 3 | STABLE | 2 | 0.3 | 0.75 | 2.151 | 3 | 0.857 (f 0.856) |
+| 3 | STABLE | 2 | 0.5 | 0.0 | 3.002 | 4 | 0.248 (f 0.250) |
+| 3 | STABLE | 2 | 0.5 | 0.25 | 2.747 | 4 | 0.387 (f 0.391) |
+| 3 | STABLE | 2 | 0.5 | 0.5 | 2.473 | 4 | 0.587 (f 0.562) |
+| 3 | STABLE | 2 | 0.5 | 0.75 | 2.249 | 3 | 0.767 (f 0.766) |
 | 3 | STABLE | 2 | 1.0 | 0.0 | 4.000 | 4 | 0.000 (f 0.000) |
-| 3 | STABLE | 2 | 1.0 | 0.25 | 3.474 | 4 | 0.073 (f 0.062) |
-| 3 | STABLE | 2 | 1.0 | 0.5 | 2.973 | 4 | 0.266 (f 0.250) |
-| 3 | STABLE | 2 | 1.0 | 0.75 | 2.499 | 4 | 0.561 (f 0.562) |
+| 3 | STABLE | 2 | 1.0 | 0.25 | 3.488 | 4 | 0.069 (f 0.062) |
+| 3 | STABLE | 2 | 1.0 | 0.5 | 2.967 | 4 | 0.274 (f 0.250) |
+| 3 | STABLE | 2 | 1.0 | 0.75 | 2.499 | 4 | 0.560 (f 0.562) |
 | 3 | WATCHER | 3 | 0.05 | 0.0 | 3.144 | 4 | 0.860 (f 0.857) |
 | 3 | WATCHER | 3 | 0.05 | 0.25 | 3.104 | 4 | 0.900 (f 0.892) |
 | 3 | WATCHER | 3 | 0.05 | 0.5 | 3.066 | 4 | 0.936 (f 0.927) |
@@ -433,29 +693,29 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 6 | WATCHER | 3 | 1.0 | 0.5 | 4.482 | 6 | 0.133 (f 0.125) |
 | 6 | WATCHER | 3 | 1.0 | 0.75 | 3.753 | 5 | 0.427 (f 0.422) |
 | 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.197 | 5 | 0.990 (f 0.986) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.146 | 5 | 0.995 (f 0.992) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.105 | 5 | 0.998 (f 0.996) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.055 | 5 | 0.999 (f 0.999) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.407 | 6 | 0.948 (f 0.948) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.302 | 5 | 0.971 (f 0.970) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.203 | 5 | 0.986 (f 0.986) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.109 | 5 | 0.995 (f 0.996) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.809 | 6 | 0.814 (f 0.819) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.609 | 6 | 0.885 (f 0.890) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.412 | 6 | 0.942 (f 0.948) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.215 | 5 | 0.985 (f 0.986) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.212 | 7 | 0.645 (f 0.652) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.901 | 6 | 0.783 (f 0.780) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.604 | 6 | 0.885 (f 0.890) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.314 | 5 | 0.965 (f 0.970) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.018 | 8 | 0.310 (f 0.312) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.503 | 7 | 0.525 (f 0.519) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.014 | 7 | 0.734 (f 0.738) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.530 | 6 | 0.913 (f 0.921) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.148 | 5 | 0.995 (f 0.992) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.104 | 5 | 0.998 (f 0.996) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.056 | 5 | 0.999 (f 0.999) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.415 | 5 | 0.950 (f 0.948) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.309 | 5 | 0.972 (f 0.970) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.205 | 5 | 0.986 (f 0.986) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.112 | 5 | 0.995 (f 0.996) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.814 | 6 | 0.815 (f 0.819) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.615 | 6 | 0.885 (f 0.890) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.414 | 6 | 0.944 (f 0.948) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.221 | 5 | 0.985 (f 0.986) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.208 | 7 | 0.647 (f 0.652) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.902 | 6 | 0.782 (f 0.780) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.601 | 6 | 0.887 (f 0.890) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.318 | 5 | 0.966 (f 0.970) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.004 | 8 | 0.314 (f 0.312) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.497 | 7 | 0.528 (f 0.519) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.011 | 7 | 0.738 (f 0.738) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.535 | 6 | 0.913 (f 0.921) |
 | 6 | UNSTABLE | 4 | 1.0 | 0.0 | 7.999 | 8 | 0.000 (f 0.000) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.981 | 8 | 0.048 (f 0.051) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.989 | 8 | 0.327 (f 0.312) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.019 | 7 | 0.726 (f 0.738) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.989 | 8 | 0.049 (f 0.051) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.991 | 8 | 0.327 (f 0.312) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.023 | 7 | 0.724 (f 0.738) |
 | 10 | STABLE | 2 | 0.05 | 0.0 | 2.094 | 3 | 0.910 (f 0.902) |
 | 10 | STABLE | 2 | 0.05 | 0.25 | 2.071 | 3 | 0.931 (f 0.926) |
 | 10 | STABLE | 2 | 0.05 | 0.5 | 2.046 | 2 | 0.955 (f 0.951) |
@@ -477,7 +737,7 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 10 | STABLE | 2 | 0.5 | 0.5 | 2.496 | 4 | 0.558 (f 0.562) |
 | 10 | STABLE | 2 | 0.5 | 0.75 | 2.247 | 3 | 0.766 (f 0.766) |
 | 10 | STABLE | 2 | 1.0 | 0.0 | 3.999 | 4 | 0.000 (f 0.000) |
-| 10 | STABLE | 2 | 1.0 | 0.25 | 3.494 | 4 | 0.059 (f 0.062) |
+| 10 | STABLE | 2 | 1.0 | 0.25 | 3.493 | 4 | 0.059 (f 0.062) |
 | 10 | STABLE | 2 | 1.0 | 0.5 | 2.985 | 4 | 0.249 (f 0.250) |
 | 10 | STABLE | 2 | 1.0 | 0.75 | 2.493 | 4 | 0.571 (f 0.562) |
 | 10 | WATCHER | 3 | 0.05 | 0.0 | 3.151 | 4 | 0.857 (f 0.857) |
@@ -592,30 +852,30 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 
 | n | severity | b | p | g | with check | without check | share of misses surfaced | undetected because never asked (share of undetected) |
 |---|---|---|---|---|---|---|---|---|
-| 3 | STABLE | 2 | 0.05 | 0.0 | 0.059 ±0.005 (f 0.050) | 0.174 ±0.015 (f 0.150) | 0.659 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.05 | 0.25 | 0.087 ±0.008 (f 0.075) | 0.174 ±0.015 (f 0.150) | 0.499 (f 0.500) | 0.680 (f 0.667) |
-| 3 | STABLE | 2 | 0.05 | 0.5 | 0.117 ±0.010 (f 0.100) | 0.174 ±0.015 (f 0.150) | 0.330 (f 0.333) | 0.509 (f 0.500) |
-| 3 | STABLE | 2 | 0.05 | 0.75 | 0.141 ±0.012 (f 0.125) | 0.174 ±0.015 (f 0.150) | 0.189 (f 0.167) | 0.420 (f 0.400) |
-| 3 | STABLE | 2 | 0.1 | 0.0 | 0.108 ±0.007 (f 0.100) | 0.323 ±0.019 (f 0.300) | 0.665 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.1 | 0.25 | 0.159 ±0.011 (f 0.150) | 0.323 ±0.019 (f 0.300) | 0.507 (f 0.500) | 0.679 (f 0.667) |
-| 3 | STABLE | 2 | 0.1 | 0.5 | 0.216 ±0.014 (f 0.200) | 0.323 ±0.019 (f 0.300) | 0.329 (f 0.333) | 0.499 (f 0.500) |
-| 3 | STABLE | 2 | 0.1 | 0.75 | 0.266 ±0.016 (f 0.250) | 0.323 ±0.019 (f 0.300) | 0.177 (f 0.167) | 0.407 (f 0.400) |
-| 3 | STABLE | 2 | 0.2 | 0.0 | 0.193 ±0.009 (f 0.200) | 0.572 ±0.024 (f 0.600) | 0.663 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.2 | 0.25 | 0.289 ±0.014 (f 0.300) | 0.572 ±0.024 (f 0.600) | 0.493 (f 0.500) | 0.665 (f 0.667) |
-| 3 | STABLE | 2 | 0.2 | 0.5 | 0.393 ±0.018 (f 0.400) | 0.572 ±0.024 (f 0.600) | 0.313 (f 0.333) | 0.490 (f 0.500) |
-| 3 | STABLE | 2 | 0.2 | 0.75 | 0.474 ±0.021 (f 0.500) | 0.572 ±0.024 (f 0.600) | 0.170 (f 0.167) | 0.406 (f 0.400) |
-| 3 | STABLE | 2 | 0.3 | 0.0 | 0.299 ±0.010 (f 0.300) | 0.884 ±0.027 (f 0.900) | 0.661 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.3 | 0.25 | 0.450 ±0.016 (f 0.450) | 0.884 ±0.027 (f 0.900) | 0.492 (f 0.500) | 0.666 (f 0.667) |
-| 3 | STABLE | 2 | 0.3 | 0.5 | 0.607 ±0.021 (f 0.600) | 0.884 ±0.027 (f 0.900) | 0.314 (f 0.333) | 0.494 (f 0.500) |
-| 3 | STABLE | 2 | 0.3 | 0.75 | 0.739 ±0.024 (f 0.750) | 0.884 ±0.027 (f 0.900) | 0.165 (f 0.167) | 0.406 (f 0.400) |
-| 3 | STABLE | 2 | 0.5 | 0.0 | 0.511 ±0.011 (f 0.500) | 1.505 ±0.029 (f 1.500) | 0.660 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 0.5 | 0.25 | 0.765 ±0.018 (f 0.750) | 1.505 ±0.029 (f 1.500) | 0.492 (f 0.500) | 0.668 (f 0.667) |
-| 3 | STABLE | 2 | 0.5 | 0.5 | 1.032 ±0.023 (f 1.000) | 1.505 ±0.029 (f 1.500) | 0.314 (f 0.333) | 0.495 (f 0.500) |
-| 3 | STABLE | 2 | 0.5 | 0.75 | 1.256 ±0.026 (f 1.250) | 1.505 ±0.029 (f 1.500) | 0.165 (f 0.167) | 0.407 (f 0.400) |
+| 3 | STABLE | 2 | 0.05 | 0.0 | 0.057 ±0.005 (f 0.050) | 0.174 ±0.015 (f 0.150) | 0.676 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.05 | 0.25 | 0.083 ±0.008 (f 0.075) | 0.174 ±0.015 (f 0.150) | 0.524 (f 0.500) | 0.681 (f 0.667) |
+| 3 | STABLE | 2 | 0.05 | 0.5 | 0.117 ±0.011 (f 0.100) | 0.174 ±0.015 (f 0.150) | 0.332 (f 0.333) | 0.485 (f 0.500) |
+| 3 | STABLE | 2 | 0.05 | 0.75 | 0.144 ±0.012 (f 0.125) | 0.174 ±0.015 (f 0.150) | 0.175 (f 0.167) | 0.392 (f 0.400) |
+| 3 | STABLE | 2 | 0.1 | 0.0 | 0.107 ±0.007 (f 0.100) | 0.323 ±0.019 (f 0.300) | 0.668 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.1 | 0.25 | 0.159 ±0.011 (f 0.150) | 0.323 ±0.019 (f 0.300) | 0.507 (f 0.500) | 0.673 (f 0.667) |
+| 3 | STABLE | 2 | 0.1 | 0.5 | 0.220 ±0.014 (f 0.200) | 0.323 ±0.019 (f 0.300) | 0.319 (f 0.333) | 0.487 (f 0.500) |
+| 3 | STABLE | 2 | 0.1 | 0.75 | 0.270 ±0.017 (f 0.250) | 0.323 ±0.019 (f 0.300) | 0.164 (f 0.167) | 0.397 (f 0.400) |
+| 3 | STABLE | 2 | 0.2 | 0.0 | 0.188 ±0.009 (f 0.200) | 0.572 ±0.024 (f 0.600) | 0.671 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.2 | 0.25 | 0.282 ±0.014 (f 0.300) | 0.572 ±0.024 (f 0.600) | 0.506 (f 0.500) | 0.665 (f 0.667) |
+| 3 | STABLE | 2 | 0.2 | 0.5 | 0.387 ±0.018 (f 0.400) | 0.572 ±0.024 (f 0.600) | 0.323 (f 0.333) | 0.486 (f 0.500) |
+| 3 | STABLE | 2 | 0.2 | 0.75 | 0.475 ±0.021 (f 0.500) | 0.572 ±0.024 (f 0.600) | 0.168 (f 0.167) | 0.395 (f 0.400) |
+| 3 | STABLE | 2 | 0.3 | 0.0 | 0.294 ±0.010 (f 0.300) | 0.884 ±0.027 (f 0.900) | 0.667 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.3 | 0.25 | 0.439 ±0.016 (f 0.450) | 0.884 ±0.027 (f 0.900) | 0.504 (f 0.500) | 0.672 (f 0.667) |
+| 3 | STABLE | 2 | 0.3 | 0.5 | 0.601 ±0.021 (f 0.600) | 0.884 ±0.027 (f 0.900) | 0.321 (f 0.333) | 0.490 (f 0.500) |
+| 3 | STABLE | 2 | 0.3 | 0.75 | 0.733 ±0.024 (f 0.750) | 0.884 ±0.027 (f 0.900) | 0.171 (f 0.167) | 0.402 (f 0.400) |
+| 3 | STABLE | 2 | 0.5 | 0.0 | 0.502 ±0.011 (f 0.500) | 1.505 ±0.029 (f 1.500) | 0.666 (f 0.667) | 1.000 (f 1.000) |
+| 3 | STABLE | 2 | 0.5 | 0.25 | 0.759 ±0.018 (f 0.750) | 1.505 ±0.029 (f 1.500) | 0.496 (f 0.500) | 0.661 (f 0.667) |
+| 3 | STABLE | 2 | 0.5 | 0.5 | 1.029 ±0.023 (f 1.000) | 1.505 ±0.029 (f 1.500) | 0.316 (f 0.333) | 0.488 (f 0.500) |
+| 3 | STABLE | 2 | 0.5 | 0.75 | 1.258 ±0.026 (f 1.250) | 1.505 ±0.029 (f 1.500) | 0.164 (f 0.167) | 0.399 (f 0.400) |
 | 3 | STABLE | 2 | 1.0 | 0.0 | 1.000 ±0.000 (f 1.000) | 3.000 ±0.000 (f 3.000) | 0.667 (f 0.667) | 1.000 (f 1.000) |
-| 3 | STABLE | 2 | 1.0 | 0.25 | 1.526 ±0.014 (f 1.500) | 3.000 ±0.000 (f 3.000) | 0.491 (f 0.500) | 0.655 (f 0.667) |
-| 3 | STABLE | 2 | 1.0 | 0.5 | 2.027 ±0.016 (f 2.000) | 3.000 ±0.000 (f 3.000) | 0.324 (f 0.333) | 0.493 (f 0.500) |
-| 3 | STABLE | 2 | 1.0 | 0.75 | 2.501 ±0.014 (f 2.500) | 3.000 ±0.000 (f 3.000) | 0.166 (f 0.167) | 0.400 (f 0.400) |
+| 3 | STABLE | 2 | 1.0 | 0.25 | 1.512 ±0.014 (f 1.500) | 3.000 ±0.000 (f 3.000) | 0.496 (f 0.500) | 0.661 (f 0.667) |
+| 3 | STABLE | 2 | 1.0 | 0.5 | 2.033 ±0.016 (f 2.000) | 3.000 ±0.000 (f 3.000) | 0.323 (f 0.333) | 0.492 (f 0.500) |
+| 3 | STABLE | 2 | 1.0 | 0.75 | 2.501 ±0.014 (f 2.500) | 3.000 ±0.000 (f 3.000) | 0.167 (f 0.167) | 0.400 (f 0.400) |
 | 3 | WATCHER | 3 | 0.05 | 0.0 | 0.000 ±0.000 (f 0.000) | 0.139 ±0.013 (f 0.150) | 1.000 (f 1.000) | - |
 | 3 | WATCHER | 3 | 0.05 | 0.25 | 0.032 ±0.005 (f 0.038) | 0.139 ±0.013 (f 0.150) | 0.773 (f 0.750) | 0.000 (f 0.000) |
 | 3 | WATCHER | 3 | 0.05 | 0.5 | 0.070 ±0.008 (f 0.075) | 0.139 ±0.013 (f 0.150) | 0.495 (f 0.500) | 0.000 (f 0.000) |
@@ -712,30 +972,30 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 6 | WATCHER | 3 | 1.0 | 0.25 | 3.760 ±0.017 (f 3.750) | 6.000 ±0.000 (f 6.000) | 0.373 (f 0.375) | 0.798 (f 0.800) |
 | 6 | WATCHER | 3 | 1.0 | 0.5 | 4.518 ±0.019 (f 4.500) | 6.000 ±0.000 (f 6.000) | 0.247 (f 0.250) | 0.664 (f 0.667) |
 | 6 | WATCHER | 3 | 1.0 | 0.75 | 5.247 ±0.017 (f 5.250) | 6.000 ±0.000 (f 6.000) | 0.126 (f 0.125) | 0.572 (f 0.571) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 0.094 ±0.009 (f 0.100) | 0.265 ±0.025 (f 0.300) | 0.645 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 0.142 ±0.014 (f 0.150) | 0.265 ±0.025 (f 0.300) | 0.463 (f 0.500) | 0.662 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 0.179 ±0.018 (f 0.200) | 0.265 ±0.025 (f 0.300) | 0.321 (f 0.333) | 0.524 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 0.218 ±0.021 (f 0.250) | 0.265 ±0.025 (f 0.300) | 0.176 (f 0.167) | 0.431 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 0.186 ±0.012 (f 0.200) | 0.540 ±0.035 (f 0.600) | 0.655 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 0.282 ±0.019 (f 0.300) | 0.540 ±0.035 (f 0.600) | 0.477 (f 0.500) | 0.660 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 0.359 ±0.024 (f 0.400) | 0.540 ±0.035 (f 0.600) | 0.335 (f 0.333) | 0.519 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 0.445 ±0.029 (f 0.500) | 0.540 ±0.035 (f 0.600) | 0.177 (f 0.167) | 0.419 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 0.391 ±0.017 (f 0.400) | 1.143 ±0.047 (f 1.200) | 0.658 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 0.599 ±0.026 (f 0.600) | 1.143 ±0.047 (f 1.200) | 0.476 (f 0.500) | 0.653 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 0.758 ±0.032 (f 0.800) | 1.143 ±0.047 (f 1.200) | 0.337 (f 0.333) | 0.516 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 0.935 ±0.039 (f 1.000) | 1.143 ±0.047 (f 1.200) | 0.181 (f 0.167) | 0.418 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 0.601 ±0.019 (f 0.600) | 1.789 ±0.054 (f 1.800) | 0.664 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 0.911 ±0.029 (f 0.900) | 1.789 ±0.054 (f 1.800) | 0.491 (f 0.500) | 0.660 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 1.185 ±0.037 (f 1.200) | 1.789 ±0.054 (f 1.800) | 0.338 (f 0.333) | 0.507 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 1.469 ±0.045 (f 1.500) | 1.789 ±0.054 (f 1.800) | 0.179 (f 0.167) | 0.409 (f 0.400) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 1.008 ±0.020 (f 1.000) | 3.023 ±0.054 (f 3.000) | 0.666 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 1.524 ±0.031 (f 1.500) | 3.023 ±0.054 (f 3.000) | 0.496 (f 0.500) | 0.662 (f 0.667) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 2.009 ±0.040 (f 2.000) | 3.023 ±0.054 (f 3.000) | 0.335 (f 0.333) | 0.502 (f 0.500) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 2.502 ±0.047 (f 2.500) | 3.023 ±0.054 (f 3.000) | 0.173 (f 0.167) | 0.403 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 0.093 ±0.009 (f 0.100) | 0.265 ±0.025 (f 0.300) | 0.647 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 0.143 ±0.014 (f 0.150) | 0.265 ±0.025 (f 0.300) | 0.459 (f 0.500) | 0.654 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 0.181 ±0.018 (f 0.200) | 0.265 ±0.025 (f 0.300) | 0.316 (f 0.333) | 0.517 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 0.218 ±0.021 (f 0.250) | 0.265 ±0.025 (f 0.300) | 0.176 (f 0.167) | 0.429 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 0.188 ±0.012 (f 0.200) | 0.540 ±0.035 (f 0.600) | 0.652 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 0.285 ±0.019 (f 0.300) | 0.540 ±0.035 (f 0.600) | 0.473 (f 0.500) | 0.660 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 0.362 ±0.024 (f 0.400) | 0.540 ±0.035 (f 0.600) | 0.329 (f 0.333) | 0.519 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.75 | 0.446 ±0.029 (f 0.500) | 0.540 ±0.035 (f 0.600) | 0.176 (f 0.167) | 0.422 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 0.394 ±0.017 (f 0.400) | 1.143 ±0.047 (f 1.200) | 0.656 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 0.598 ±0.026 (f 0.600) | 1.143 ±0.047 (f 1.200) | 0.477 (f 0.500) | 0.659 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 0.762 ±0.033 (f 0.800) | 1.143 ±0.047 (f 1.200) | 0.333 (f 0.333) | 0.516 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 0.938 ±0.039 (f 1.000) | 1.143 ±0.047 (f 1.200) | 0.179 (f 0.167) | 0.420 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 0.605 ±0.019 (f 0.600) | 1.789 ±0.054 (f 1.800) | 0.662 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 0.912 ±0.029 (f 0.900) | 1.789 ±0.054 (f 1.800) | 0.490 (f 0.500) | 0.663 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 1.192 ±0.038 (f 1.200) | 1.789 ±0.054 (f 1.800) | 0.334 (f 0.333) | 0.507 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 1.470 ±0.045 (f 1.500) | 1.789 ±0.054 (f 1.800) | 0.179 (f 0.167) | 0.411 (f 0.400) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 1.009 ±0.020 (f 1.000) | 3.023 ±0.054 (f 3.000) | 0.666 (f 0.667) | 1.000 (f 1.000) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 1.525 ±0.031 (f 1.500) | 3.023 ±0.054 (f 3.000) | 0.496 (f 0.500) | 0.662 (f 0.667) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 2.015 ±0.040 (f 2.000) | 3.023 ±0.054 (f 3.000) | 0.333 (f 0.333) | 0.501 (f 0.500) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 2.499 ±0.047 (f 2.500) | 3.023 ±0.054 (f 3.000) | 0.173 (f 0.167) | 0.404 (f 0.400) |
 | 6 | UNSTABLE | 4 | 1.0 | 0.0 | 2.000 ±0.000 (f 2.000) | 6.000 ±0.000 (f 6.000) | 0.667 (f 0.667) | 1.000 (f 1.000) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 3.018 ±0.019 (f 3.000) | 6.000 ±0.000 (f 6.000) | 0.497 (f 0.500) | 0.663 (f 0.667) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 4.011 ±0.022 (f 4.000) | 6.000 ±0.000 (f 6.000) | 0.332 (f 0.333) | 0.499 (f 0.500) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 4.981 ±0.020 (f 5.000) | 6.000 ±0.000 (f 6.000) | 0.170 (f 0.167) | 0.402 (f 0.400) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 3.010 ±0.019 (f 3.000) | 6.000 ±0.000 (f 6.000) | 0.498 (f 0.500) | 0.664 (f 0.667) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 4.008 ±0.023 (f 4.000) | 6.000 ±0.000 (f 6.000) | 0.332 (f 0.333) | 0.499 (f 0.500) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 4.976 ±0.020 (f 5.000) | 6.000 ±0.000 (f 6.000) | 0.171 (f 0.167) | 0.402 (f 0.400) |
 | 10 | STABLE | 2 | 0.05 | 0.0 | 0.389 ±0.035 (f 0.400) | 0.483 ±0.044 (f 0.500) | 0.195 (f 0.200) | 1.000 (f 1.000) |
 | 10 | STABLE | 2 | 0.05 | 0.25 | 0.408 ±0.037 (f 0.425) | 0.483 ±0.044 (f 0.500) | 0.155 (f 0.150) | 0.952 (f 0.941) |
 | 10 | STABLE | 2 | 0.05 | 0.5 | 0.431 ±0.039 (f 0.450) | 0.483 ±0.044 (f 0.500) | 0.108 (f 0.100) | 0.902 (f 0.889) |
@@ -813,30 +1073,30 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 
 | n | severity | b | p | g | questions shown, mean | 95th percentile | pass rate |
 |---|---|---|---|---|---|---|---|
-| 3 | STABLE | 2 | 0.05 | 0.0 | 2.115 | 3 | 0.931 (f 0.940) |
-| 3 | STABLE | 2 | 0.05 | 0.25 | 2.087 | 3 | 0.941 (f 0.948) |
-| 3 | STABLE | 2 | 0.05 | 0.5 | 2.058 | 2 | 0.954 (f 0.960) |
-| 3 | STABLE | 2 | 0.05 | 0.75 | 2.033 | 2 | 0.970 (f 0.978) |
-| 3 | STABLE | 2 | 0.1 | 0.0 | 2.215 | 4 | 0.870 (f 0.880) |
-| 3 | STABLE | 2 | 0.1 | 0.25 | 2.163 | 4 | 0.889 (f 0.895) |
-| 3 | STABLE | 2 | 0.1 | 0.5 | 2.106 | 3 | 0.912 (f 0.920) |
-| 3 | STABLE | 2 | 0.1 | 0.75 | 2.057 | 3 | 0.948 (f 0.955) |
-| 3 | STABLE | 2 | 0.2 | 0.0 | 2.379 | 4 | 0.767 (f 0.760) |
-| 3 | STABLE | 2 | 0.2 | 0.25 | 2.282 | 4 | 0.802 (f 0.790) |
-| 3 | STABLE | 2 | 0.2 | 0.5 | 2.179 | 3 | 0.852 (f 0.840) |
-| 3 | STABLE | 2 | 0.2 | 0.75 | 2.097 | 3 | 0.913 (f 0.910) |
-| 3 | STABLE | 2 | 0.3 | 0.0 | 2.584 | 4 | 0.642 (f 0.640) |
-| 3 | STABLE | 2 | 0.3 | 0.25 | 2.434 | 4 | 0.693 (f 0.685) |
-| 3 | STABLE | 2 | 0.3 | 0.5 | 2.277 | 3 | 0.771 (f 0.760) |
-| 3 | STABLE | 2 | 0.3 | 0.75 | 2.146 | 3 | 0.871 (f 0.865) |
-| 3 | STABLE | 2 | 0.5 | 0.0 | 2.994 | 4 | 0.395 (f 0.400) |
-| 3 | STABLE | 2 | 0.5 | 0.25 | 2.740 | 4 | 0.478 (f 0.475) |
-| 3 | STABLE | 2 | 0.5 | 0.5 | 2.473 | 4 | 0.613 (f 0.600) |
-| 3 | STABLE | 2 | 0.5 | 0.75 | 2.249 | 3 | 0.776 (f 0.775) |
+| 3 | STABLE | 2 | 0.05 | 0.0 | 2.118 | 3 | 0.930 (f 0.940) |
+| 3 | STABLE | 2 | 0.05 | 0.25 | 2.091 | 3 | 0.938 (f 0.948) |
+| 3 | STABLE | 2 | 0.05 | 0.5 | 2.058 | 2 | 0.953 (f 0.960) |
+| 3 | STABLE | 2 | 0.05 | 0.75 | 2.030 | 2 | 0.971 (f 0.978) |
+| 3 | STABLE | 2 | 0.1 | 0.0 | 2.216 | 4 | 0.871 (f 0.880) |
+| 3 | STABLE | 2 | 0.1 | 0.25 | 2.163 | 4 | 0.887 (f 0.895) |
+| 3 | STABLE | 2 | 0.1 | 0.5 | 2.103 | 3 | 0.915 (f 0.920) |
+| 3 | STABLE | 2 | 0.1 | 0.75 | 2.053 | 3 | 0.950 (f 0.955) |
+| 3 | STABLE | 2 | 0.2 | 0.0 | 2.384 | 4 | 0.767 (f 0.760) |
+| 3 | STABLE | 2 | 0.2 | 0.25 | 2.289 | 4 | 0.798 (f 0.790) |
+| 3 | STABLE | 2 | 0.2 | 0.5 | 2.184 | 3 | 0.851 (f 0.840) |
+| 3 | STABLE | 2 | 0.2 | 0.75 | 2.096 | 3 | 0.911 (f 0.910) |
+| 3 | STABLE | 2 | 0.3 | 0.0 | 2.590 | 4 | 0.644 (f 0.640) |
+| 3 | STABLE | 2 | 0.3 | 0.25 | 2.446 | 4 | 0.692 (f 0.685) |
+| 3 | STABLE | 2 | 0.3 | 0.5 | 2.284 | 4 | 0.775 (f 0.760) |
+| 3 | STABLE | 2 | 0.3 | 0.75 | 2.151 | 3 | 0.863 (f 0.865) |
+| 3 | STABLE | 2 | 0.5 | 0.0 | 3.003 | 4 | 0.393 (f 0.400) |
+| 3 | STABLE | 2 | 0.5 | 0.25 | 2.746 | 4 | 0.473 (f 0.475) |
+| 3 | STABLE | 2 | 0.5 | 0.5 | 2.476 | 4 | 0.618 (f 0.600) |
+| 3 | STABLE | 2 | 0.5 | 0.75 | 2.247 | 3 | 0.774 (f 0.775) |
 | 3 | STABLE | 2 | 1.0 | 0.0 | 4.000 | 4 | 0.000 (f 0.000) |
-| 3 | STABLE | 2 | 1.0 | 0.25 | 3.474 | 4 | 0.073 (f 0.062) |
-| 3 | STABLE | 2 | 1.0 | 0.5 | 2.973 | 4 | 0.266 (f 0.250) |
-| 3 | STABLE | 2 | 1.0 | 0.75 | 2.499 | 4 | 0.561 (f 0.562) |
+| 3 | STABLE | 2 | 1.0 | 0.25 | 3.488 | 4 | 0.069 (f 0.062) |
+| 3 | STABLE | 2 | 1.0 | 0.5 | 2.967 | 4 | 0.274 (f 0.250) |
+| 3 | STABLE | 2 | 1.0 | 0.75 | 2.499 | 4 | 0.560 (f 0.562) |
 | 3 | WATCHER | 3 | 0.05 | 0.0 | 3.139 | 5 | 0.945 (f 0.938) |
 | 3 | WATCHER | 3 | 0.05 | 0.25 | 3.107 | 4 | 0.947 (f 0.942) |
 | 3 | WATCHER | 3 | 0.05 | 0.5 | 3.068 | 3 | 0.955 (f 0.951) |
@@ -933,52 +1193,52 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 6 | WATCHER | 3 | 1.0 | 0.25 | 5.239 | 6 | 0.018 (f 0.016) |
 | 6 | WATCHER | 3 | 1.0 | 0.5 | 4.482 | 6 | 0.133 (f 0.125) |
 | 6 | WATCHER | 3 | 1.0 | 0.75 | 3.753 | 5 | 0.427 (f 0.422) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.170 | 6 | 0.947 (f 0.939) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.122 | 5 | 0.956 (f 0.949) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.085 | 4 | 0.974 (f 0.967) |
-| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.046 | 4 | 0.991 (f 0.989) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.354 | 7 | 0.890 (f 0.878) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.258 | 6 | 0.911 (f 0.897) |
-| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.181 | 6 | 0.940 (f 0.934) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.0 | 4.171 | 6 | 0.946 (f 0.939) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.25 | 4.122 | 5 | 0.957 (f 0.949) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.5 | 4.083 | 4 | 0.976 (f 0.967) |
+| 6 | UNSTABLE | 4 | 0.05 | 0.75 | 4.046 | 4 | 0.992 (f 0.989) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.0 | 4.352 | 7 | 0.891 (f 0.878) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.25 | 4.255 | 6 | 0.913 (f 0.897) |
+| 6 | UNSTABLE | 4 | 0.1 | 0.5 | 4.178 | 6 | 0.944 (f 0.934) |
 | 6 | UNSTABLE | 4 | 0.1 | 0.75 | 4.095 | 5 | 0.979 (f 0.977) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.751 | 8 | 0.769 (f 0.757) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.543 | 7 | 0.808 (f 0.795) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.384 | 6 | 0.873 (f 0.869) |
-| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.207 | 5 | 0.952 (f 0.955) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.188 | 8 | 0.637 (f 0.635) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.878 | 7 | 0.695 (f 0.692) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.604 | 7 | 0.801 (f 0.803) |
-| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.319 | 6 | 0.928 (f 0.932) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.014 | 8 | 0.382 (f 0.392) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.498 | 8 | 0.479 (f 0.487) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.013 | 7 | 0.668 (f 0.672) |
-| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.521 | 6 | 0.877 (f 0.887) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.0 | 4.748 | 8 | 0.769 (f 0.757) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.25 | 4.545 | 7 | 0.809 (f 0.795) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.5 | 4.380 | 6 | 0.877 (f 0.869) |
+| 6 | UNSTABLE | 4 | 0.2 | 0.75 | 4.204 | 5 | 0.952 (f 0.955) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.0 | 5.184 | 8 | 0.638 (f 0.635) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.25 | 4.877 | 7 | 0.697 (f 0.692) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.5 | 4.597 | 7 | 0.807 (f 0.803) |
+| 6 | UNSTABLE | 4 | 0.3 | 0.75 | 4.319 | 6 | 0.927 (f 0.932) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.0 | 6.013 | 8 | 0.384 (f 0.392) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.25 | 5.497 | 8 | 0.481 (f 0.487) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.5 | 5.007 | 7 | 0.674 (f 0.672) |
+| 6 | UNSTABLE | 4 | 0.5 | 0.75 | 4.523 | 6 | 0.876 (f 0.887) |
 | 6 | UNSTABLE | 4 | 1.0 | 0.0 | 7.999 | 8 | 0.000 (f 0.000) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.981 | 8 | 0.048 (f 0.051) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.989 | 8 | 0.327 (f 0.312) |
-| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.019 | 7 | 0.726 (f 0.738) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.25 | 6.989 | 8 | 0.049 (f 0.051) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.5 | 5.991 | 8 | 0.327 (f 0.312) |
+| 6 | UNSTABLE | 4 | 1.0 | 0.75 | 5.023 | 7 | 0.724 (f 0.738) |
 | 10 | STABLE | 2 | 0.05 | 0.0 | 2.095 | 3 | 0.944 (f 0.940) |
 | 10 | STABLE | 2 | 0.05 | 0.25 | 2.075 | 3 | 0.948 (f 0.948) |
 | 10 | STABLE | 2 | 0.05 | 0.5 | 2.052 | 2 | 0.959 (f 0.960) |
 | 10 | STABLE | 2 | 0.05 | 0.75 | 2.026 | 2 | 0.977 (f 0.978) |
 | 10 | STABLE | 2 | 0.1 | 0.0 | 2.187 | 4 | 0.890 (f 0.880) |
-| 10 | STABLE | 2 | 0.1 | 0.25 | 2.144 | 3 | 0.898 (f 0.895) |
+| 10 | STABLE | 2 | 0.1 | 0.25 | 2.143 | 3 | 0.898 (f 0.895) |
 | 10 | STABLE | 2 | 0.1 | 0.5 | 2.096 | 3 | 0.922 (f 0.920) |
 | 10 | STABLE | 2 | 0.1 | 0.75 | 2.046 | 2 | 0.959 (f 0.955) |
 | 10 | STABLE | 2 | 0.2 | 0.0 | 2.389 | 4 | 0.767 (f 0.760) |
-| 10 | STABLE | 2 | 0.2 | 0.25 | 2.288 | 4 | 0.793 (f 0.790) |
+| 10 | STABLE | 2 | 0.2 | 0.25 | 2.287 | 4 | 0.793 (f 0.790) |
 | 10 | STABLE | 2 | 0.2 | 0.5 | 2.193 | 3 | 0.843 (f 0.840) |
 | 10 | STABLE | 2 | 0.2 | 0.75 | 2.094 | 3 | 0.915 (f 0.910) |
-| 10 | STABLE | 2 | 0.3 | 0.0 | 2.587 | 4 | 0.648 (f 0.640) |
-| 10 | STABLE | 2 | 0.3 | 0.25 | 2.437 | 4 | 0.690 (f 0.685) |
+| 10 | STABLE | 2 | 0.3 | 0.0 | 2.586 | 4 | 0.648 (f 0.640) |
+| 10 | STABLE | 2 | 0.3 | 0.25 | 2.436 | 4 | 0.690 (f 0.685) |
 | 10 | STABLE | 2 | 0.3 | 0.5 | 2.292 | 4 | 0.765 (f 0.760) |
 | 10 | STABLE | 2 | 0.3 | 0.75 | 2.139 | 3 | 0.875 (f 0.865) |
-| 10 | STABLE | 2 | 0.5 | 0.0 | 2.978 | 4 | 0.415 (f 0.400) |
-| 10 | STABLE | 2 | 0.5 | 0.25 | 2.727 | 4 | 0.485 (f 0.475) |
+| 10 | STABLE | 2 | 0.5 | 0.0 | 2.977 | 4 | 0.415 (f 0.400) |
+| 10 | STABLE | 2 | 0.5 | 0.25 | 2.726 | 4 | 0.485 (f 0.475) |
 | 10 | STABLE | 2 | 0.5 | 0.5 | 2.477 | 4 | 0.613 (f 0.600) |
 | 10 | STABLE | 2 | 0.5 | 0.75 | 2.228 | 3 | 0.796 (f 0.775) |
 | 10 | STABLE | 2 | 1.0 | 0.0 | 3.999 | 4 | 0.000 (f 0.000) |
-| 10 | STABLE | 2 | 1.0 | 0.25 | 3.494 | 4 | 0.059 (f 0.062) |
+| 10 | STABLE | 2 | 1.0 | 0.25 | 3.493 | 4 | 0.059 (f 0.062) |
 | 10 | STABLE | 2 | 1.0 | 0.5 | 2.985 | 4 | 0.249 (f 0.250) |
 | 10 | STABLE | 2 | 1.0 | 0.75 | 2.493 | 4 | 0.571 (f 0.562) |
 | 10 | WATCHER | 3 | 0.05 | 0.0 | 3.122 | 4 | 0.949 (f 0.938) |
@@ -1090,14 +1350,148 @@ Arithmetic made concrete on simulated receivers, not a finding about people. 200
 | 10 | UNSTABLE | 1.0 | 1.012 ±0.021 (f 1.000) | 2.550 ±0.031 (f 2.500) | 5.042 ±0.035 (f 5.000) | 7.546 ±0.030 (f 7.500) | 9.034 ±0.021 (f 9.000) |
 
 
+## Exploratory: guess and restart at every miss
+
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 07:46:16 UTC, Python 3.11.14.
+
+A receiver who never reads the handoff, simulated: not a finding about people. Stable patient, so 2 questions. 500 synthetic handoffs per row. Each cell is the share that had passed by the time that many checks were started, with its 95% Wilson interval. "old" rules: a restart never counts. "present" rules: a restart after a wrong answer is a failed check, at most 3.
+
+**This is one attack, not the best one, and these figures are no upper bound.** It gives up at the first miss, so it sees few source lines, and it never uses the 2 restarts that the present rules do not count. `docs/PLAN.md` section 4 records an attack on the present check that passes far more often.
+
+| rules | strategy | n | within 3 checks | within 10 checks | within 20 checks | within 40 checks | within 60 checks | within 100 checks | failed checks on record, mean |
+|---|---|---|---|---|---|---|---|---|---|
+| old | guess | 3 | 0.224 [0.190, 0.263] (112/500) | 0.498 [0.454, 0.542] (249/500) | 0.732 [0.692, 0.769] (366/500) | 0.930 [0.904, 0.949] (465/500) | 0.984 [0.969, 0.992] (492/500) | 0.996 [0.986, 0.999] (498/500) | 0.00 |
+| present | guess | 3 | 0.224 [0.190, 0.263] (112/500) | 0.224 [0.190, 0.263] (112/500) | 0.224 [0.190, 0.263] (112/500) | 0.224 [0.190, 0.263] (112/500) | 0.224 [0.190, 0.263] (112/500) | 0.224 [0.190, 0.263] (112/500) | 2.54 |
+| old | guess, then use the source lines shown | 3 | 0.216 [0.182, 0.254] (108/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 0.00 |
+| present | guess, then use the source lines shown | 3 | 0.216 [0.182, 0.254] (108/500) | 0.216 [0.182, 0.254] (108/500) | 0.216 [0.182, 0.254] (108/500) | 0.216 [0.182, 0.254] (108/500) | 0.216 [0.182, 0.254] (108/500) | 0.216 [0.182, 0.254] (108/500) | 2.57 |
+| old | guess | 6 | 0.180 [0.149, 0.216] (90/500) | 0.484 [0.440, 0.528] (242/500) | 0.754 [0.714, 0.790] (377/500) | 0.924 [0.897, 0.944] (462/500) | 0.982 [0.966, 0.991] (491/500) | 1.000 [0.992, 1.000] (500/500) | 0.01 |
+| present | guess | 6 | 0.180 [0.149, 0.216] (90/500) | 0.180 [0.149, 0.216] (90/500) | 0.180 [0.149, 0.216] (90/500) | 0.180 [0.149, 0.216] (90/500) | 0.180 [0.149, 0.216] (90/500) | 0.180 [0.149, 0.216] (90/500) | 2.62 |
+| old | guess, then use the source lines shown | 6 | 0.178 [0.147, 0.214] (89/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 0.00 |
+| present | guess, then use the source lines shown | 6 | 0.178 [0.147, 0.214] (89/500) | 0.178 [0.147, 0.214] (89/500) | 0.178 [0.147, 0.214] (89/500) | 0.178 [0.147, 0.214] (89/500) | 0.178 [0.147, 0.214] (89/500) | 0.178 [0.147, 0.214] (89/500) | 2.66 |
+| old | guess | 10 | 0.170 [0.140, 0.205] (85/500) | 0.490 [0.446, 0.534] (245/500) | 0.722 [0.681, 0.759] (361/500) | 0.946 [0.923, 0.963] (473/500) | 0.988 [0.974, 0.994] (494/500) | 1.000 [0.992, 1.000] (500/500) | 0.00 |
+| present | guess | 10 | 0.170 [0.140, 0.205] (85/500) | 0.170 [0.140, 0.205] (85/500) | 0.170 [0.140, 0.205] (85/500) | 0.170 [0.140, 0.205] (85/500) | 0.170 [0.140, 0.205] (85/500) | 0.170 [0.140, 0.205] (85/500) | 2.66 |
+| old | guess, then use the source lines shown | 10 | 0.174 [0.143, 0.210] (87/500) | 0.490 [0.446, 0.534] (245/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 1.000 [0.992, 1.000] (500/500) | 0.00 |
+| present | guess, then use the source lines shown | 10 | 0.174 [0.143, 0.210] (87/500) | 0.174 [0.143, 0.210] (87/500) | 0.174 [0.143, 0.210] (87/500) | 0.174 [0.143, 0.210] (87/500) | 0.174 [0.143, 0.210] (87/500) | 0.174 [0.143, 0.210] (87/500) | 2.66 |
+
+docs/DECISIONS.md quotes 97.6% for the old rules. How many checks that simulation allowed, and what it remembered, was not recorded, and under the old rules the share tends to 1 as more checks are allowed. The nearest cell here is 98.2% (guess, n = 6, within 60 checks). This is not a reproduction of the quoted figure.
+
+
+## Exploratory: passing without opening the handoff
+
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:10:00 UTC, Python 3.11.14.
+
+Simulated, not a finding about people. The attacker plays the app's own check service until it passes or no attempt is left (3 failed checks). 200 synthetic handoffs per cell; share that passed, with its 95% Wilson interval.
+
+**These are the attacks we know, not an upper bound. A passed check does not prove that the handoff was read.**
+
+- *guess*: guess every time
+- *copy*: guess, then use the source lines shown
+- *remember*: also use prompts, options, confirmed answers, likely defaults, the option lists of the source code, and "not sure" once a check is lost
+- *remember_restart*: the same, with the 2 free restarts
+
+Handoffs: realistic (as the benchmark's clean handoffs).
+
+| patient | pass rule | guess | copy | remember | remember_restart |
+|---|---|---|---|---|---|
+| STABLE | present | 0.165 [0.120, 0.223] (33/200) | 0.165 [0.120, 0.223] (33/200) | 0.355 [0.292, 0.423] (71/200) | 0.310 [0.250, 0.377] (62/200) |
+| WATCHER | present | 0.060 [0.035, 0.102] (12/200) | 0.115 [0.078, 0.167] (23/200) | 0.270 [0.213, 0.335] (54/200) | 0.225 [0.173, 0.288] (45/200) |
+| UNSTABLE | present | 0.155 [0.111, 0.212] (31/200) | 0.395 [0.330, 0.464] (79/200) | 0.730 [0.665, 0.787] (146/200) | 0.755 [0.691, 0.809] (151/200) |
+| UNSTABLE | none wrong | 0.020 [0.008, 0.050] (4/200) | 0.145 [0.103, 0.200] (29/200) | 0.425 [0.359, 0.494] (85/200) | 0.450 [0.383, 0.519] (90/200) |
+
+Handoffs: one fact (one medication and nothing else).
+
+| patient | pass rule | guess | copy | remember | remember_restart |
+|---|---|---|---|---|---|
+| STABLE | present | 0.175 [0.129, 0.234] (35/200) | 0.480 [0.412, 0.549] (96/200) | 0.925 [0.880, 0.954] (185/200) | 0.955 [0.917, 0.976] (191/200) |
+| WATCHER | present | 0.055 [0.031, 0.096] (11/200) | 0.700 [0.633, 0.759] (140/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) |
+| UNSTABLE | present | 0.120 [0.082, 0.172] (24/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) | 1.000 [0.981, 1.000] (200/200) |
+| UNSTABLE | none wrong | 0.010 [0.003, 0.036] (2/200) | 0.825 [0.766, 0.871] (165/200) | 0.980 [0.950, 0.992] (196/200) | 0.985 [0.957, 0.995] (197/200) |
+
+Only 4-question checks allow a wrong first answer, so "none wrong" differs from the present rule only for those.
+
+The price for an honest receiver who read the handoff and misses each of 4 facts independently (computed, not simulated; "within 3" assumes that nothing is learned between checks):
+
+| chance of missing a fact | rule | passes one check | passes within 3 |
+|---|---|---|---|
+| 2% | present | 0.998 | 1.000 |
+| 2% | none wrong | 0.922 | 1.000 |
+| 5% | present | 0.986 | 1.000 |
+| 5% | none wrong | 0.815 | 0.994 |
+| 10% | present | 0.948 | 1.000 |
+| 10% | none wrong | 0.656 | 0.959 |
+| 20% | present | 0.819 | 0.994 |
+| 20% | none wrong | 0.410 | 0.794 |
+
+
 ## E2. Model exploration of app/domain/custody.py
 
-Not run.
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:04:03 UTC, Python 3.11.14.
+
+| tasks at most | complete | states | transitions tried | accepted | violations of I1 to I7 | seconds |
+|---|---|---|---|---|---|---|
+| 2 | yes | 986880 | 254010624 | 14733039 | none found | 749.7 |
+| 3 | NO, time limit | 285537 | 81859629 | 6953264 | none found | 300.0 |
+
 
 ## E2. The same harness on three builds
 
-Not run.
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:12:30 UTC, Python 3.11.14.
+
+### Search of each build through its HTTP routes
+
+| build | commit | tasks at most | states | not expanded | complete | transitions | 5xx |
+|---|---|---|---|---|---|---|---|
+| original | d631086 | 1 | 54 | 0 | yes | 918 | 0 |
+| original | d631086 | 2 | 270 | 0 | yes | 6174 | 0 |
+| stabilised | cefacd9 | 1 | 424 | 0 | yes | 11872 | 0 |
+| stabilised | cefacd9 | 2 | 1648 | 0 | yes | 55648 | 0 |
+| final | 89e0401 | 1 | 6147 | 3232 | NO, time limit; all below depth 6 | 138375 | 0 |
+| final | 89e0401 | 2 | 3868 | 2553 | NO, time limit; all below depth 5 | 69468 | 0 |
+
+A search that was cut at a limit shows only that nothing was found as far as it went. "absent" means the build has no such idea, which is not a pass. The number after VIOLATED counts violating transitions.
+
+| build | tasks at most | I1 | I2 | I3 | I4 | I5 | I6 | I7 |
+|---|---|---|---|---|---|---|---|---|
+| original | 1 | not exercised: no route deactivates a user | absent | VIOLATED (62) | absent | absent | absent | absent |
+| original | 2 | not exercised: no route deactivates a user | absent | VIOLATED (348) | absent | absent | absent | absent |
+| stabilised | 1 | VIOLATED (84) | absent | none found | absent | absent | absent | VIOLATED (224) |
+| stabilised | 2 | VIOLATED (616) | absent | none found | absent | absent | absent | VIOLATED (896) |
+| final | 1 | none found (cut) | none found (cut) | none found (cut) | none found (cut) | none found (cut) | none found (cut) | none found (cut) |
+| final | 2 | none found (cut) | none found (cut) | none found (cut) | none found (cut) | none found (cut) | none found (cut) | none found (cut) |
+
+- original, I3, left COMPLETED for ESCALATED: `R:accept -> S:complete -> S:escalate`
+- original, I3, completed with an open task: `R:accept -> S:complete -> S:add_task_self`
+- stabilised, I1, an open task's owner is inactive: `S:add_task_self -> A:deactivate[S]`
+- stabilised, I7, left DRAFT for ESCALATED by escalate: `S:escalate`
 
 ## E2. Simultaneous requests and crashes
 
-Not run.
+Commit 89e0401dabb587c6a7a82b2a8c8499eccd5d409b, seed 20261224, 2026-12-24 08:26:33 UTC, Python 3.11.14.
+
+### Two simultaneous requests
+
+"not allowed" counts trials whose responses and stored state are not in the table fixed before the first run (`experiments/custody/race_worker.py`).
+
+| build | commit | pair | trials | not allowed | 503 | other 5xx | outcomes |
+|---|---|---|---|---|---|---|---|
+| original | d631086 | accept/accept | 200 | 175 | 0 | 0 | 4 x 409, ok -> ACCEPTED, accept records 1; 21 x ok, 409 -> ACCEPTED, accept records 1; 175 x ok, ok -> ACCEPTED, accept records 2  NOT ALLOWED |
+| original | d631086 | accept/escalate | 200 | 186 | 0 | 0 | 186 x ok, ok -> ACCEPTED  NOT ALLOWED; 14 x ok, ok -> ESCALATED |
+| original | d631086 | complete/add task | 200 | 200 | 0 | 0 | 200 x ok, ok -> COMPLETED, open tasks 1  NOT ALLOWED |
+| original | d631086 | two decisions on one task | not available: this build has no decision on a task | - | - | - | - |
+| stabilised | cefacd9 | accept/accept | 200 | 0 | 0 | 0 | 130 x 409, ok -> ACCEPTED, accept records 1; 70 x ok, 409 -> ACCEPTED, accept records 1 |
+| stabilised | cefacd9 | accept/escalate | 200 | 0 | 0 | 0 | 199 x 409, ok -> ESCALATED; 1 x ok, ok -> ESCALATED |
+| stabilised | cefacd9 | complete/add task | 200 | 0 | 0 | 0 | 64 x 409, ok -> ACCEPTED, open tasks 1; 136 x ok, 409 -> COMPLETED, open tasks 0 |
+| stabilised | cefacd9 | two decisions on one task | not available: this build has no decision on a task | - | - | - | - |
+| final | 89e0401 | accept/accept | 200 | 0 | 0 | 0 | 103 x 409, ok -> ACCEPTED, accept records 1; 97 x ok, 409 -> ACCEPTED, accept records 1 |
+| final | 89e0401 | accept/escalate | 200 | 0 | 0 | 0 | 199 x 409, ok -> ESCALATED; 1 x ok, ok -> ESCALATED |
+| final | 89e0401 | complete/add task | 200 | 0 | 0 | 0 | 60 x 409, ok -> ACCEPTED, open tasks 1; 140 x ok, 409 -> COMPLETED, open tasks 0 |
+| final | 89e0401 | two decisions on one task | 200 | 0 | 0 | 0 | 95 x 409, ok -> ACCEPTED, task DECLINED; 105 x ok, 409 -> ACCEPTED, task ACCEPTED |
+
+### Exit at each point between writes during accept
+
+| build | commit | points | old state | new state | mixed | did not exit as planned |
+|---|---|---|---|---|---|---|
+| original | d631086 | 12 | 2 | 1 | 9 | 0 |
+| stabilised | cefacd9 | 4 | 3 | 1 | 0 | 0 |
+| final | 89e0401 | 8 | 7 | 1 | 0 | 0 |
+

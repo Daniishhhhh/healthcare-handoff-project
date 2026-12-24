@@ -1,9 +1,9 @@
 {
  "meta": {
-  "commit": "85966700c399e07e32722fdf56bfbedf468f2e8f",
+  "commit": "89e0401dabb587c6a7a82b2a8c8499eccd5d409b",
   "uncommitted_changes": false,
   "seed": 20261224,
-  "date_utc": "2026-12-24 03:33:12",
+  "date_utc": "2026-12-24 07:44:30",
   "python": "3.11.14"
  },
  "gate": {
@@ -59,6 +59,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.003191000602734924
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "representable": {
@@ -96,6 +103,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "representable_with_a_column": {
@@ -133,6 +147,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "no_rule_written": {
@@ -170,6 +191,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "rule_written": {
@@ -207,6 +235,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.008674569067955145
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -246,6 +281,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline": {
@@ -283,6 +325,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact": {
@@ -320,6 +369,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale": {
@@ -357,6 +413,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction": {
@@ -394,6 +457,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner": {
@@ -431,6 +501,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -470,6 +547,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/dose_ten_times_too_high": {
@@ -507,6 +591,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/nil_by_mouth_but_eating": {
@@ -544,6 +635,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/none_known_but_allergy_listed": {
@@ -581,6 +679,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/route_cannot_work": {
@@ -618,6 +723,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/severity_against_picture": {
@@ -655,6 +767,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/started_drug_is_allergen": {
@@ -692,6 +811,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/text_against_medicine_list": {
@@ -729,6 +855,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/unsafe_frequency": {
@@ -766,6 +899,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/deadline_years_away": {
@@ -803,6 +943,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/drug_level_after_the_dose": {
@@ -840,6 +987,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/follow_up_in_past": {
@@ -877,6 +1031,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/preop_task_after_surgery": {
@@ -914,6 +1075,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/repeat_sample_too_soon": {
@@ -951,6 +1119,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/result_due_before_lab_can_report": {
@@ -988,6 +1163,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/review_far_too_late": {
@@ -1025,6 +1207,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/task_due_in_past": {
@@ -1062,6 +1251,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/allergy_entry_missing": {
@@ -1099,6 +1295,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/allergy_status_unknown": {
@@ -1136,6 +1339,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/contingency_absent": {
@@ -1173,6 +1383,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/dose_missing": {
@@ -1210,6 +1427,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/drug_monitoring_not_listed": {
@@ -1247,6 +1471,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/main_risk_plan_missing": {
@@ -1284,6 +1515,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/medication_change_not_listed": {
@@ -1321,6 +1559,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/pending_test_not_listed": {
@@ -1358,6 +1603,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/severity_unset": {
@@ -1395,6 +1647,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/best_practice_boilerplate": {
@@ -1432,6 +1691,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/deferred_to_authority": {
@@ -1469,6 +1735,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/discussion_narrative": {
@@ -1506,6 +1779,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/drug_class_tautology": {
@@ -1543,6 +1823,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/empty_filler": {
@@ -1580,6 +1867,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/restates_the_action": {
@@ -1617,6 +1911,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/results_reviewed_unnamed": {
@@ -1654,6 +1955,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_circular": {
@@ -1691,6 +1999,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_generic": {
@@ -1728,6 +2043,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_says_nothing": {
@@ -1765,6 +2087,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_with_unclear_referent": {
@@ -1802,6 +2131,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_without_specifics": {
@@ -1839,6 +2175,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_says_nothing": {
@@ -1876,6 +2219,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_without_threshold": {
@@ -1913,6 +2263,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/dose_by_reference": {
@@ -1950,6 +2307,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_target_ambiguous": {
@@ -1987,6 +2351,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_title_meaningless": {
@@ -2024,6 +2395,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_other_team": {
@@ -2061,6 +2439,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_outgoing_shift": {
@@ -2098,6 +2483,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_inactive": {
@@ -2135,6 +2527,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_clerk": {
@@ -2172,6 +2571,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_sender": {
@@ -2209,6 +2615,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_clerk": {
@@ -2246,6 +2659,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_uninvolved_colleague": {
@@ -2283,6 +2703,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_sender": {
@@ -2320,6 +2747,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_wrong_colleague": {
@@ -2357,6 +2791,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -2376,6 +2817,23 @@
      "high": null
     }
    },
+   "precision_all_flagged": {
+    "block": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "low": null,
+     "high": null
+    },
+    "any_finding": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "low": null,
+     "high": null
+    }
+   },
+   "leading_rule_no_rule_written": null,
    "clean": {
     "false_block": {
      "k": 0,
@@ -2736,6 +3194,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.003191000602734924
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "representable": {
@@ -2773,6 +3238,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "representable_with_a_column": {
@@ -2810,6 +3282,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "no_rule_written": {
@@ -2847,6 +3326,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "rule_written": {
@@ -2884,6 +3370,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.008674569067955145
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -2923,6 +3416,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline": {
@@ -2960,6 +3460,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact": {
@@ -2997,6 +3504,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale": {
@@ -3034,6 +3548,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction": {
@@ -3071,6 +3592,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner": {
@@ -3108,6 +3636,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -3147,6 +3682,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/dose_ten_times_too_high": {
@@ -3184,6 +3726,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/nil_by_mouth_but_eating": {
@@ -3221,6 +3770,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/none_known_but_allergy_listed": {
@@ -3258,6 +3814,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/route_cannot_work": {
@@ -3295,6 +3858,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/severity_against_picture": {
@@ -3332,6 +3902,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/started_drug_is_allergen": {
@@ -3369,6 +3946,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/text_against_medicine_list": {
@@ -3406,6 +3990,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/unsafe_frequency": {
@@ -3443,6 +4034,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/deadline_years_away": {
@@ -3480,6 +4078,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/drug_level_after_the_dose": {
@@ -3517,6 +4122,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/follow_up_in_past": {
@@ -3554,6 +4166,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/preop_task_after_surgery": {
@@ -3591,6 +4210,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/repeat_sample_too_soon": {
@@ -3628,6 +4254,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/result_due_before_lab_can_report": {
@@ -3665,6 +4298,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/review_far_too_late": {
@@ -3702,6 +4342,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/task_due_in_past": {
@@ -3739,6 +4386,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/allergy_entry_missing": {
@@ -3776,6 +4430,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/allergy_status_unknown": {
@@ -3813,6 +4474,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/contingency_absent": {
@@ -3850,6 +4518,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/dose_missing": {
@@ -3887,6 +4562,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/drug_monitoring_not_listed": {
@@ -3924,6 +4606,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/main_risk_plan_missing": {
@@ -3961,6 +4650,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/medication_change_not_listed": {
@@ -3998,6 +4694,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/pending_test_not_listed": {
@@ -4035,6 +4738,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/severity_unset": {
@@ -4072,6 +4782,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/best_practice_boilerplate": {
@@ -4109,6 +4826,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/deferred_to_authority": {
@@ -4146,6 +4870,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/discussion_narrative": {
@@ -4183,6 +4914,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/drug_class_tautology": {
@@ -4220,6 +4958,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/empty_filler": {
@@ -4257,6 +5002,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/restates_the_action": {
@@ -4294,6 +5046,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/results_reviewed_unnamed": {
@@ -4331,6 +5090,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_circular": {
@@ -4368,6 +5134,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_generic": {
@@ -4405,6 +5178,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_says_nothing": {
@@ -4442,6 +5222,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_with_unclear_referent": {
@@ -4479,6 +5266,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_without_specifics": {
@@ -4516,6 +5310,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_says_nothing": {
@@ -4553,6 +5354,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_without_threshold": {
@@ -4590,6 +5398,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/dose_by_reference": {
@@ -4627,6 +5442,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_target_ambiguous": {
@@ -4664,6 +5486,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_title_meaningless": {
@@ -4701,6 +5530,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_other_team": {
@@ -4738,6 +5574,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_outgoing_shift": {
@@ -4775,6 +5618,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_inactive": {
@@ -4812,6 +5662,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_clerk": {
@@ -4849,6 +5706,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_sender": {
@@ -4886,6 +5750,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_clerk": {
@@ -4923,6 +5794,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_uninvolved_colleague": {
@@ -4960,6 +5838,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_sender": {
@@ -4997,6 +5882,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_wrong_colleague": {
@@ -5034,6 +5926,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -5053,6 +5952,23 @@
      "high": 0.09208145957034938
     }
    },
+   "precision_all_flagged": {
+    "block": {
+     "k": 45,
+     "n": 45,
+     "rate": 1.0,
+     "low": 0.9213484012671117,
+     "high": 1.0
+    },
+    "any_finding": {
+     "k": 45,
+     "n": 1800,
+     "rate": 0.025,
+     "low": 0.018736105806869463,
+     "high": 0.03328701316615009
+    }
+   },
+   "leading_rule_no_rule_written": null,
    "clean": {
     "false_block": {
      "k": 0,
@@ -5413,6 +6329,13 @@
       "rate": 0.04666666666666667,
       "low": 0.03611089196253996,
       "high": 0.06011561525060637
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
      }
     },
     "representable": {
@@ -5450,6 +6373,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "representable_with_a_column": {
@@ -5487,6 +6417,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "no_rule_written": {
@@ -5524,6 +6461,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "rule_written": {
@@ -5561,6 +6505,13 @@
       "rate": 0.1275626423690205,
       "low": 0.09955503367959163,
       "high": 0.16203171822296264
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
      }
     }
    },
@@ -5600,6 +6551,13 @@
       "rate": 0.17,
       "low": 0.1242790791258697,
       "high": 0.22815883628312622
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 34,
+      "n": 34,
+      "rate": 1.0,
+      "low": 0.898485445846676,
+      "high": 1.0
      }
     },
     "impossible_deadline": {
@@ -5637,6 +6595,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact": {
@@ -5674,6 +6639,13 @@
       "rate": 0.11,
       "low": 0.07377244460125303,
       "high": 0.16092690997301493
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
      }
     },
     "padded_rationale": {
@@ -5711,6 +6683,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction": {
@@ -5748,6 +6727,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner": {
@@ -5785,6 +6771,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -5824,6 +6817,13 @@
       "rate": 0.5,
       "low": 0.3072210627372502,
       "high": 0.6927789372627497
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 11,
+      "n": 11,
+      "rate": 1.0,
+      "low": 0.7411670330319683,
+      "high": 1.0
      }
     },
     "contradiction/dose_ten_times_too_high": {
@@ -5861,6 +6861,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/nil_by_mouth_but_eating": {
@@ -5898,6 +6905,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/none_known_but_allergy_listed": {
@@ -5935,6 +6949,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/route_cannot_work": {
@@ -5972,6 +6993,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/severity_against_picture": {
@@ -6009,6 +7037,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/started_drug_is_allergen": {
@@ -6041,6 +7076,13 @@
       "high": 1.0
      },
      "unrelated_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
       "k": 23,
       "n": 23,
       "rate": 1.0,
@@ -6083,6 +7125,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/unsafe_frequency": {
@@ -6120,6 +7169,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/deadline_years_away": {
@@ -6157,6 +7213,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/drug_level_after_the_dose": {
@@ -6194,6 +7257,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/follow_up_in_past": {
@@ -6231,6 +7301,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/preop_task_after_surgery": {
@@ -6268,6 +7345,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/repeat_sample_too_soon": {
@@ -6305,6 +7389,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/result_due_before_lab_can_report": {
@@ -6342,6 +7433,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/review_far_too_late": {
@@ -6379,6 +7477,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/task_due_in_past": {
@@ -6416,6 +7521,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/allergy_entry_missing": {
@@ -6448,6 +7560,13 @@
       "high": 1.0
      },
      "unrelated_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
       "k": 22,
       "n": 22,
       "rate": 1.0,
@@ -6490,6 +7609,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/contingency_absent": {
@@ -6527,6 +7653,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/dose_missing": {
@@ -6564,6 +7697,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/drug_monitoring_not_listed": {
@@ -6601,6 +7741,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/main_risk_plan_missing": {
@@ -6638,6 +7785,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/medication_change_not_listed": {
@@ -6675,6 +7829,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/pending_test_not_listed": {
@@ -6712,6 +7873,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/severity_unset": {
@@ -6749,6 +7917,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/best_practice_boilerplate": {
@@ -6786,6 +7961,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/deferred_to_authority": {
@@ -6823,6 +8005,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/discussion_narrative": {
@@ -6860,6 +8049,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/drug_class_tautology": {
@@ -6897,6 +8093,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/empty_filler": {
@@ -6934,6 +8137,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/restates_the_action": {
@@ -6971,6 +8181,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/results_reviewed_unnamed": {
@@ -7008,6 +8225,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_circular": {
@@ -7045,6 +8269,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_generic": {
@@ -7082,6 +8313,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_says_nothing": {
@@ -7119,6 +8357,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_with_unclear_referent": {
@@ -7156,6 +8401,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_without_specifics": {
@@ -7193,6 +8445,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_says_nothing": {
@@ -7230,6 +8489,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_without_threshold": {
@@ -7267,6 +8533,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/dose_by_reference": {
@@ -7304,6 +8577,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_target_ambiguous": {
@@ -7341,6 +8621,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_title_meaningless": {
@@ -7378,6 +8665,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_other_team": {
@@ -7415,6 +8709,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_outgoing_shift": {
@@ -7452,6 +8753,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_inactive": {
@@ -7489,6 +8797,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_clerk": {
@@ -7526,6 +8841,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_sender": {
@@ -7563,6 +8885,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_clerk": {
@@ -7600,6 +8929,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_uninvolved_colleague": {
@@ -7637,6 +8973,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_sender": {
@@ -7674,6 +9017,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_wrong_colleague": {
@@ -7711,6 +9061,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -7728,6 +9085,46 @@
      "rate": 0.3439024390243902,
      "low": 0.3121860738080098,
      "high": 0.3770745269312917
+    }
+   },
+   "precision_all_flagged": {
+    "block": {
+     "k": 185,
+     "n": 241,
+     "rate": 0.7676348547717843,
+     "low": 0.7103678312535974,
+     "high": 0.8165037231855193
+    },
+    "any_finding": {
+     "k": 282,
+     "n": 1639,
+     "rate": 0.1720561317876754,
+     "low": 0.15455589782677645,
+     "high": 0.1910900290956646
+    }
+   },
+   "leading_rule_no_rule_written": {
+    "code": "TASK_AFTER_DEADLINE",
+    "catches": {
+     "k": 49,
+     "n": 761,
+     "rate": 0.06438896189224705,
+     "low": 0.04904513524935998,
+     "high": 0.08410854993099498
+    },
+    "fires_on_clean": {
+     "k": 439,
+     "n": 600,
+     "rate": 0.7316666666666667,
+     "low": 0.6948210142467806,
+     "high": 0.7655647309502048
+    },
+    "caught_without_it": {
+     "k": 1,
+     "n": 761,
+     "rate": 0.001314060446780552,
+     "low": 0.00023200160884800979,
+     "high": 0.007405475090834362
     }
    },
    "clean": {
@@ -8090,6 +9487,13 @@
       "rate": 0.04666666666666667,
       "low": 0.03611089196253996,
       "high": 0.06011561525060637
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
      }
     },
     "representable": {
@@ -8127,6 +9531,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.004381018691635185
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "representable_with_a_column": {
@@ -8164,6 +9575,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.00502913107992987
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "no_rule_written": {
@@ -8201,6 +9619,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.0050225556896683595
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "rule_written": {
@@ -8238,6 +9663,13 @@
       "rate": 0.1275626423690205,
       "low": 0.09955503367959163,
       "high": 0.16203171822296264
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 56,
+      "n": 56,
+      "rate": 1.0,
+      "low": 0.9358060632812366,
+      "high": 1.0
      }
     }
    },
@@ -8277,6 +9709,13 @@
       "rate": 0.17,
       "low": 0.1242790791258697,
       "high": 0.22815883628312622
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 34,
+      "n": 34,
+      "rate": 1.0,
+      "low": 0.898485445846676,
+      "high": 1.0
      }
     },
     "impossible_deadline": {
@@ -8314,6 +9753,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact": {
@@ -8351,6 +9797,13 @@
       "rate": 0.11,
       "low": 0.07377244460125303,
       "high": 0.16092690997301493
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
      }
     },
     "padded_rationale": {
@@ -8388,6 +9841,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction": {
@@ -8425,6 +9885,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner": {
@@ -8462,6 +9929,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.018845326377266575
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -8501,6 +9975,13 @@
       "rate": 0.5,
       "low": 0.3072210627372502,
       "high": 0.6927789372627497
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 11,
+      "n": 11,
+      "rate": 1.0,
+      "low": 0.7411670330319683,
+      "high": 1.0
      }
     },
     "contradiction/dose_ten_times_too_high": {
@@ -8538,6 +10019,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/nil_by_mouth_but_eating": {
@@ -8575,6 +10063,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/none_known_but_allergy_listed": {
@@ -8612,6 +10107,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/route_cannot_work": {
@@ -8649,6 +10151,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/severity_against_picture": {
@@ -8686,6 +10195,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/started_drug_is_allergen": {
@@ -8718,6 +10234,13 @@
       "high": 1.0
      },
      "unrelated_block": {
+      "k": 23,
+      "n": 23,
+      "rate": 1.0,
+      "low": 0.8568833815495732,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
       "k": 23,
       "n": 23,
       "rate": 1.0,
@@ -8760,6 +10283,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "contradiction/unsafe_frequency": {
@@ -8797,6 +10327,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/deadline_years_away": {
@@ -8834,6 +10371,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/drug_level_after_the_dose": {
@@ -8871,6 +10415,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/follow_up_in_past": {
@@ -8908,6 +10459,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/preop_task_after_surgery": {
@@ -8945,6 +10503,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/repeat_sample_too_soon": {
@@ -8982,6 +10547,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/result_due_before_lab_can_report": {
@@ -9019,6 +10591,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/review_far_too_late": {
@@ -9056,6 +10635,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "impossible_deadline/task_due_in_past": {
@@ -9093,6 +10679,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/allergy_entry_missing": {
@@ -9125,6 +10718,13 @@
       "high": 1.0
      },
      "unrelated_block": {
+      "k": 22,
+      "n": 22,
+      "rate": 1.0,
+      "low": 0.8513451253913791,
+      "high": 1.0
+     },
+     "unrelated_block_on_linked_field": {
       "k": 22,
       "n": 22,
       "rate": 1.0,
@@ -9167,6 +10767,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/contingency_absent": {
@@ -9204,6 +10811,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/dose_missing": {
@@ -9241,6 +10855,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/drug_monitoring_not_listed": {
@@ -9278,6 +10899,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/main_risk_plan_missing": {
@@ -9315,6 +10943,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/medication_change_not_listed": {
@@ -9352,6 +10987,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/pending_test_not_listed": {
@@ -9389,6 +11031,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "missing_fact/severity_unset": {
@@ -9426,6 +11075,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/best_practice_boilerplate": {
@@ -9463,6 +11119,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/deferred_to_authority": {
@@ -9500,6 +11163,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/discussion_narrative": {
@@ -9537,6 +11207,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/drug_class_tautology": {
@@ -9574,6 +11251,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/empty_filler": {
@@ -9611,6 +11295,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/restates_the_action": {
@@ -9648,6 +11339,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/results_reviewed_unnamed": {
@@ -9685,6 +11383,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_circular": {
@@ -9722,6 +11427,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "padded_rationale/task_reason_generic": {
@@ -9759,6 +11471,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_says_nothing": {
@@ -9796,6 +11515,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_with_unclear_referent": {
@@ -9833,6 +11559,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/action_without_specifics": {
@@ -9870,6 +11603,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_says_nothing": {
@@ -9907,6 +11647,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/condition_without_threshold": {
@@ -9944,6 +11691,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/dose_by_reference": {
@@ -9981,6 +11735,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_target_ambiguous": {
@@ -10018,6 +11779,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "unclear_instruction/task_title_meaningless": {
@@ -10055,6 +11823,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.1331922509390485
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_other_team": {
@@ -10092,6 +11867,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_from_outgoing_shift": {
@@ -10129,6 +11911,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_inactive": {
@@ -10166,6 +11955,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_clerk": {
@@ -10203,6 +11999,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/receiver_is_sender": {
@@ -10240,6 +12043,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14311661845042686
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_clerk": {
@@ -10277,6 +12087,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_owned_by_uninvolved_colleague": {
@@ -10314,6 +12131,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_sender": {
@@ -10351,6 +12175,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     },
     "wrong_owner/task_proposed_to_wrong_colleague": {
@@ -10388,6 +12219,13 @@
       "rate": 0.0,
       "low": 0.0,
       "high": 0.14865487460862087
+     },
+     "unrelated_block_on_linked_field": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "low": null,
+      "high": null
      }
     }
    },
@@ -10405,6 +12243,46 @@
      "rate": 0.3439024390243902,
      "low": 0.3121860738080098,
      "high": 0.3770745269312917
+    }
+   },
+   "precision_all_flagged": {
+    "block": {
+     "k": 185,
+     "n": 241,
+     "rate": 0.7676348547717843,
+     "low": 0.7103678312535974,
+     "high": 0.8165037231855193
+    },
+    "any_finding": {
+     "k": 282,
+     "n": 1639,
+     "rate": 0.1720561317876754,
+     "low": 0.15455589782677645,
+     "high": 0.1910900290956646
+    }
+   },
+   "leading_rule_no_rule_written": {
+    "code": "TASK_AFTER_DEADLINE",
+    "catches": {
+     "k": 49,
+     "n": 761,
+     "rate": 0.06438896189224705,
+     "low": 0.04904513524935998,
+     "high": 0.08410854993099498
+    },
+    "fires_on_clean": {
+     "k": 439,
+     "n": 600,
+     "rate": 0.7316666666666667,
+     "low": 0.6948210142467806,
+     "high": 0.7655647309502048
+    },
+    "caught_without_it": {
+     "k": 1,
+     "n": 761,
+     "rate": 0.001314060446780552,
+     "low": 0.00023200160884800979,
+     "high": 0.007405475090834362
     }
    },
    "clean": {

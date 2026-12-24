@@ -1,9 +1,9 @@
 {
  "meta": {
-  "commit": "84f27b9155747e1928ad6c0c06b54f9510e3da59",
-  "uncommitted_changes": true,
+  "commit": "89e0401dabb587c6a7a82b2a8c8499eccd5d409b",
+  "uncommitted_changes": false,
   "seed": 20261224,
-  "date_utc": "2026-12-24 03:33:58",
+  "date_utc": "2026-12-24 07:46:32",
   "python": "3.11.14"
  },
  "exploratory": true,
@@ -49,6 +49,7 @@
       "high": 0.7655647309502048
      },
      "catches": 49,
+     "catches_linked": 49,
      "catches_no_rule_written": 49,
      "without_it": {
       "caught": {
@@ -90,6 +91,7 @@
       "high": 0.1897046793620368
      },
      "catches": 0,
+     "catches_linked": 17,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -131,6 +133,7 @@
       "high": 0.15025802866091365
      },
      "catches": 0,
+     "catches_linked": 20,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -172,6 +175,7 @@
       "high": 0.14482604297478233
      },
      "catches": 0,
+     "catches_linked": 0,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -213,6 +217,7 @@
       "high": 0.10818740959911813
      },
      "catches": 4,
+     "catches_linked": 4,
      "catches_no_rule_written": 1,
      "without_it": {
       "caught": {
@@ -254,6 +259,7 @@
       "high": 0.006361701013700711
      },
      "catches": 23,
+     "catches_linked": 23,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -295,6 +301,7 @@
       "high": 0.006361701013700711
      },
      "catches": 0,
+     "catches_linked": 22,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -336,6 +343,7 @@
       "high": 0.006361701013700711
      },
      "catches": 23,
+     "catches_linked": 23,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -377,6 +385,7 @@
       "high": 0.006361701013700711
      },
      "catches": 25,
+     "catches_linked": 25,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -418,6 +427,7 @@
       "high": 0.006361701013700711
      },
      "catches": 22,
+     "catches_linked": 22,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -459,6 +469,7 @@
       "high": 0.006361701013700711
      },
      "catches": 0,
+     "catches_linked": 34,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -500,6 +511,7 @@
       "high": 0.006361701013700711
      },
      "catches": 38,
+     "catches_linked": 38,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -541,6 +553,7 @@
       "high": 0.006361701013700711
      },
      "catches": 22,
+     "catches_linked": 22,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -582,6 +595,7 @@
       "high": 0.006361701013700711
      },
      "catches": 23,
+     "catches_linked": 23,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -623,6 +637,7 @@
       "high": 0.006361701013700711
      },
      "catches": 22,
+     "catches_linked": 22,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -664,6 +679,7 @@
       "high": 0.006361701013700711
      },
      "catches": 25,
+     "catches_linked": 25,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -705,6 +721,7 @@
       "high": 0.006361701013700711
      },
      "catches": 6,
+     "catches_linked": 6,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -780,6 +797,7 @@
       "high": 1.0
      },
      "catches": 0,
+     "catches_linked": 0,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -821,6 +839,7 @@
       "high": 0.006361701013700711
      },
      "catches": 25,
+     "catches_linked": 25,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {
@@ -862,6 +881,7 @@
       "high": 0.006361701013700711
      },
      "catches": 20,
+     "catches_linked": 20,
      "catches_no_rule_written": 0,
      "without_it": {
       "caught": {

@@ -1,0 +1,510 @@
+{
+ "meta": {
+  "commit": "89e0401dabb587c6a7a82b2a8c8499eccd5d409b",
+  "uncommitted_changes": false,
+  "seed": 20261224,
+  "date_utc": "2026-12-24 08:10:00",
+  "python": "3.11.14"
+ },
+ "handoffs_per_setting": 200,
+ "rows": [
+  {
+   "content": "realistic",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "guess",
+   "passed": {
+    "k": 33,
+    "n": 200,
+    "rate": 0.165,
+    "low": 0.11996855328217308,
+    "high": 0.22265781539059548
+   },
+   "checks_started_mean": 2.825
+  },
+  {
+   "content": "realistic",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "copy",
+   "passed": {
+    "k": 33,
+    "n": 200,
+    "rate": 0.165,
+    "low": 0.11996855328217308,
+    "high": 0.22265781539059548
+   },
+   "checks_started_mean": 2.86
+  },
+  {
+   "content": "realistic",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "remember",
+   "passed": {
+    "k": 71,
+    "n": 200,
+    "rate": 0.355,
+    "low": 0.29198627540431166,
+    "high": 0.42347886924509565
+   },
+   "checks_started_mean": 2.68
+  },
+  {
+   "content": "realistic",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 62,
+    "n": 200,
+    "rate": 0.31,
+    "low": 0.2499894483607809,
+    "high": 0.3771717756625804
+   },
+   "checks_started_mean": 4.675
+  },
+  {
+   "content": "realistic",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "guess",
+   "passed": {
+    "k": 12,
+    "n": 200,
+    "rate": 0.06,
+    "low": 0.03465219425433188,
+    "high": 0.10193169295766272
+   },
+   "checks_started_mean": 2.94
+  },
+  {
+   "content": "realistic",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "copy",
+   "passed": {
+    "k": 23,
+    "n": 200,
+    "rate": 0.115,
+    "low": 0.07786373232561955,
+    "high": 0.16664716898487572
+   },
+   "checks_started_mean": 2.94
+  },
+  {
+   "content": "realistic",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "remember",
+   "passed": {
+    "k": 54,
+    "n": 200,
+    "rate": 0.27,
+    "low": 0.21323449814685844,
+    "high": 0.33543435198668425
+   },
+   "checks_started_mean": 2.895
+  },
+  {
+   "content": "realistic",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 45,
+    "n": 200,
+    "rate": 0.225,
+    "low": 0.1726236971508913,
+    "high": 0.2877412323566053
+   },
+   "checks_started_mean": 4.92
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "guess",
+   "passed": {
+    "k": 31,
+    "n": 200,
+    "rate": 0.155,
+    "low": 0.11139636927689313,
+    "high": 0.2116069059234208
+   },
+   "checks_started_mean": 2.83
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "copy",
+   "passed": {
+    "k": 79,
+    "n": 200,
+    "rate": 0.395,
+    "low": 0.32984101013207967,
+    "high": 0.46411650840714636
+   },
+   "checks_started_mean": 2.88
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "remember",
+   "passed": {
+    "k": 146,
+    "n": 200,
+    "rate": 0.73,
+    "low": 0.6645656480133157,
+    "high": 0.7867655018531415
+   },
+   "checks_started_mean": 2.7
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 151,
+    "n": 200,
+    "rate": 0.755,
+    "low": 0.6909575644379659,
+    "high": 0.8094313191096282
+   },
+   "checks_started_mean": 4.66
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "guess",
+   "passed": {
+    "k": 4,
+    "n": 200,
+    "rate": 0.02,
+    "low": 0.007804426416349469,
+    "high": 0.05028708690582644
+   },
+   "checks_started_mean": 2.965
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "copy",
+   "passed": {
+    "k": 29,
+    "n": 200,
+    "rate": 0.145,
+    "low": 0.10289350642004401,
+    "high": 0.2004866753078152
+   },
+   "checks_started_mean": 2.985
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "remember",
+   "passed": {
+    "k": 85,
+    "n": 200,
+    "rate": 0.425,
+    "low": 0.3585361254351385,
+    "high": 0.49429067352145145
+   },
+   "checks_started_mean": 2.955
+  },
+  {
+   "content": "realistic",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 90,
+    "n": 200,
+    "rate": 0.45,
+    "low": 0.3826406840224836,
+    "high": 0.5192438486152431
+   },
+   "checks_started_mean": 4.975
+  },
+  {
+   "content": "one fact",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "guess",
+   "passed": {
+    "k": 35,
+    "n": 200,
+    "rate": 0.175,
+    "low": 0.1286051506627333,
+    "high": 0.23364431148248993
+   },
+   "checks_started_mean": 2.875
+  },
+  {
+   "content": "one fact",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "copy",
+   "passed": {
+    "k": 96,
+    "n": 200,
+    "rate": 0.48,
+    "low": 0.411791663783233,
+    "high": 0.5489621492718577
+   },
+   "checks_started_mean": 2.865
+  },
+  {
+   "content": "one fact",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "remember",
+   "passed": {
+    "k": 185,
+    "n": 200,
+    "rate": 0.925,
+    "low": 0.8799563897637055,
+    "high": 0.954025082815618
+   },
+   "checks_started_mean": 2.73
+  },
+  {
+   "content": "one fact",
+   "severity": "STABLE",
+   "rule": "present",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 191,
+    "n": 200,
+    "rate": 0.955,
+    "low": 0.9167032959981803,
+    "high": 0.976147456998507
+   },
+   "checks_started_mean": 4.74
+  },
+  {
+   "content": "one fact",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "guess",
+   "passed": {
+    "k": 11,
+    "n": 200,
+    "rate": 0.055,
+    "low": 0.03098534170345884,
+    "high": 0.09578699877230841
+   },
+   "checks_started_mean": 2.955
+  },
+  {
+   "content": "one fact",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "copy",
+   "passed": {
+    "k": 140,
+    "n": 200,
+    "rate": 0.7,
+    "low": 0.6332093162728073,
+    "high": 0.7592525531762859
+   },
+   "checks_started_mean": 2.89
+  },
+  {
+   "content": "one fact",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "remember",
+   "passed": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "low": 0.9811546736227333,
+    "high": 1.0
+   },
+   "checks_started_mean": 2.285
+  },
+  {
+   "content": "one fact",
+   "severity": "WATCHER",
+   "rule": "present",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "low": 0.9811546736227333,
+    "high": 1.0
+   },
+   "checks_started_mean": 4.265
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "guess",
+   "passed": {
+    "k": 24,
+    "n": 200,
+    "rate": 0.12,
+    "low": 0.08197992706375512,
+    "high": 0.17234252098296746
+   },
+   "checks_started_mean": 2.895
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "copy",
+   "passed": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "low": 0.9811546736227333,
+    "high": 1.0
+   },
+   "checks_started_mean": 2.095
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "remember",
+   "passed": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "low": 0.9811546736227333,
+    "high": 1.0
+   },
+   "checks_started_mean": 1.87
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "present",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 200,
+    "n": 200,
+    "rate": 1.0,
+    "low": 0.9811546736227333,
+    "high": 1.0
+   },
+   "checks_started_mean": 3.87
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "guess",
+   "passed": {
+    "k": 2,
+    "n": 200,
+    "rate": 0.01,
+    "low": 0.0027466581335444384,
+    "high": 0.0357217617161768
+   },
+   "checks_started_mean": 2.99
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "copy",
+   "passed": {
+    "k": 165,
+    "n": 200,
+    "rate": 0.825,
+    "low": 0.76635568851751,
+    "high": 0.8713948493372666
+   },
+   "checks_started_mean": 2.64
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "remember",
+   "passed": {
+    "k": 196,
+    "n": 200,
+    "rate": 0.98,
+    "low": 0.9497129130941735,
+    "high": 0.9921955735836506
+   },
+   "checks_started_mean": 2.16
+  },
+  {
+   "content": "one fact",
+   "severity": "UNSTABLE",
+   "rule": "none wrong",
+   "strategy": "remember_restart",
+   "passed": {
+    "k": 197,
+    "n": 200,
+    "rate": 0.985,
+    "low": 0.9568342712073097,
+    "high": 0.9948857622067417
+   },
+   "checks_started_mean": 4.215
+  }
+ ],
+ "honest": [
+  {
+   "miss": 0.02,
+   "rule": "present",
+   "one_check": 0.9976635199999999,
+   "within_3": 0.9999999872448314
+  },
+  {
+   "miss": 0.02,
+   "rule": "none wrong",
+   "one_check": 0.9223681599999999,
+   "within_3": 0.9995321359894432
+  },
+  {
+   "miss": 0.05,
+   "rule": "present",
+   "one_check": 0.9859812499999998,
+   "within_3": 0.9999972449602278
+  },
+  {
+   "miss": 0.05,
+   "rule": "none wrong",
+   "one_check": 0.8145062499999999,
+   "within_3": 0.9936175437954494
+  },
+  {
+   "miss": 0.1,
+   "rule": "present",
+   "one_check": 0.9477,
+   "within_3": 0.999856944333
+  },
+  {
+   "miss": 0.1,
+   "rule": "none wrong",
+   "one_check": 0.6561,
+   "within_3": 0.959327906481
+  },
+  {
+   "miss": 0.2,
+   "rule": "present",
+   "one_check": 0.8192000000000002,
+   "within_3": 0.9940898938880001
+  },
+  {
+   "miss": 0.2,
+   "rule": "none wrong",
+   "one_check": 0.4096000000000001,
+   "within_3": 0.794202996736
+  }
+ ]
+}

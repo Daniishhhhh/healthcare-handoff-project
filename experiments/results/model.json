@@ -1,0 +1,158 @@
+{
+ "meta": {
+  "commit": "89e0401dabb587c6a7a82b2a8c8499eccd5d409b",
+  "uncommitted_changes": false,
+  "seed": 20261224,
+  "date_utc": "2026-12-24 08:04:03",
+  "python": "3.11.14"
+ },
+ "returncode": 0,
+ "report": {
+  "tasks_2": {
+   "returncode": 0,
+   "report": {
+    "tasks": 2,
+    "users": [
+     "sender",
+     "receiver",
+     "outsider",
+     "admin"
+    ],
+    "complete": true,
+    "states": 986880,
+    "states_waiting": 0,
+    "transitions_tried": 254010624,
+    "transitions_accepted": 14733039,
+    "violations": {
+     "I1": 0,
+     "I2": 0,
+     "I3": 0,
+     "I4": 0,
+     "I5": 0,
+     "I6": 0,
+     "I7": 0
+    },
+    "seconds": 749.7,
+    "content_version_cap": 2,
+    "counted_as_one_state": "same up to version numbers, task order and names, and the receiver and version of a finished check",
+    "states_with_passed_check_on_old_content": 0,
+    "states_by_status": {
+     "ACCEPTED": 161280,
+     "COMPLETED": 69888,
+     "DRAFT": 53280,
+     "ESCALATED": 351216,
+     "PENDING_REVIEW": 351216
+    },
+    "accepted_by_event": {
+     "EditContent": 34404,
+     "ChangeReceiver": 65472,
+     "AddTask": 35232,
+     "Submit": 34404,
+     "Return": 483480,
+     "Escalate": 1643584,
+     "Resolve": 777552,
+     "StartCheck": 312960,
+     "FinishCheck": 156480,
+     "ReopenCheck": 78240,
+     "Accept": 504495,
+     "Complete": 69888,
+     "Decide": 389808,
+     "Reply": 28272,
+     "Propose": 56304,
+     "SetTaskStatus": 2645376,
+     "ReassignTask": 1717152,
+     "ReassignHandoff": 1340200,
+     "Deactivate": 1622808,
+     "Activate": 2736928
+    },
+    "refused_by_code": {
+     "CHECK_ATTEMPTS_USED": 156480,
+     "CHECK_REQUIRED": 195600,
+     "HANDOFFITEM_NOT_FOUND": 2730072,
+     "HANDOFF_NOT_READY": 34404,
+     "INSUFFICIENT_PERMISSIONS": 119030112,
+     "INVALID_STATE_TRANSITION": 30503016,
+     "OPEN_ITEMS": 283648,
+     "OWNS_OPEN_WORK": 1114120,
+     "UNAUTHORIZED": 77846760,
+     "UNDECIDED_TASKS": 4065,
+     "VALIDATION_ERROR": 7344904,
+     "WARNINGS_NOT_ACKNOWLEDGED": 34404
+    }
+   }
+  },
+  "tasks_3": {
+   "returncode": 0,
+   "report": {
+    "tasks": 3,
+    "users": [
+     "sender",
+     "receiver",
+     "outsider",
+     "admin"
+    ],
+    "complete": false,
+    "states": 285537,
+    "states_waiting": 309678,
+    "transitions_tried": 81859629,
+    "transitions_accepted": 6953264,
+    "violations": {
+     "I1": 0,
+     "I2": 0,
+     "I3": 0,
+     "I4": 0,
+     "I5": 0,
+     "I6": 0,
+     "I7": 0
+    },
+    "seconds": 300.0,
+    "content_version_cap": 2,
+    "counted_as_one_state": "same up to version numbers, task order and names, and the receiver and version of a finished check",
+    "states_with_passed_check_on_old_content": 0,
+    "states_by_status": {
+     "ACCEPTED": 96174,
+     "COMPLETED": 4174,
+     "DRAFT": 6658,
+     "ESCALATED": 88160,
+     "PENDING_REVIEW": 90371
+    },
+    "accepted_by_event": {
+     "EditContent": 5323,
+     "ChangeReceiver": 12388,
+     "AddTask": 110854,
+     "Submit": 5323,
+     "Return": 152036,
+     "Escalate": 684610,
+     "Resolve": 238243,
+     "StartCheck": 95406,
+     "FinishCheck": 55116,
+     "ReopenCheck": 27558,
+     "Accept": 149128,
+     "Complete": 12800,
+     "Decide": 499035,
+     "Reply": 21209,
+     "Propose": 86208,
+     "SetTaskStatus": 1419358,
+     "ReassignTask": 1333520,
+     "ReassignHandoff": 610205,
+     "Deactivate": 461368,
+     "Activate": 973576
+    },
+    "refused_by_code": {
+     "CHECK_ATTEMPTS_USED": 47264,
+     "CHECK_REQUIRED": 63415,
+     "HANDOFFITEM_NOT_FOUND": 969148,
+     "HANDOFF_NOT_READY": 5323,
+     "INSUFFICIENT_PERMISSIONS": 48042046,
+     "INVALID_STATE_TRANSITION": 10144681,
+     "OPEN_ITEMS": 246986,
+     "OWNS_OPEN_WORK": 512208,
+     "UNAUTHORIZED": 11768097,
+     "UNDECIDED_TASKS": 4340,
+     "VALIDATION_ERROR": 3097534,
+     "WARNINGS_NOT_ACKNOWLEDGED": 5323
+    }
+   }
+  }
+ }
+}
