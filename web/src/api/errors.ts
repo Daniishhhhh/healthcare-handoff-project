@@ -56,6 +56,11 @@ export function errorMessage(error: unknown, items: { id: string; title: string 
   return lines.join('\n') || `Request failed (${error.response.status}).`
 }
 
+/** The server's name for what was refused, else null. */
+export function errorCode(error: unknown): string | null {
+  return isAxiosError<ErrorBody>(error) ? (error.response?.data?.error ?? null) : null
+}
+
 /** The open check named by a 423 CHECK_IN_PROGRESS answer, else null. */
 export function lockedCheckId(error: unknown): string | null {
   if (!isAxiosError<ErrorBody>(error) || error.response?.status !== 423) return null
