@@ -279,3 +279,16 @@ def test_only_the_custody_service_moves_a_handoff_or_a_task():
     ]
 
     assert found == []
+
+
+def test_an_admin_cannot_deactivate_themselves_while_holding_work(world):
+    first, headers = helpers.user(world.client, "admin1@example.com", "admin")
+    helpers.user(world.client, "admin2@example.com", "admin")
+    created = world.client.post(f"{world.url}/items", json=helpers.item_body(), headers=headers)
+    assert created.status_code == 201, created.text
+
+    response = world.client.patch(f"/users/{first}", json={"is_active": False}, headers=headers)
+
+    assert response.status_code == 409, response.text
+    assert response.json()["details"]["item_ids"] == [created.json()["id"]]
+    assert world.client.get("/auth/me", headers=headers).status_code == 200

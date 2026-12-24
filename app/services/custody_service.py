@@ -10,6 +10,7 @@ involved are locked on a server database; SQLite has no row locks, so people who
 are looked at again after our write holds its lock.
 """
 
+from dataclasses import replace
 from datetime import datetime
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
@@ -19,7 +20,7 @@ from app.db.versioning import touch
 from app.domain import custody
 from app.exceptions import (
     CheckAttemptsUsed, CheckRequired, Forbidden, HandoffNotReady, InvalidStateTransition,
-    OpenItems, OwnsOpenWork, ResourceNotFound, UndecidedTasks, ValidationError, VersionConflict,
+    OpenItems, OwnsOpenWork, ResourceNotFound, Unauthorized, UndecidedTasks, ValidationError, VersionConflict,
     WarningsNotAcknowledged,
 )
 from app.models.handoff import Handoff, HandoffStatusEnum
@@ -35,6 +36,8 @@ from app.services.check_service import CheckService
 def refusal(rejected: custody.Rejected) -> Exception:
     """The API error of a refused event."""
     code, details = rejected.code, rejected.details
+    if code == "UNAUTHORIZED":  # the actor was switched off after signing in
+        return Unauthorized(rejected.message)
     if code == "INSUFFICIENT_PERMISSIONS":
         return Forbidden(rejected.message)
     if code == "INVALID_STATE_TRANSITION":
@@ -271,6 +274,8 @@ class CustodyService:
         for handoff in handoffs:
             items = self.items.find_by_handoff(handoff.id)
             state = self.load(handoff, items, (actor_id, user_id))
+            # an admin deactivating themselves already reads as inactive here
+            state = replace(state, active=state.active | {actor_id})
             try:
                 custody.apply(state, custody.Deactivate(actor_id, user_id))
             except custody.Rejected as rejected:
