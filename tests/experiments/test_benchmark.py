@@ -168,3 +168,21 @@ def test_new_gate_adapter():
     found = gates.new_gate(gates.blind(CASE))
     assert F("LAB_NO_DUE_DATE", "BLOCK", "items[t1].due_date") in found
     assert F("STABLE_NO_CONTINGENCY", "WARN", "facts", "CONTINGENCY") in found
+
+
+def test_official_run_refuses_another_gate_before_anything_runs(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("must not be reached")
+
+    monkeypatch.setattr(score, "FROZEN_GATE", "ef026d1")  # the gate before the last repair
+    monkeypatch.setattr(score, "generate", forbidden)
+    monkeypatch.setattr(gates, "new_gate", forbidden)
+    monkeypatch.setattr(gates, "OriginalGate", forbidden)
+    with pytest.raises(score.GateNotFrozen):
+        score.e1()
+
+
+def test_the_gate_here_is_the_frozen_one():
+    identity = score.gate_identity()
+    assert identity["matches_frozen_gate"]
+    assert identity["frozen_gate_commit"].startswith("0a248c8")

@@ -9,8 +9,8 @@ frequency) is not carried into the original either; reported as a sensitivity fi
 TARGETED_BY: the rule of the new gate whose written definition (app/domain/gate.py,
 docstring and rule list) is meant to fire on the variant. A variant that is not listed has
 no rule written for it (question Q1). The list was made by the author of this harness, who
-did not write the gate or the generator, before the gate was run on any benchmark case. It
-is a judgement; per-variant figures are reported so that it can be regrouped.
+did not write the gate or the generator, before the gate was run on any benchmark case, and
+revised the same way for the gate frozen at 0a248c8. It is a judgement; per-variant figures are reported so that it can be regrouped.
 """
 
 NOT_REPRESENTABLE = frozenset({
@@ -32,6 +32,7 @@ TARGETED_BY = {
     "allergy_entry_missing": "ALLERGY_NOT_LISTED",
     "contingency_absent": "NO_CONTINGENCY",
     "dose_missing": "DOSE_MISSING",
+    "dose_by_reference": "DOSE_MISSING",
     "pending_test_not_listed": "UNSTRUCTURED_TEST_NOTE",
     "medication_change_not_listed": "UNSTRUCTURED_MEDICATION_NOTE",
     "none_known_but_allergy_listed": "ALLERGY_CONTRADICTION",
@@ -42,6 +43,7 @@ TARGETED_BY = {
     "task_due_in_past": "TASK_DUE_PAST",
     "empty_filler": "MEDICATION_PADDED_REASON",
     "restates_the_action": "MEDICATION_PADDED_REASON",
+    "deferred_to_authority": "MEDICATION_PADDED_REASON",
     "action_says_nothing": "VAGUE_WORDING",
     "condition_says_nothing": "VAGUE_WORDING",
 }

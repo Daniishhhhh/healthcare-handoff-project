@@ -26,10 +26,16 @@ None of these changes a question, a metric, a seed or a sample size. They fill g
    them, so they stay in, and a sensitivity figure without them is added.
 6. **Q1, "no rule written for it".** The protocol does not list those variants. The list is
    in `classes.py`: a rule counts only if its written definition is meant to fire on the
-   variant. It is a judgement by the harness author.
+   variant. It is a judgement by the harness author. It was revised for the gate frozen at
+   0a248c8, before any benchmark run: `dose_by_reference` (a placeholder rule now says a
+   dose that only points elsewhere is empty) and `deferred_to_authority` (the filler words
+   of the padded-reason rule are words about who decided) were added. Both count as having a
+   rule whether or not the rule's word list happens to cover the generator's wording.
 7. **Precision** is computed by case, not by finding.
 8. **Arm 4** has the findings of arm 3. The harness also reports how often the check would
    ask about the faulty record, which is not a catch.
+8a. **Frozen gate.** The official run refuses to start unless `app/domain/gate.py` and
+   `types.py` equal those of commit 0a248c8, and records that commit.
 
 ## E3
 9. **Actual number asked.** b is min(budget, n). With n = 3 an unstable patient is asked 3
