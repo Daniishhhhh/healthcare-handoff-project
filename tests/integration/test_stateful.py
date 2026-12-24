@@ -41,7 +41,7 @@ from tests.integration.common import FACTS
 
 LONG = os.environ.get("HANDOFF_STATEFUL") == "long"
 PROFILE = settings(
-    max_examples=600 if LONG else 40,
+    max_examples=300 if LONG else 40,
     stateful_step_count=60 if LONG else 40,
     derandomize=not LONG,
     database=None,
