@@ -456,6 +456,81 @@
         },
         "build": "final",
         "seconds": 780.1
+      },
+      {
+        "max_tasks": 2,
+        "max_states": 30000,
+        "time_limit_seconds": 480.0,
+        "complete": false,
+        "truncated_by": "time limit",
+        "states": 5289,
+        "states_not_expanded": 3544,
+        "expanded_all_below_depth": 5,
+        "transitions_tried": 98059,
+        "transitions_refused": 69794,
+        "states_by_status": {
+          "ACCEPTED": 1581,
+          "COMPLETED": 125,
+          "DRAFT": 582,
+          "ESCALATED": 1079,
+          "PENDING_REVIEW": 1922
+        },
+        "invariants": {
+          "I1": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I2": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I3": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I4": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I5": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I6": {
+            "result": "none found, search truncated by the time limit"
+          },
+          "I7": {
+            "result": "none found, search truncated by the time limit"
+          }
+        },
+        "server_errors_5xx": {},
+        "actions_not_available": [
+          "add_task_for_receiver"
+        ],
+        "accepted_by_action": {
+          "accept": 60,
+          "accept_override": 775,
+          "activate": 5235,
+          "add_task_self": 1245,
+          "break_content": 282,
+          "check_fail": 538,
+          "check_pass": 538,
+          "check_reopen": 127,
+          "check_start": 538,
+          "complete": 253,
+          "deactivate": 3030,
+          "decide_accept": 620,
+          "decide_decline": 620,
+          "decide_query": 620,
+          "escalate": 3202,
+          "fix_content": 282,
+          "propose": 169,
+          "reassign_handoff": 2698,
+          "reassign_task": 3748,
+          "reply": 13,
+          "resolve": 721,
+          "return": 1059,
+          "submit": 140,
+          "task_done": 1303,
+          "task_reopen": 449
+        },
+        "build": "final",
+        "seconds": 480.2
       }
     ]
   }
