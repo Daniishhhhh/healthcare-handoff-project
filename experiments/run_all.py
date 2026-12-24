@@ -1,6 +1,6 @@
 """Run every experiment and collect the results.
 
-    python -m experiments.run_all [--only e1,e1_ablation,e3,model,builds,races] [--dev] [--out DIR]
+    python -m experiments.run_all [--only e1,e1_ablation,e3,restart,model,builds,races] [--dev] [--out DIR]
 
 WARNING: without --dev or --only, this runs E1 on the benchmark: the official run.
 
@@ -28,14 +28,17 @@ RESULTS = ROOT / "experiments" / "results"
 SECTIONS = (
     ("e1", "E1. Fault benchmark"), ("e1_ablation", "E1, exploratory: each rule's contribution"),
     ("e3", "E3. Receiver check"),
+    ("restart", "Exploratory: guess and restart at every miss"),
     ("model", "E2. Model exploration of app/domain/custody.py"),
     ("builds", "E2. The same harness on three builds"),
     ("races", "E2. Simultaneous requests and crashes"))
 # working processes of each job: E1 has the original-rules worker; races runs two servers and
 # the worker that calls them; builds is given the whole limit because it is heavy
-WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "model": 1, "builds": 3, "races": 3}
+WEIGHTS = {"e1": 2, "e1_ablation": 2, "e3": 1, "restart": 1, "model": 1, "builds": 3,
+           "races": 3}
 WRITERS = {"e1": "experiments.benchmark.score", "e3": "experiments.receiver.e3",
-           "e1_ablation": "experiments.benchmark.ablation"}  # these write <name>.json themselves
+           "e1_ablation": "experiments.benchmark.ablation",
+           "restart": "experiments.receiver.restart"}  # these write <name>.json themselves
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
 TIMEOUT = 900
 # compare_builds alone may use 3 builds x 2 task bounds x 150 s before extracting anything
@@ -194,6 +197,9 @@ def section(name: str, out: Path) -> str:
         body = markdown(data).split("\n", 2)[2]
     elif name == "e3":
         from experiments.receiver.e3 import markdown
+        body = markdown(data).split("\n", 2)[2]
+    elif name == "restart":
+        from experiments.receiver.restart import markdown
         body = markdown(data).split("\n", 2)[2]
     else:
         shown = data.get("report", data.get("output"))

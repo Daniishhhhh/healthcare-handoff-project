@@ -5,7 +5,8 @@ import pytest
 
 from app.domain import receiver_check as rc
 from experiments import run_all
-from experiments.receiver import e3
+from experiments.receiver import e3, restart
+from experiments.stats import ROOT
 
 
 @pytest.mark.parametrize("n, severity", product(e3.SIZES, e3.SEVERITIES))
@@ -55,6 +56,24 @@ def test_break_even():
     assert row["read_back_better_at"] == [0.1, 0.25, 0.5, 0.75] and row["check_better_at"] == [0.9]
 
 
+def test_t_star_with_a_shown_line_that_may_be_ignored():
+    for row in e3.break_even():
+        assert e3.t_star(row["n"], row["b"], row["g"]) == pytest.approx(row["t_star"])
+    for n, b, g, t, p in product(e3.SIZES, (2, 3), e3.CHANCES, e3.TICK_RATES, (0.05, 0.5)):
+        with_check = p * (n - b) + p * b * g + p * b * (1 - g) * t  # s = t
+        assert with_check - p * n * t >= -1e-12  # read-back is never worse
+        star = e3.t_star(n, b, g, 0.5)
+        at_star = p * (n - b) + p * b * g + p * b * (1 - g) * 0.5
+        assert p * n * star == pytest.approx(at_star)
+
+
+def test_the_committed_e3_result_renders_with_the_warning_about_s():
+    data = json.loads((ROOT / "experiments" / "results" / "e3.json").read_text(encoding="utf-8"))
+    text = e3.markdown(data)
+    assert "read-back is never worse than our check at any setting" in text
+    assert "written after a review" in text
+
+
 def test_e3_is_deterministic_and_leaves_the_module_as_it_was():
     plain = rc.normalise
 
@@ -69,6 +88,23 @@ def test_e3_is_deterministic_and_leaves_the_module_as_it_was():
     assert e3.markdown({**first, "meta": {}})
     never = [c for c in first["cheating"] if c["strategy"] == "not_sure"]
     assert all(c["within_3_attempts"]["k"] == 0 for c in never)
+
+
+def test_restarting_at_every_miss_under_the_old_and_present_rules(tmp_path):
+    restart.main(["--out", str(tmp_path), "--handoffs", "60", "--seed", "5"])
+    report = json.loads((tmp_path / "restart.json").read_text(encoding="utf-8"))
+    rows = {(r["rules"], r["strategy"], r["n"]): r for r in report["rows"]}
+    for n in e3.SIZES:
+        old, now = rows["old", "guess", n], rows["present", "guess", n]
+        assert old["b"] == 2
+        shares = [old["passed_within"][str(k)]["rate"] for k in restart.CHECKS]
+        assert shares == sorted(shares) and shares[-1] > 0.9  # free restarts: nearly always
+        # present rules: three checks and no more, each passed with 1/16
+        assert now["passed_within"]["100"] == now["passed_within"]["3"]
+        assert now["passed_within"]["100"]["rate"] < 0.45
+        assert old["failed_checks_on_record_mean"] < 0.5 < now["failed_checks_on_record_mean"]
+    text = (tmp_path / "restart.md").read_text(encoding="utf-8")
+    assert "not a reproduction" in text
 
 
 def test_runner_never_exceeds_three_processes():
