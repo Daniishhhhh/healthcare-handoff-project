@@ -4,10 +4,14 @@ experiments/custody/invariants.py is separate from app/domain/custody.py. A chec
 reports nothing means something only if it can be seen to report a breach.
 """
 
+from pathlib import Path
+
 import pytest
 from sqlalchemy.orm import sessionmaker
 
+from app.config import Settings
 from app.utils import create_access_token, hash_password
+from experiments.custody import common
 from experiments.custody.adapters import Final, seed
 from experiments.custody.invariants import INVARIANTS
 
@@ -86,3 +90,13 @@ def test_each_check_reports_a_breach_and_passes_its_legal_neighbour(name):
     breach, legal = CONTROLS[name]
     assert INVARIANTS[name](*breach)
     assert INVARIANTS[name](*legal) == []
+
+
+def test_the_app_accepts_the_secret_the_harness_gives_it(monkeypatch):
+    """A file database and no DEBUG, as in the runs: a published or weak key stops the app."""
+    env = common.child_env(Path("."), "sqlite:///run.db")
+    for name in ("SECRET_KEY", "DATABASE_URL", "DEBUG"):
+        monkeypatch.setenv(name, env[name])
+    assert Settings().secret_key == env["SECRET_KEY"]
+    # the servers of the race test must accept the tokens of the process that starts them
+    assert common.child_env(Path("."), "sqlite:///other.db")["SECRET_KEY"] == env["SECRET_KEY"]

@@ -2,6 +2,7 @@
 
 import io
 import os
+import secrets
 import subprocess
 import sys
 import tarfile
@@ -17,6 +18,9 @@ STABILISED = "cefacd9"
 BUILDS = ("original", "stabilised", "final")
 # The original kept its backend in a subfolder; app/ at the top of that commit is a stub.
 SUBFOLDER = {"original": "healthcare-handoff-backend"}
+# new for every run, since the app refuses a key that is written down; one per process, so
+# that the servers race_worker.py starts accept the tokens it makes
+SECRET_KEY = secrets.token_urlsafe(48)
 
 
 def git(*args: str) -> bytes:
@@ -57,7 +61,7 @@ def child_env(root: Path, database_url: str) -> dict:
     env = dict(os.environ)
     env.update(
         DATABASE_URL=database_url,
-        SECRET_KEY="custody-experiment-secret-key-not-used-anywhere-else",
+        SECRET_KEY=SECRET_KEY,
         BCRYPT_ROUNDS="4",
         JWT_EXPIRY_HOURS="24",
         DEBUG="False",
