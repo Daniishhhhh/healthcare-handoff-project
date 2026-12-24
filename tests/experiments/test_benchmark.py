@@ -166,7 +166,7 @@ def test_the_text_states_the_verdicts():
     text = score.markdown(verdict_report())
     assert "**H1 fails.**" not in text and "**H1 holds.**" in text
     assert "**H2 fails on both parts.**" in text and "a tie (0/1 against 0/1)" in text
-    assert "Most of this is one noisy rule, NOISY: without it 0/1" in text
+    assert "Almost all of this is one noisy rule, NOISY: without it 0/1" in text
 
 
 def test_the_committed_e1_result_still_renders():

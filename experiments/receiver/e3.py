@@ -336,6 +336,9 @@ def markdown(report: dict) -> str:
         formula = "no closed form" if x["formula"] is None else f"f {x['formula']:.3f}"
         return f"{x['rate']:.3f} ({formula})"
 
+    lines.extend(["The later attempts here do not get the fixed wrong options per question, "
+                  "or the text already shown, that the service now passes to a new check "
+                  "(`experiments/DEVIATIONS.md`, 14).", ""])
     table("Cheating strategies: pass rate", ["strategy", "n", "severity", "b",
                                              "first attempt", "within 3 attempts"],
           [[c["strategy"], c["n"], c["severity"], c["b"],

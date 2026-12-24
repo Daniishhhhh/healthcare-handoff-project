@@ -14,6 +14,8 @@ two rules for closing a check before its end:
 
 A check whose last question is wrong and has no follow-up ends by itself and counts as
 failed under both rules. The attacker restarts at the first wrong answer.
+
+This is one attack, not the best one, and its pass rates are no upper bound.
 """
 
 import argparse
@@ -104,6 +106,10 @@ def markdown(report: dict) -> str:
              "share that had passed by the time that many checks were started, with its 95% "
              "Wilson interval. \"old\" rules: a restart never counts. \"present\" rules: a "
              "restart after a wrong answer is a failed check, at most 3.", "",
+             "**This is one attack, not the best one, and these figures are no upper bound.** "
+             "It gives up at the first miss, so it sees few source lines, and it never uses "
+             "the 2 restarts that the present rules do not count. `docs/PLAN.md` section 4 "
+             "records an attack on the present check that passes far more often.", "",
              "| rules | strategy | n | " + " | ".join(f"within {k} checks" for k in CHECKS)
              + " | failed checks on record, mean |",
              "|" + "---|" * (len(CHECKS) + 4)]

@@ -210,7 +210,8 @@ def _verdicts(report: dict) -> list:
     lead = new.get("leading_rule_no_rule_written")
     if lead:
         noisy = "one noisy rule" if lead["fires_on_clean"]["rate"] > 0.5 else "one rule"
-        lines[-1] += (f" Most of this is {noisy}, {lead['code']}: without it "
+        share = "Almost all" if lead["catches"]["k"] >= 0.9 * q1["k"] else "Most"
+        lines[-1] += (f" {share} of this is {noisy}, {lead['code']}: without it "
                       f"{count(lead['caught_without_it'])} (exploratory)."
                       if lead["catches"]["k"] > q1["k"] / 2 else "")
     return lines + [""]
@@ -283,7 +284,7 @@ def markdown(report: dict) -> str:
     if other:
         lines += [f"\"Blocked, but not on the labelled field\": in arm 3, {other['k']} of "
                   f"these {other['n']} cases have their block on the linked field, the other "
-                  "end of the same fault (an allergy and the drug that conflicts with it). "
+                  "end of the same fault (for example an allergy and the drug that conflicts with it). "
                   "The registered primary metric stays the strict one.", ""]
     if "check_asks_about_the_faulty_record" in report:
         lines += ["Faulty cases whose faulty record the check would ask about (not a catch): "

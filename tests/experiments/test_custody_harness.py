@@ -100,3 +100,21 @@ def test_the_app_accepts_the_secret_the_harness_gives_it(monkeypatch):
     assert Settings().secret_key == env["SECRET_KEY"]
     # the servers of the race test must accept the tokens of the process that starts them
     assert common.child_env(Path("."), "sqlite:///other.db")["SECRET_KEY"] == env["SECRET_KEY"]
+
+
+def test_a_second_decision_that_arrives_late_is_refused_as_403(final):
+    """The pair of race_worker "two decisions on one task", one after the other. The table
+    allows 409 for the loser; a loser that reads after the winner committed gets this."""
+    adapter, _ = final
+    hid = adapter.new_handoff()
+    adapter.do_add_task_self(hid, "S")
+    adapter.do_submit(hid, "S")
+    task = adapter.observe(hid)["tasks"][0]["id"]
+    adapter.do_decide_accept(hid, "R", task, 0)
+    adapter.do_check_pass(hid, "R")
+    adapter.do_accept(hid, "R")
+    adapter.do_propose(hid, "R", task, 0)
+    adapter.responses = []
+    adapter.do_decide_accept(hid, "S", task, 0)
+    adapter.do_decide_decline(hid, "S", task, 0)
+    assert adapter.responses == [(200, None), (403, "INSUFFICIENT_PERMISSIONS")]

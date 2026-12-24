@@ -90,11 +90,15 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
     once. This happened in both recorded runs of the final build: at commit 08fc7fb
     (`results/custody_races.json`) and at 795a04d (`results/custody_races_795a04d.json`).
     The table fixed before the first run allows `ok` with 409 or 503 only, so both count as
-    not allowed. **The table has not been changed.** Cause, from reading
-    `app/domain/custody.py` (`_decide`), not from tracing the trial: the check that the task
-    is proposed to the caller comes before the check of its state, so a second decision that
-    arrives after the task has been taken is refused as 403 instead of 409. H3 (no violation
-    in any of these) is therefore not met without this qualification.
+    not allowed. **The table has not been changed.** In both runs it was trial 0, the first
+    pair sent after the servers started. A test
+    (`tests/experiments/test_custody_harness.py`) shows that the same two decisions sent one
+    after the other give 200 and then this 403: `custody._decide` checks that the task is
+    proposed to the caller before it checks its state. So it is inferred, not traced, that in
+    trial 0 the second request read after the first had committed, while in the other trials
+    where accept won the loser had read the old state and got 409. It may recur in the
+    official rerun. H3 (no violation in any of these) is therefore not met without this
+    qualification.
 18. **The search of the final build was not complete.** Both runs stopped at their time
     limit (`results/custody_builds.json`), so "none found" holds only as far as they went.
 19. **Search limits used** (states, seconds per task bound): original 2000 and 240 for 1 and

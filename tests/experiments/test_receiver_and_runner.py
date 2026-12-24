@@ -105,6 +105,7 @@ def test_restarting_at_every_miss_under_the_old_and_present_rules(tmp_path):
         assert old["failed_checks_on_record_mean"] < 0.5 < now["failed_checks_on_record_mean"]
     text = (tmp_path / "restart.md").read_text(encoding="utf-8")
     assert "not a reproduction" in text
+    assert "not the best one, and these figures are no upper bound" in text
 
 
 def test_runner_never_exceeds_three_processes():
