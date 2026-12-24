@@ -11,7 +11,6 @@ import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
-import { UserPicker, type PickedUser } from '../common/UserPicker'
 
 interface ItemFormProps {
   /** Resolves to the error to show, or '' when the task was added. */
@@ -23,7 +22,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [itemType, setItemType] = useState<ItemType>('FOLLOW_UP')
-  const [assignee, setAssignee] = useState<PickedUser | null>(null)
   const [dueDate, setDueDate] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -35,13 +33,21 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
       setError(`Due Date: ${INVALID_DATE_MESSAGE}`)
       return
     }
+    // The gate blocks both of these, and a saved task cannot be edited or removed.
+    if (itemType === 'LAB_TEST' && !dueDate) {
+      setError('A lab test needs a due date.')
+      return
+    }
+    if (dueDate && new Date(dueDate).getTime() <= Date.now()) {
+      setError('The due date must be in the future.')
+      return
+    }
     setIsLoading(true)
     setError('')
     const failure = await onAdd({
       title,
       description: description || undefined,
       item_type: itemType,
-      assigned_to: assignee!.id,
       due_date: dueDate ? fromLocalInput(dueDate) : undefined,
     })
     if (failure) {
@@ -99,13 +105,15 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
         )}
       </Field>
 
-      <UserPicker label="Assignee" value={assignee} onChange={setAssignee} />
-
-      <Field label="Due Date" hint="Your local time.">
+      <Field
+        label={itemType === 'LAB_TEST' ? 'Due Date *' : 'Due Date'}
+        hint="Your local time. A saved task cannot be edited or removed."
+      >
         {(props) => (
           <input
             {...props}
             type="datetime-local"
+            required={itemType === 'LAB_TEST'}
             max={MAX_LOCAL_INPUT}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}

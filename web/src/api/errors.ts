@@ -29,9 +29,9 @@ export function errorMessage(error: unknown): string {
   const lines: string[] = []
   if (body?.message) lines.push(body.message)
 
-  const failures = body?.details?.failures
-  if (Array.isArray(failures)) {
-    lines.push(...failures.map(describe))
+  const findings = body?.details?.blocks ?? body?.details?.warnings
+  if (Array.isArray(findings)) {
+    lines.push(...findings.map(describe))
   } else if (body?.details && error.response.status === 422) {
     lines.push(...Object.entries(body.details).map(([field, why]) => `${field}: ${describe(why)}`))
   }
@@ -41,6 +41,13 @@ export function errorMessage(error: unknown): string {
   else if (body?.detail) lines.push(describe(body.detail))
 
   return lines.join('\n') || `Request failed (${error.response.status}).`
+}
+
+/** The open check named by a 423 CHECK_IN_PROGRESS answer, else null. */
+export function lockedCheckId(error: unknown): string | null {
+  if (!isAxiosError<ErrorBody>(error) || error.response?.status !== 423) return null
+  const id = error.response.data?.details?.check_id
+  return typeof id === 'string' ? id : null
 }
 
 export function isVersionConflict(error: unknown): boolean {

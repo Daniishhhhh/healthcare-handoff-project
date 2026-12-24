@@ -51,7 +51,7 @@ export const ReasonForm: React.FC<ReasonFormProps> = ({
             onChange={(e) => setText(e.target.value)}
             className="input-base"
             rows={4}
-            maxLength={1000}
+            maxLength={255}
             required
           />
         )}
