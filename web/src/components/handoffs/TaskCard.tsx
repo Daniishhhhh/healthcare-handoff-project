@@ -118,6 +118,12 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     QUERIED: `Queried${proposedTo ? ` by ${proposedTo}` : ''}; waiting for the owner to answer`,
   }[item.transfer_state]
   const act = (request: () => Promise<unknown>, success: string) => run('item', request, success)
+  // The forms show their own errors; a select or a lone button has nowhere else to.
+  const [error, setError] = useState('')
+  const actHere = async (request: () => Promise<unknown>, success: string) => {
+    setError('')
+    setError(await act(request, success))
+  }
 
   return (
     <li className="space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
@@ -147,7 +153,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               value={item.status}
               disabled={disabled}
               onChange={(e) =>
-                void act(
+                void actHere(
                   () =>
                     api.updateItemStatus(
                       handoffId,
@@ -197,11 +203,13 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           variant="secondary"
           size="sm"
           disabled={disabled}
-          onClick={() => void act(() => api.proposeItem(handoffId, item.id), 'Task proposed')}
+          onClick={() => void actHere(() => api.proposeItem(handoffId, item.id), 'Task proposed')}
         >
           Propose "{item.title}" to the other party
         </Button>
       )}
+
+      <ErrorMessage message={error} />
 
       {can.reassign && (
         <ReassignForm

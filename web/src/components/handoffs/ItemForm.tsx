@@ -33,6 +33,15 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
       setError(`Due Date: ${INVALID_DATE_MESSAGE}`)
       return
     }
+    // The gate blocks both of these, and a saved task cannot be edited or removed.
+    if (itemType === 'LAB_TEST' && !dueDate) {
+      setError('A lab test needs a due date.')
+      return
+    }
+    if (dueDate && new Date(dueDate).getTime() <= Date.now()) {
+      setError('The due date must be in the future.')
+      return
+    }
     setIsLoading(true)
     setError('')
     const failure = await onAdd({
@@ -96,11 +105,15 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
         )}
       </Field>
 
-      <Field label="Due Date" hint="Your local time.">
+      <Field
+        label={itemType === 'LAB_TEST' ? 'Due Date *' : 'Due Date'}
+        hint="Your local time. A saved task cannot be edited or removed."
+      >
         {(props) => (
           <input
             {...props}
             type="datetime-local"
+            required={itemType === 'LAB_TEST'}
             max={MAX_LOCAL_INPUT}
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
