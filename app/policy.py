@@ -25,6 +25,7 @@ def _involves(user_id: str):
     return or_(
         Handoff.created_by == user_id,
         Handoff.assigned_to == user_id,
+        Handoff.responsible_id == user_id,
         Handoff.id.in_(select(HandoffItem.handoff_id).where(HandoffItem.assigned_to == user_id)),
     )
 
@@ -52,11 +53,12 @@ def require_patient_access(db: Session, user: "CurrentUser", patient: Patient) -
 
 
 def _is_participant(user: "CurrentUser", handoff: Handoff) -> bool:
-    return user.is_admin() or user.user_id in (handoff.created_by, handoff.assigned_to)
+    return user.is_admin() or user.user_id in (
+        handoff.created_by, handoff.assigned_to, handoff.responsible_id)
 
 
 def require_participant(user: "CurrentUser", handoff: Handoff) -> None:
-    """Sender, receiver or admin."""
+    """Sender, receiver, responsible person or admin."""
     if not _is_participant(user, handoff):
         raise Forbidden("Not authorized for this handoff")
 
@@ -79,13 +81,18 @@ def require_item_access(user: "CurrentUser", handoff: Handoff, item: HandoffItem
         raise Forbidden("Not authorized for this item")
 
 
-def require_no_open_check(db: Session, user_id: str, handoff_id: str) -> None:
-    """While a user's check is open they may not read the handoff, admin or not."""
-    check_id = db.query(ReceiverCheck.id).filter(
+def open_check_id(db: Session, user_id: str, handoff_id: str):
+    """The id of this user's open check on the handoff, or None."""
+    return db.query(ReceiverCheck.id).filter(
         ReceiverCheck.handoff_id == handoff_id,
         ReceiverCheck.receiver_id == user_id,
         ReceiverCheck.status == CheckStatusEnum.OPEN,
     ).scalar()
+
+
+def require_no_open_check(db: Session, user_id: str, handoff_id: str) -> None:
+    """While a user's check is open they may not read the handoff, admin or not."""
+    check_id = open_check_id(db, user_id, handoff_id)
     if check_id is not None:
         raise CheckInProgress(check_id)
 

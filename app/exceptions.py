@@ -123,14 +123,12 @@ class InvalidStateTransition(BaseAPIException):
 class HandoffNotReady(BaseAPIException):
     """409 Conflict: Handoff validation failed."""
 
-    def __init__(self, failures: Optional[list] = None, blocks: Optional[list] = None):
-        # "failures" is the old readiness service; "blocks" are gate findings
-        extra = {"blocks": blocks} if blocks is not None else {"failures": failures or []}
+    def __init__(self, blocks: list):
         super().__init__(
             error_code="HANDOFF_NOT_READY",
             detail="The handoff is not ready. Fix the listed problems.",
             status_code=status.HTTP_409_CONFLICT,
-            extra=extra,
+            extra={"blocks": blocks},
         )
 
 

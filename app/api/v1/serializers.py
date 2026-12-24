@@ -14,9 +14,10 @@ from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
 from app.models.user import User
 from app.schemas.fact import FactResponse
-from app.schemas.handoff import HandoffResponse
+from app.schemas.handoff import CheckSummary, HandoffResponse
 from app.schemas.item import ItemResponse
 from app.schemas.patient import PatientResponse
+from app.services.custody_service import check_service
 from app.times import utc_iso
 
 
@@ -58,15 +59,17 @@ def _facts(db: Session, handoff_ids: list) -> dict:
     return found
 
 
+def patient_names(db: Session, patient_ids: set) -> dict:
+    if not patient_ids:
+        return {}
+    return dict(db.query(Patient.id, Patient.name).filter(Patient.id.in_(patient_ids)).all())
+
+
 def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffResponse]:
     emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to, h.responsible_id)})
     facts = _facts(db, [h.id for h in handoffs])
-    patient_ids = {h.patient_id for h in handoffs}
-    names = {}
-    if patient_ids:
-        names = dict(
-            db.query(Patient.id, Patient.name).filter(Patient.id.in_(patient_ids)).all()
-        )
+    names = patient_names(db, {h.patient_id for h in handoffs})
+    checks = check_service(db)
 
     return [
         HandoffResponse(
@@ -98,6 +101,7 @@ def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffRespo
             content_version=h.content_version,
             acknowledged_warnings=h.acknowledged_warnings,
             override=h.override,
+            check=checks.summary(h) if checks else CheckSummary(),
         )
         for h in handoffs
     ]
@@ -108,7 +112,7 @@ def handoff_response(db: Session, handoff: Handoff) -> HandoffResponse:
 
 
 def item_responses(db: Session, items: List[HandoffItem]) -> List[ItemResponse]:
-    emails = _emails(db, {item.assigned_to for item in items})
+    emails = _emails(db, {item.owner_id for item in items})
     return [
         ItemResponse(
             id=item.id,
@@ -116,8 +120,6 @@ def item_responses(db: Session, items: List[HandoffItem]) -> List[ItemResponse]:
             title=item.title,
             description=item.description,
             item_type=item.item_type.value,
-            assigned_to=item.assigned_to,
-            assigned_to_email=emails.get(item.assigned_to),
             due_date=utc_iso(item.due_date),
             status=item.status.value,
             version=item.version,

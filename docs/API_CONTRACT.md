@@ -121,6 +121,7 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 | `POST .../propose` | the owner, after acceptance; proposes it to the other party |
 | `POST .../reassign` `{to, reason}` | admin |
 | `PATCH .../items/{item_id}` `{status}` | the owner or an admin; from ACCEPTED on |
+| `PATCH .../items/{item_id}` `{title?, description?, item_type?, due_date?}` | the sender, DRAFT only; corrects a task and bumps `content_version` |
 | `GET /me/tasks` | open tasks I own, or that are proposed to me: `{owned: [...], proposed: [...]}`, each with `handoff_id` and `patient_name` |
 
 ## Receiver check

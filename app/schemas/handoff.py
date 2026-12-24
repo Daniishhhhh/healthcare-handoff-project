@@ -136,6 +136,7 @@ class AcceptRequest(VersionedRequest):
 class ReassignRequest(StrictModel):
     to: required_text(36)
     reason: required_text(500)
+    expected_version: Optional[int] = None
 
 
 class AcknowledgedWarning(BaseModel):
