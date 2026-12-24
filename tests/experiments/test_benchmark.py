@@ -186,3 +186,31 @@ def test_the_gate_here_is_the_frozen_one():
     identity = score.gate_identity()
     assert identity["matches_frozen_gate"]
     assert identity["frozen_gate_commit"].startswith("0a248c8")
+
+
+def test_original_rules_accept_every_kind_of_input():
+    """Every item type and priority, the nulls a case may hold, and every message branch."""
+    kinds = ("LAB_TEST", "MEDICATION", "FOLLOW_UP", "MONITORING", "CONSULTATION", "OTHER")
+    full = copy.deepcopy(CASE)
+    full["handoff"].update(summary="Septic, review later", priority="CRITICAL",
+                           follow_up_deadline=None)
+    full["handoff"]["facts"][0]["payload"]["reason"] = None
+    full["handoff"]["tasks"] = [
+        {"id": kind, "title": kind, "item_type": kind, "description": None, "due_date": None,
+         "owner": "" if kind in ("FOLLOW_UP", "OTHER") else "s", "proposed_to": "r"}
+        for kind in kinds]
+    empty = copy.deepcopy(CASE)
+    empty["handoff"].update(summary="", facts=[], tasks=[])
+    long = copy.deepcopy(empty)
+    long["handoff"]["summary"] = "x" * 501
+
+    with gates.OriginalGate() as original:
+        found = {f["field"] for f in original(gates.blind(full))}
+        for priority in ("LOW", "MEDIUM", "HIGH", "CRITICAL"):
+            empty["handoff"]["priority"] = priority
+            assert {(f["code"], f["field"]) for f in original(gates.blind(empty))} == {
+                ("SUMMARY", "summary"), ("NO_ITEMS", "items")}
+        assert [f["code"] for f in original(gates.blind(long))] == ["SUMMARY", "NO_ITEMS"]
+    assert found == {"summary", "follow_up_deadline", "facts[m1].reason",
+                     "items[MEDICATION].description", "items[FOLLOW_UP].owner",
+                     "items[OTHER].owner", "items[LAB_TEST].due_date", ""}

@@ -31,6 +31,9 @@ None of these changes a question, a metric, a seed or a sample size. They fill g
    dose that only points elsewhere is empty) and `deferred_to_authority` (the filler words
    of the padded-reason rule are words about who decided) were added. Both count as having a
    rule whether or not the rule's word list happens to cover the generator's wording.
+   The generic "no tasks" warning names the list `tasks`, so when the removed task was the
+   only one it counts as a catch of `drug_monitoring_not_listed`, which is listed as having
+   no rule. Such catches show in the per-variant table.
 7. **Precision** is computed by case, not by finding.
 8. **Arm 4** has the findings of arm 3. The harness also reports how often the check would
    ask about the faulty record, which is not a catch.
