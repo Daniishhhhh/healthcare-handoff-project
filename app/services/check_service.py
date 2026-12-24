@@ -43,6 +43,17 @@ PENDING_REVIEW = HandoffStatusEnum.PENDING_REVIEW
 LIVE = (CheckStatusEnum.OPEN, CheckStatusEnum.PASSED)
 
 
+def was_passed(handoff: Handoff, statuses: list) -> bool:
+    """What "check.passed" says, from the statuses of the checks on the current content.
+
+    A used pass counts while the handoff it opened stays accepted. After an escalation is
+    resolved the receiver accepts again and needs a new one.
+    """
+    if CheckStatusEnum.PASSED in statuses:
+        return True
+    return handoff.accepted_at is not None and CheckStatusEnum.CONSUMED in statuses
+
+
 class CheckService:
     def __init__(self, db: Session):
         self.db = db
@@ -192,7 +203,7 @@ class CheckService:
         failed = statuses.count(CheckStatusEnum.FAILED)
         return CheckSummary(
             open_check_id=self.open_check_id(handoff.id, handoff.assigned_to),
-            passed=CheckStatusEnum.PASSED in statuses,
+            passed=was_passed(handoff, statuses),
             failed_count=failed,
             void_count=statuses.count(CheckStatusEnum.VOID),
             attempts_left=max(0, custody.MAX_FAILED_CHECKS - failed),

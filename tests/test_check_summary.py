@@ -1,6 +1,7 @@
 """The list serializer works out "check" for a page at once; it must say what the service says."""
 
 import uuid
+from datetime import datetime
 
 import pytest
 
@@ -23,9 +24,11 @@ CASES = {
 
 
 @pytest.mark.parametrize("rows", CASES.values(), ids=CASES)
-def test_the_page_summary_matches_the_service(client, db_session, rows):
+@pytest.mark.parametrize("accepted", [False, True])
+def test_the_page_summary_matches_the_service(client, db_session, rows, accepted):
     world = helpers.World(client)
     handoff = db_session.get(Handoff, world.handoff_id)
+    handoff.accepted_at = datetime.utcnow() if accepted else None
     handoff.content_version = 2
     for status, age in rows:
         db_session.add(ReceiverCheck(

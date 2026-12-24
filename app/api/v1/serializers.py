@@ -9,16 +9,21 @@ from sqlalchemy.orm import Session
 
 from app.auth.schemas import UserResponse
 from app.domain import custody
-from app.models.handoff import Handoff
+from app.models.audit_log import AuditActionEnum, AuditLog
+from app.models.escalation_event import EscalationEvent
+from app.models.handoff import Handoff, HandoffStatusEnum
 from app.models.handoff_fact import HandoffFact
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
 from app.models.receiver_check import CheckStatusEnum, ReceiverCheck
 from app.models.user import User
 from app.schemas.fact import FactResponse
-from app.schemas.handoff import CheckSummary, HandoffResponse
+from app.schemas.handoff import (
+    CheckSummary, EscalationRecord, HandoffResponse, ReturnRecord,
+)
 from app.schemas.item import ItemResponse
 from app.schemas.patient import PatientResponse
+from app.services.check_service import was_passed
 from app.times import utc_iso
 
 
@@ -85,7 +90,7 @@ def _check_summaries(db: Session, handoffs: List[Handoff]) -> dict:
         failed = current.count(CheckStatusEnum.FAILED)
         summaries[handoff_id] = CheckSummary(
             open_check_id=next((r.id for r in rows if r.status == CheckStatusEnum.OPEN), None),
-            passed=CheckStatusEnum.PASSED in current,
+            passed=was_passed(by_id[handoff_id], current),
             failed_count=failed,
             void_count=current.count(CheckStatusEnum.VOID),
             attempts_left=max(0, custody.MAX_FAILED_CHECKS - failed),
@@ -93,11 +98,54 @@ def _check_summaries(db: Session, handoffs: List[Handoff]) -> dict:
     return summaries
 
 
+def _latest_audits(db: Session, handoff_ids: list, action: AuditActionEnum) -> list:
+    """The handoff audit rows of one action, oldest first."""
+    if not handoff_ids:
+        return []
+    return db.query(AuditLog).filter(
+        AuditLog.entity_type == "HANDOFF", AuditLog.entity_id.in_(handoff_ids),
+        AuditLog.action == action,
+    ).order_by(AuditLog.created_at).all()
+
+
+def _returns_and_escalations(db: Session, handoffs: List[Handoff]):
+    """({id: return audit row} of drafts, {id: (event, user id)} of escalated handoffs)."""
+    drafts = [h.id for h in handoffs if h.status == HandoffStatusEnum.DRAFT]
+    returns = {row.entity_id: row
+               for row in _latest_audits(db, drafts, AuditActionEnum.RETURN)}
+
+    escalated = [h.id for h in handoffs if h.status == HandoffStatusEnum.ESCALATED]
+    if not escalated:
+        return returns, {}
+    by = {(row.new_values or {}).get("escalation_event_id"): row.user_id
+          for row in _latest_audits(db, escalated, AuditActionEnum.ESCALATE)}
+    events = db.query(EscalationEvent).filter(
+        EscalationEvent.handoff_id.in_(escalated)).order_by(EscalationEvent.created_at)
+    return returns, {e.handoff_id: (e, by.get(e.id)) for e in events}
+
+
 def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffResponse]:
-    emails = _emails(db, {u for h in handoffs for u in (h.created_by, h.assigned_to, h.responsible_id)})
+    returns, escalations = _returns_and_escalations(db, handoffs)
+    people = {u for h in handoffs for u in (h.created_by, h.assigned_to, h.responsible_id)}
+    people |= {row.user_id for row in returns.values()}
+    people |= {user_id for _, user_id in escalations.values()}
+    emails = _emails(db, people - {None})
     facts = _facts(db, [h.id for h in handoffs])
     names = patient_names(db, {h.patient_id for h in handoffs})
     checks = _check_summaries(db, handoffs)
+
+    def returned(handoff_id: str):
+        row = returns.get(handoff_id)
+        return None if row is None else ReturnRecord(
+            reason=row.reason, at=utc_iso(row.created_at), by_email=emails.get(row.user_id))
+
+    def escalation(handoff_id: str):
+        if handoff_id not in escalations:
+            return None
+        event, user_id = escalations[handoff_id]
+        return EscalationRecord(
+            reason=event.reason, action_taken=event.action_taken,
+            at=utc_iso(event.created_at), by_email=emails.get(user_id))
 
     return [
         HandoffResponse(
@@ -130,6 +178,8 @@ def handoff_responses(db: Session, handoffs: List[Handoff]) -> List[HandoffRespo
             acknowledged_warnings=h.acknowledged_warnings,
             override=h.override,
             check=checks[h.id],
+            returned=returned(h.id),
+            escalation=escalation(h.id),
         )
         for h in handoffs
     ]

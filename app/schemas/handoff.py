@@ -163,6 +163,23 @@ class Override(BaseModel):
     skipped: list
 
 
+class ReturnRecord(BaseModel):
+    """Why a draft came back."""
+
+    reason: str
+    at: str
+    by_email: Optional[str] = None
+
+
+class EscalationRecord(BaseModel):
+    """Why an escalated handoff was escalated. No email: the system did it."""
+
+    reason: str
+    action_taken: Optional[str] = None
+    at: str
+    by_email: Optional[str] = None
+
+
 class LockedHandoff(BaseModel):
     """All a list may show of a handoff while the caller's check is open."""
 
@@ -205,6 +222,8 @@ class HandoffResponse(BaseModel):
     acknowledged_warnings: List[AcknowledgedWarning] = Field(default_factory=list)
     check: CheckSummary = Field(default_factory=CheckSummary)
     override: Optional[Override] = None
+    returned: Optional[ReturnRecord] = None
+    escalation: Optional[EscalationRecord] = None
 
 
 class HandoffList(BaseModel):
