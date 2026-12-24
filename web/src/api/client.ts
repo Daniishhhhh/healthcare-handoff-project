@@ -25,6 +25,7 @@ import type {
   User,
   UserSummary,
 } from '../types'
+import { browserTimeZone } from '../utils/format'
 import { lockedCheckId } from './errors'
 import { clearSession, getToken } from './session'
 
@@ -121,7 +122,8 @@ export const api = {
     post(`/handoffs/${handoffId}/items/${itemId}/reassign`, { to, reason }),
   myTasks: () => get<MyTasks>('/me/tasks'),
 
-  startCheck: (handoffId: string) => post<Check>(`/handoffs/${handoffId}/checks`),
+  startCheck: (handoffId: string) =>
+    post<Check>(`/handoffs/${handoffId}/checks`, { timezone: browserTimeZone() }),
   getCheck: (checkId: string) => get<Check>(`/checks/${encodeURIComponent(checkId)}`),
   answerCheck: (checkId: string, questionId: string, optionId: string) =>
     post<CheckAnswer>(`/checks/${encodeURIComponent(checkId)}/answers`, {
