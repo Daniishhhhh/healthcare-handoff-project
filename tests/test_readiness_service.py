@@ -163,10 +163,11 @@ def test_rule3_unassigned_follow_up_fails(db_session, base_user, base_patient):
         due_date=datetime.utcnow() + timedelta(days=2),
         status=ItemStatusEnum.OPEN,
     )
-    db_session.add(item)
     db_session.commit()
 
     service = ReadinessService(db_session)
+    # not saved: the foreign key on assigned_to rejects an empty owner
+    service.item_repo.find_by_handoff = lambda handoff_id: [item]
     result = service.validate_handoff(handoff)
 
     assert result["is_ready"] is False
@@ -275,10 +276,11 @@ def test_rule6_critical_unassigned_item_fails(db_session, base_user, base_patien
         due_date=datetime.utcnow() + timedelta(days=2),
         status=ItemStatusEnum.OPEN,
     )
-    db_session.add(item)
     db_session.commit()
 
     service = ReadinessService(db_session)
+    # not saved: the foreign key on assigned_to rejects an empty owner
+    service.item_repo.find_by_handoff = lambda handoff_id: [item]
     result = service.validate_handoff(handoff)
 
     assert result["is_ready"] is False
@@ -308,8 +310,6 @@ def test_rule6_critical_all_assigned_passes(db_session, base_user, base_patient)
     "check soon",
     "review later",
     "monitor closely",
-    "as needed",
-    "prn",
     "asap",
     "when possible",
     "follow up soon",

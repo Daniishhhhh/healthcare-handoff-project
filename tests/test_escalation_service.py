@@ -164,11 +164,13 @@ def test_resolve_escalation_transitions_to_pending_review(db_session, esc_user, 
 
 
 def test_resolve_non_escalated_handoff_raises(db_session, esc_user, esc_handoff):
-    """Resolving a handoff that is not in ESCALATED status raises ValueError."""
+    """Resolving a handoff that is not in ESCALATED status is a 409, not a crash."""
     service = EscalationService(db_session)
     assert esc_handoff.status == HandoffStatusEnum.DRAFT
 
-    with pytest.raises(ValueError, match="ESCALATED"):
+    from app.exceptions import InvalidStateTransition
+
+    with pytest.raises(InvalidStateTransition):
         service.resolve_escalation(
             handoff_id=esc_handoff.id,
             user_id=esc_user.id,
@@ -323,3 +325,35 @@ def test_check_and_escalate_no_overdue_items(db_session, esc_user, esc_patient):
     events = service.check_and_escalate_overdue()
 
     assert all(e.handoff_id != handoff.id for e in events)
+
+
+def test_overdue_job_commits_its_own_work(db_session, esc_user, esc_patient):
+    """The job has no request around it, so it has to commit itself."""
+    handoff = Handoff(
+        id=str(uuid.uuid4()),
+        patient_id=esc_patient.id,
+        created_by=esc_user.id,
+        assigned_to=esc_user.id,
+        status=HandoffStatusEnum.ACCEPTED,
+        priority=HandoffPriorityEnum.MEDIUM,
+        diagnosis_summary="Post-op monitoring.",
+    )
+    db_session.add(handoff)
+    db_session.flush()
+    db_session.add(
+        HandoffItem(
+            id=str(uuid.uuid4()),
+            handoff_id=handoff.id,
+            title="Overdue Lab",
+            item_type=ItemTypeEnum.LAB_TEST,
+            assigned_to=esc_user.id,
+            due_date=datetime.utcnow() - timedelta(hours=2),
+        )
+    )
+    db_session.commit()
+
+    EscalationService(db_session).check_and_escalate_overdue()
+    db_session.rollback()
+
+    db_session.refresh(handoff)
+    assert handoff.status == HandoffStatusEnum.ESCALATED

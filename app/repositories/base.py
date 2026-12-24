@@ -1,4 +1,7 @@
-"""Base repository class with generic CRUD operations."""
+"""Base repository class with generic CRUD operations.
+
+Repositories flush but never commit; see app.db.unit_of_work.
+"""
 
 from typing import TypeVar, Generic, Optional, List, Type
 from sqlalchemy.orm import Session
@@ -24,7 +27,7 @@ class BaseRepository(Generic[T]):
     def create(self, obj: T) -> T:
         """Create a new record."""
         self.db.add(obj)
-        self.db.commit()
+        self.db.flush()
         self.db.refresh(obj)
         return obj
 
@@ -38,7 +41,7 @@ class BaseRepository(Generic[T]):
             if hasattr(obj, key):
                 setattr(obj, key, value)
         
-        self.db.commit()
+        self.db.flush()
         self.db.refresh(obj)
         return obj
 
@@ -49,7 +52,7 @@ class BaseRepository(Generic[T]):
             return False
         
         self.db.delete(obj)
-        self.db.commit()
+        self.db.flush()
         return True
 
     def count(self) -> int:

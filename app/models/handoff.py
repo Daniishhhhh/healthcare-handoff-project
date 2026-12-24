@@ -1,9 +1,10 @@
 """Handoff model for patient responsibility transfers."""
 
-from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Text, JSON, Enum as SQLEnum
+from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Integer, Text, JSON, Enum as SQLEnum
 from datetime import datetime
 import enum
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class HandoffStatusEnum(str, enum.Enum):
@@ -45,10 +46,14 @@ class Handoff(Base):
     last_readiness_check_at = Column(DateTime, nullable=True)
     readiness_check_result = Column(JSON, nullable=True)
 
+    # Bumped by SQLAlchemy on every UPDATE, which only matches the version it read.
+    version = Column(Integer, nullable=False, server_default="1")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     accepted_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
+
+    __mapper_args__ = {"version_id_col": version}
 
     def __repr__(self):
         return f"<Handoff(id={self.id}, patient_id={self.patient_id}, status={self.status})>"
@@ -60,17 +65,18 @@ class Handoff(Base):
             "created_by": self.created_by,
             "assigned_to": self.assigned_to,
             "status": self.status.value,
+            "version": self.version,
             "priority": self.priority.value,
             "diagnosis_summary": self.diagnosis_summary,
             "pending_tests": self.pending_tests,
             "medication_changes": self.medication_changes,
-            "follow_up_deadline": self.follow_up_deadline.isoformat() if self.follow_up_deadline else None,
+            "follow_up_deadline": utc_iso(self.follow_up_deadline),
             "additional_notes": self.additional_notes,
             "is_ready": self.is_ready,
-            "last_readiness_check_at": self.last_readiness_check_at.isoformat() if self.last_readiness_check_at else None,
+            "last_readiness_check_at": utc_iso(self.last_readiness_check_at),
             "readiness_check_result": self.readiness_check_result,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
-            "accepted_at": self.accepted_at.isoformat() if self.accepted_at else None,
-            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
+            "accepted_at": utc_iso(self.accepted_at),
+            "completed_at": utc_iso(self.completed_at),
         }

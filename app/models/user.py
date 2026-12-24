@@ -4,6 +4,7 @@ from sqlalchemy import Column, String, Boolean, DateTime, Enum as SQLEnum
 from datetime import datetime
 import enum
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class RoleEnum(str, enum.Enum):
@@ -36,6 +37,6 @@ class User(Base):
             "email": self.email,
             "role": self.role.value,
             "is_active": self.is_active,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }

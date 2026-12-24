@@ -3,6 +3,7 @@
 from sqlalchemy import Column, String, DateTime, ForeignKey, Text
 from datetime import datetime
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class EscalationEvent(Base):
@@ -27,5 +28,5 @@ class EscalationEvent(Base):
             "triggered_by": self.triggered_by,
             "reason": self.reason,
             "action_taken": self.action_taken,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_at": utc_iso(self.created_at),
         }

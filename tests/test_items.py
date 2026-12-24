@@ -3,6 +3,8 @@
 import pytest
 from datetime import datetime, timedelta
 
+from tests import helpers
+
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -11,7 +13,7 @@ def _future(days: int = 14) -> str:
 
 
 def _signup_and_login(client, email: str, role: str, password: str = "DoctorPass123!"):
-    client.post("/auth/signup", json={"email": email, "password": password, "role": role})
+    helpers.register(client, email, role, password)
     resp = client.post("/auth/login", json={"email": email, "password": password})
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
@@ -61,11 +63,7 @@ def _add_item(client, headers, handoff_id, assignee_id, item_type="FOLLOW_UP", t
 def test_add_item_to_handoff(client):
     """An authenticated user can add an item to a handoff."""
     creator_headers = _signup_and_login(client, "item_creator1@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee1@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee1@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT1")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 
@@ -82,11 +80,7 @@ def test_add_item_to_handoff(client):
 def test_add_item_all_types(client):
     """Items can be added for each valid item type."""
     creator_headers = _signup_and_login(client, "item_creator2@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee2@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee2@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT2")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 
@@ -100,11 +94,7 @@ def test_add_item_all_types(client):
 def test_add_item_nonexistent_handoff(client):
     """Adding an item to a non-existent handoff returns 404."""
     creator_headers = _signup_and_login(client, "item_creator3@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee3@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee3@example.com", "doctor", "DoctorPass123!")
 
     resp = _add_item(client, creator_headers, "nonexistent-handoff", assignee_id)
     assert resp.status_code == 404
@@ -113,11 +103,7 @@ def test_add_item_nonexistent_handoff(client):
 def test_add_item_nonexistent_assignee(client):
     """Adding an item with a non-existent assignee returns 404."""
     creator_headers = _signup_and_login(client, "item_creator4@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee4@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee4@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT4")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 
@@ -126,9 +112,9 @@ def test_add_item_nonexistent_assignee(client):
 
 
 def test_add_item_unauthenticated(client):
-    """Adding an item without auth returns 403."""
+    """Adding an item without auth returns 401."""
     resp = client.post("/handoffs/some-id/items", json={})
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 # ── list items ────────────────────────────────────────────────────────────────
@@ -136,11 +122,7 @@ def test_add_item_unauthenticated(client):
 def test_list_items_empty(client):
     """Listing items on a new handoff returns an empty list."""
     creator_headers = _signup_and_login(client, "item_creator5@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee5@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee5@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT5")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 
@@ -155,11 +137,7 @@ def test_list_items_empty(client):
 def test_list_items_returns_all(client):
     """Listing items returns all items added to the handoff."""
     creator_headers = _signup_and_login(client, "item_creator6@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee6@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee6@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT6")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 
@@ -178,11 +156,7 @@ def test_list_items_returns_all(client):
 def test_list_items_unauthorized_user_forbidden(client):
     """An unrelated user cannot list items in a handoff."""
     creator_headers = _signup_and_login(client, "item_creator7@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee7@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee7@example.com", "doctor", "DoctorPass123!")
     unrelated_headers = _signup_and_login(client, "item_unrelated7@example.com", "doctor")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT7")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
@@ -196,11 +170,7 @@ def test_list_items_unauthorized_user_forbidden(client):
 def test_get_specific_item(client):
     """Retrieve a specific item by ID within a handoff."""
     creator_headers = _signup_and_login(client, "item_creator8@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee8@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee8@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT8")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
     item_id = _add_item(client, creator_headers, handoff_id, assignee_id,
@@ -215,11 +185,7 @@ def test_get_specific_item(client):
 def test_get_item_not_found(client):
     """Getting a non-existent item returns 404."""
     creator_headers = _signup_and_login(client, "item_creator9@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee9@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee9@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT9")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 
@@ -230,11 +196,7 @@ def test_get_item_not_found(client):
 def test_get_item_wrong_handoff(client):
     """Getting an item with the wrong handoff_id returns 404."""
     creator_headers = _signup_and_login(client, "item_creator10@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee10@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee10@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT10")
     handoff_id_a = _create_handoff(client, creator_headers, patient_id, assignee_id)
     patient_id_b = _create_patient(client, creator_headers, mrn="MRN-IT10B")
@@ -253,11 +215,7 @@ def test_get_item_wrong_handoff(client):
 def test_update_item_status_to_in_progress(client):
     """Update item status from OPEN to IN_PROGRESS."""
     creator_headers = _signup_and_login(client, "item_creator11@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee11@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee11@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT11")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
     item_id = _add_item(client, creator_headers, handoff_id, assignee_id).json()["id"]
@@ -274,11 +232,7 @@ def test_update_item_status_to_in_progress(client):
 def test_update_item_status_to_completed(client):
     """Update item status to COMPLETED sets completed_at timestamp."""
     creator_headers = _signup_and_login(client, "item_creator12@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee12@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee12@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT12")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
     item_id = _add_item(client, creator_headers, handoff_id, assignee_id).json()["id"]
@@ -295,13 +249,9 @@ def test_update_item_status_to_completed(client):
 
 
 def test_update_item_status_invalid(client):
-    """Updating item with an invalid status returns 409."""
+    """An unknown status is an invalid body: 422."""
     creator_headers = _signup_and_login(client, "item_creator13@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee13@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee13@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT13")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
     item_id = _add_item(client, creator_headers, handoff_id, assignee_id).json()["id"]
@@ -311,17 +261,13 @@ def test_update_item_status_invalid(client):
         json={"status": "CANCELLED"},
         headers=creator_headers,
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 422
 
 
 def test_update_item_nonexistent(client):
     """Updating a non-existent item returns 404."""
     creator_headers = _signup_and_login(client, "item_creator14@example.com", "doctor")
-    assignee_signup = client.post(
-        "/auth/signup",
-        json={"email": "item_assignee14@example.com", "password": "DoctorPass123!", "role": "doctor"},
-    )
-    assignee_id = assignee_signup.json()["id"]
+    assignee_id = helpers.register(client, "item_assignee14@example.com", "doctor", "DoctorPass123!")
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT14")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
 

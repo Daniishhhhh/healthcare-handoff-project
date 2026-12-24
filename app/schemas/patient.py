@@ -1,7 +1,7 @@
 """Pydantic schemas for patient operations."""
 
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional
+from typing import List, Optional
 from datetime import date
 
 
@@ -34,3 +34,10 @@ class PatientResponse(BaseModel):
     updated_at: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PatientList(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: List[PatientResponse]

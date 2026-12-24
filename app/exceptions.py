@@ -29,13 +29,13 @@ class BaseAPIException(HTTPException):
 
 
 class ValidationError(BaseAPIException):
-    """400 Bad Request: Input validation failed."""
+    """422 Unprocessable: Input validation failed."""
 
     def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
         super().__init__(
             error_code="VALIDATION_ERROR",
             detail=message,
-            status_code=status.HTTP_400_BAD_REQUEST,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             extra=details,
         )
 
@@ -73,6 +73,17 @@ class Unauthorized(BaseAPIException):
             error_code="UNAUTHORIZED",
             detail=message,
             status_code=status.HTTP_401_UNAUTHORIZED,
+        )
+
+
+class RoleNotSelfAssignable(BaseAPIException):
+    """403 Forbidden: signup cannot hand out this role."""
+
+    def __init__(self, role: str):
+        super().__init__(
+            error_code="ROLE_NOT_SELF_ASSIGNABLE",
+            detail=f"The {role} role cannot be chosen at signup. An admin can assign it.",
+            status_code=status.HTTP_403_FORBIDDEN,
         )
 
 
@@ -115,9 +126,21 @@ class HandoffNotReady(BaseAPIException):
     def __init__(self, failures: list):
         super().__init__(
             error_code="HANDOFF_NOT_READY",
-            detail="Handoff validation failed. Cannot accept.",
+            detail="The handoff is not ready. Fix the listed problems.",
             status_code=status.HTTP_409_CONFLICT,
             extra={"failures": failures},
+        )
+
+
+class OpenItems(BaseAPIException):
+    """409 Conflict: a handoff cannot be completed while tasks are unfinished."""
+
+    def __init__(self, item_ids: list):
+        super().__init__(
+            error_code="OPEN_ITEMS",
+            detail="Complete every item before completing the handoff",
+            status_code=status.HTTP_409_CONFLICT,
+            extra={"item_ids": item_ids},
         )
 
 
@@ -128,5 +151,53 @@ class MRNAlreadyExists(BaseAPIException):
         super().__init__(
             error_code="MRN_ALREADY_EXISTS",
             detail=f"Medical Record Number {mrn} already exists",
+            status_code=status.HTTP_409_CONFLICT,
+        )
+
+
+class VersionConflict(BaseAPIException):
+    """409 Conflict: the record changed since the caller read it."""
+
+    def __init__(self, current_version: Optional[int], handoff_version: Optional[int] = None):
+        details = {"current_version": current_version}
+        if handoff_version is not None:
+            details["handoff_version"] = handoff_version
+        super().__init__(
+            error_code="VERSION_CONFLICT",
+            detail="The record was changed by someone else. Reload and try again.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra=details,
+        )
+
+
+class InvalidReceiver(BaseAPIException):
+    """422: this user cannot take over a handoff."""
+
+    def __init__(self, message: str):
+        super().__init__(
+            error_code="INVALID_RECEIVER",
+            detail=message,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
+
+
+class InvalidAssignee(BaseAPIException):
+    """422: this user cannot be given a task."""
+
+    def __init__(self, message: str):
+        super().__init__(
+            error_code="INVALID_ASSIGNEE",
+            detail=message,
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
+
+
+class LastAdmin(BaseAPIException):
+    """409 Conflict: the change would leave nobody able to administer accounts."""
+
+    def __init__(self):
+        super().__init__(
+            error_code="LAST_ADMIN",
+            detail="The last active admin cannot be demoted or deactivated",
             status_code=status.HTTP_409_CONFLICT,
         )

@@ -3,6 +3,7 @@
 from sqlalchemy import Column, String, Date, DateTime, ForeignKey
 from datetime import datetime
 from app.db.base import Base
+from app.times import utc_iso
 
 
 class Patient(Base):
@@ -28,6 +29,6 @@ class Patient(Base):
             "name": self.name,
             "date_of_birth": self.date_of_birth.isoformat() if self.date_of_birth else None,
             "created_by": self.created_by,
-            "created_at": self.created_at.isoformat() if self.created_at else None,
-            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "created_at": utc_iso(self.created_at),
+            "updated_at": utc_iso(self.updated_at),
         }
