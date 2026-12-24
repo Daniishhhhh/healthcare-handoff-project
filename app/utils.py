@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 from jose import JWTError, jwt
 import bcrypt
+from app.auth.passwords import MAX_PASSWORD_BYTES
 from app.config import settings
 from app.exceptions import Unauthorized
 
@@ -15,8 +16,14 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(password: str, hashed_password: str) -> bool:
-    """Verify a password against its bcrypt hash."""
-    return bcrypt.checkpw(password.encode(), hashed_password.encode())
+    """Verify a password against its bcrypt hash.
+
+    bcrypt reads only the first 72 bytes, so a longer password never matches.
+    It is still checked, so that it costs the same time as any other.
+    """
+    encoded = password.encode()
+    matches = bcrypt.checkpw(encoded[:MAX_PASSWORD_BYTES], hashed_password.encode())
+    return matches and len(encoded) <= MAX_PASSWORD_BYTES
 
 
 def create_access_token(
@@ -55,6 +62,7 @@ def decode_token(token: str) -> str:
             algorithms=[settings.jwt_algorithm],
             options={"require_exp": True, "require_sub": True},
         )
-    except JWTError:
+    # RecursionError: deeply nested JSON in a token nobody has verified yet
+    except (JWTError, RecursionError):
         raise Unauthorized("Invalid or expired token")
     return payload["sub"]

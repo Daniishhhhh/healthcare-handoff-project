@@ -3,6 +3,7 @@
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
 from datetime import datetime
+from app.schemas.common import Id
 from app.times import UtcDatetime
 from app.models.handoff_item import ItemTypeEnum, ItemStatusEnum
 
@@ -13,7 +14,7 @@ class ItemCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=255, description="Item title")
     description: Optional[str] = Field(None, max_length=1000, description="Item description")
     item_type: ItemTypeEnum = Field(..., description="Type of item")
-    assigned_to: str = Field(..., description="User ID to assign item to")
+    assigned_to: Id = Field(..., description="User ID to assign item to")
     due_date: Optional[UtcDatetime] = Field(None, description="Due date for completion")
     expected_version: Optional[int] = Field(None, description="Version of the parent handoff")
 

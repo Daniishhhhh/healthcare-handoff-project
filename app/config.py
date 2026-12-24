@@ -19,6 +19,7 @@ MIN_SECRET_KEY_LENGTH = 32
 # Values that have been published in this repository, so anyone can forge tokens with them.
 PLACEHOLDER_SECRET_KEYS = {
     "change_me_in_production",
+    "your_super_secret_key_change_in_production",
     "your_super_secret_key_change_in_production_12345",
     "replace-with-a-random-string-of-at-least-32-characters",
 }

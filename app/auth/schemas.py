@@ -9,7 +9,7 @@ class SignupRequest(BaseModel):
     """Request body for user signup."""
 
     email: EmailStr = Field(...)
-    password: str = Field(..., min_length=12)
+    password: str = Field(..., min_length=12, max_length=1024)
     role: RoleEnum = Field(RoleEnum.INTERN)
 
     model_config = ConfigDict(json_schema_extra={
@@ -25,7 +25,7 @@ class LoginRequest(BaseModel):
     """Request body for user login."""
 
     email: EmailStr = Field(...)
-    password: str = Field(...)
+    password: str = Field(..., max_length=1024)
 
 
 class UserResponse(BaseModel):
