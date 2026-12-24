@@ -22,7 +22,7 @@ def check(world):
 def diagnose(world, text):
     response = world.client.patch(
         world.url,
-        json=helpers.handoff_body(world.patient_id, world.receiver_id, diagnosis_summary=text),
+        json=helpers.patch_body(world.patient_id, world.receiver_id, diagnosis_summary=text),
         headers=world.sender,
     )
     assert response.status_code == 200, response.text
@@ -54,7 +54,7 @@ def test_vague_phrases_match_whole_words(world, text, phrase):
 
 
 def test_padding_is_not_a_medication_rationale(world):
-    body = helpers.handoff_body(world.patient_id, world.receiver_id)
+    body = helpers.patch_body(world.patient_id, world.receiver_id)
     body["facts"] = [{"kind": "MEDICATION", "payload": {
         "drug": "Amoxicillin", "action": "START", "dose": "500 mg", "reason": "needed needed needed"}}]
     assert world.client.patch(world.url, json=body, headers=world.sender).status_code == 200
@@ -67,7 +67,7 @@ def deactivate_item_owner(file_sessions, world, item_type, priority=None):
     if priority:
         response = world.client.patch(
             world.url,
-            json=helpers.handoff_body(world.patient_id, world.receiver_id, priority=priority),
+            json=helpers.patch_body(world.patient_id, world.receiver_id, priority=priority),
             headers=world.sender,
         )
         assert response.status_code == 200, response.text

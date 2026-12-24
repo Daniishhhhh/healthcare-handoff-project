@@ -1,6 +1,6 @@
 """Pydantic schemas for handoff operations."""
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 from typing import Annotated, Optional, List, Union
 from datetime import datetime
 from app.schemas.common import Id
@@ -8,21 +8,21 @@ from app.times import UtcDatetime
 from app.models.handoff import (
     AllergyStatusEnum, HandoffStatusEnum, HandoffPriorityEnum, IllnessSeverityEnum,
 )
-from app.schemas.common import StrictModel, optional_text, required_text
+from app.schemas.common import StrictModel, optional_text, required_text, trimmed
 from app.schemas.fact import FactList, FactResponse
 
 
-class HandoffCreate(BaseModel):
+class HandoffCreate(StrictModel):
     """Request body for creating a handoff."""
 
     patient_id: Id = Field(..., description="Patient ID")
     assigned_to: Id = Field(..., description="User ID to assign responsibility to")
     priority: HandoffPriorityEnum = Field(HandoffPriorityEnum.MEDIUM, description="Handoff priority")
-    diagnosis_summary: str = Field(..., min_length=1, max_length=500, description="Diagnosis summary")
-    pending_tests: Optional[str] = Field(None, max_length=1000, description="Pending tests/investigations")
-    medication_changes: Optional[str] = Field(None, max_length=1000, description="Medication changes and rationale")
+    diagnosis_summary: trimmed(500, 1) = Field(..., description="Diagnosis summary")
+    pending_tests: Optional[trimmed(1000)] = Field(None, description="Pending tests/investigations")
+    medication_changes: Optional[trimmed(1000)] = Field(None, description="Medication changes and rationale")
     follow_up_deadline: UtcDatetime = Field(..., description="When follow-up must occur")
-    additional_notes: Optional[str] = Field(None, max_length=2000, description="Additional clinical notes")
+    additional_notes: Optional[trimmed(2000)] = Field(None, description="Additional clinical notes")
 
     illness_severity: Optional[IllnessSeverityEnum] = None
     allergy_status: AllergyStatusEnum = AllergyStatusEnum.UNKNOWN
@@ -35,8 +35,7 @@ class HandoffCreate(BaseModel):
             raise ValueError("Follow-up deadline must be in the future")
         return v
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "patient_id": "uuid-123",
                 "assigned_to": "uuid-456",
@@ -47,10 +46,10 @@ class HandoffCreate(BaseModel):
                 "follow_up_deadline": "2025-01-22T17:00:00",
                 "additional_notes": "Patient reports SOB improving"
             }
-        }
+        })
 
 
-class HandoffPatch(BaseModel):
+class HandoffPatch(StrictModel):
     """Request body of PATCH /handoffs/{id}.
 
     A field that is left out is kept. An explicit null clears an optional field
@@ -59,11 +58,11 @@ class HandoffPatch(BaseModel):
 
     assigned_to: Optional[Id] = None
     priority: Optional[HandoffPriorityEnum] = None
-    diagnosis_summary: Optional[str] = Field(None, min_length=1, max_length=500)
-    pending_tests: Optional[str] = Field(None, max_length=1000)
-    medication_changes: Optional[str] = Field(None, max_length=1000)
+    diagnosis_summary: Optional[trimmed(500, 1)] = None
+    pending_tests: Optional[trimmed(1000)] = None
+    medication_changes: Optional[trimmed(1000)] = None
     follow_up_deadline: Optional[UtcDatetime] = None
-    additional_notes: Optional[str] = Field(None, max_length=2000)
+    additional_notes: Optional[trimmed(2000)] = None
     illness_severity: Optional[IllnessSeverityEnum] = None
     allergy_status: Optional[AllergyStatusEnum] = None
     facts: Optional[FactList] = None
@@ -86,7 +85,7 @@ class HandoffPatch(BaseModel):
         return v
 
 
-class VersionedRequest(BaseModel):
+class VersionedRequest(StrictModel):
     """Optional body of mutating calls that carry no other data."""
 
     expected_version: Optional[int] = None

@@ -53,7 +53,6 @@ def _add_item(client, headers, handoff_id, assignee_id, item_type="FOLLOW_UP", t
             "title": title,
             "description": "Please schedule follow-up appointment.",
             "item_type": item_type,
-            "assigned_to": assignee_id,
             "due_date": _future(),
         },
         headers=headers,

@@ -10,7 +10,10 @@ Shared by the backend and web lanes. Change it here first, then in code.
 ## Conventions
 - Times: stored as naive UTC. Requests may send any ISO 8601 offset; the server converts to UTC. A value with no offset is read as UTC. **Every datetime in a response ends in `Z`.** The web app converts `datetime-local` values with `new Date(v).toISOString()`.
 - Errors: `{"error": CODE, "message": text, "details"?: object}`.
-  401 = not signed in, invalid token, or inactive user. 403 = signed in but not allowed. 404 = not found. 409 = state or version conflict. 422 = invalid body.
+  401 = not signed in, invalid token, or inactive user. 403 = signed in but not allowed. 404 = not found. 409 = state or version conflict. 422 = invalid body. 413 `REQUEST_TOO_LARGE` = a body over 1,000,000 bytes (`MAX_BODY_BYTES`).
+- A field the call does not take is 422, on patients, handoffs (also their action bodies), tasks and checks. Spaces around a text are dropped, and do not make it new content. A text made only of combining marks has no visible character.
+- Abuse limits, counted per server process: after 10 failed logins for one account from one address, or 50 from one address, within 5 minutes, and after 20 signups from one address within an hour, the answer is 429 `TOO_MANY_ATTEMPTS` with `Retry-After`.
+- `/docs`, `/redoc` and `/openapi.json` exist only in development (`DEBUG=True` or a SQLite database).
 - Lists: `{"total": int, "limit": int, "offset": int, "items": [...]}`; query `limit` (1-100, default 50), `offset` (0 to 2^63-1).
 - Concurrency: handoffs and items carry an integer `version`. Every write is compare-and-swap. Mutating bodies accept optional `expected_version`; if it is stale the answer is 409 `VERSION_CONFLICT` with `details.current_version`. Any change to an item also bumps its parent handoff's version.
 

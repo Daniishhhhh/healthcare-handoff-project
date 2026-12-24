@@ -194,7 +194,6 @@ def test_update_handoff_by_creator(client):
     resp = client.patch(
         f"/handoffs/{handoff_id}",
         json={
-            "patient_id": patient_id,
             "assigned_to": assignee_id,
             "priority": "HIGH",
             "diagnosis_summary": "Updated diagnosis summary here",
@@ -218,7 +217,6 @@ def test_update_handoff_by_non_creator_forbidden(client):
     resp = client.patch(
         f"/handoffs/{handoff_id}",
         json={
-            "patient_id": patient_id,
             "assigned_to": assignee_id,
             "priority": "LOW",
             "diagnosis_summary": "Attempt to hijack",

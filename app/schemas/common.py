@@ -19,6 +19,12 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def trimmed(max_length: int, min_length: int = 0):
+    """Without the spaces around it, which are no new content."""
+    return Annotated[str, StringConstraints(
+        strip_whitespace=True, min_length=min_length, max_length=max_length)]
+
+
 def required_text(max_length: int, min_length: int = 1):
     def enough_to_read(value: str) -> str:
         if visible_length(value) < min_length:

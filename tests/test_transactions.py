@@ -88,7 +88,7 @@ def test_update_handoff_rolls_back(file_sessions, world, break_audit):
     break_audit()
     response = world.client.patch(
         world.url,
-        json=helpers.handoff_body(world.patient_id, world.receiver_id, additional_notes="changed"),
+        json=helpers.patch_body(world.patient_id, world.receiver_id, additional_notes="changed"),
         headers=world.sender,
     )
     assert response.status_code == 500

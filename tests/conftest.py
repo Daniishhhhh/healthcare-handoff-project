@@ -16,8 +16,17 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
+from app.auth import routes as auth_routes  # noqa: E402
 from app.db.database import get_db, make_engine  # noqa: E402
 from tests import helpers  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_throttles():
+    """Every test calls from the same address."""
+    for window in (auth_routes.login_failures, auth_routes.address_failures,
+                   auth_routes.signups):
+        window.clear()
 
 
 @pytest.fixture

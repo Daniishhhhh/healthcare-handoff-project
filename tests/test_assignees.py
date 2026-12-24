@@ -25,7 +25,7 @@ def create(world, receiver_id):
 
 
 def update(world, receiver_id):
-    body = helpers.handoff_body(world.patient_id, receiver_id)
+    body = helpers.patch_body(world.patient_id, receiver_id)
     return world.client.patch(world.url, json=body, headers=world.sender)
 
 

@@ -18,17 +18,18 @@ from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
 from app.dependencies import get_current_user, require_role, CurrentUser
 from app.schemas.handoff import ReassignRequest, VersionedRequest
 from app.schemas.item import DecisionRequest, ItemCreate, ItemResponse, ReplyRequest
+from app.schemas.common import StrictModel, trimmed
 from app.services.handoff_service import HandoffService
 
 router = APIRouter(prefix="/handoffs", tags=["items"])
 
 
-class ItemPatch(BaseModel):
+class ItemPatch(StrictModel):
     """Body of PATCH item. A field that is left out is kept."""
 
     status: Optional[ItemStatusEnum] = None
-    title: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = Field(None, max_length=1000)
+    title: Optional[trimmed(255, 1)] = None
+    description: Optional[trimmed(1000)] = None
     item_type: Optional[ItemTypeEnum] = None
     due_date: Optional[UtcDatetime] = None
     expected_version: Optional[int] = None

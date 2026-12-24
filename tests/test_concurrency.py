@@ -143,7 +143,7 @@ def test_item_changes_bump_both_versions(world):
 
 def mutations(world, item_id, version):
     """(method, url, body, headers) for every mutating call on a handoff."""
-    update = helpers.handoff_body(world.patient_id, world.receiver_id)
+    update = helpers.patch_body(world.patient_id, world.receiver_id)
     return [
         ("patch", world.url, update, world.sender),
         ("post", f"{world.url}/submit", {}, world.sender),

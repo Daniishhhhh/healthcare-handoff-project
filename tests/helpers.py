@@ -70,6 +70,13 @@ def handoff_body(patient_id: str, assignee_id: str, **extra) -> dict:
     }
 
 
+def patch_body(patient_id: str, assignee_id: str, **extra) -> dict:
+    """The fields of handoff_body that PATCH takes: a handoff keeps its patient."""
+    body = handoff_body(patient_id, assignee_id, **extra)
+    del body["patient_id"]
+    return body
+
+
 def item_body(**extra) -> dict:
     return {"title": "Follow up", "item_type": "FOLLOW_UP", **extra}
 

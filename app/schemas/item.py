@@ -5,14 +5,14 @@ from typing import Optional
 from datetime import datetime
 from app.times import UtcDatetime
 from app.models.handoff_item import DecisionEnum, ItemTypeEnum, ItemStatusEnum
-from app.schemas.common import StrictModel, optional_text, required_text
+from app.schemas.common import StrictModel, optional_text, required_text, trimmed
 
 
-class ItemCreate(BaseModel):
+class ItemCreate(StrictModel):
     """Request body for creating an item."""
 
-    title: str = Field(..., min_length=1, max_length=255, description="Item title")
-    description: Optional[str] = Field(None, max_length=1000, description="Item description")
+    title: trimmed(255, 1) = Field(..., description="Item title")
+    description: Optional[trimmed(1000)] = Field(None, description="Item description")
     item_type: ItemTypeEnum = Field(..., description="Type of item")
     due_date: Optional[UtcDatetime] = Field(None, description="Due date for completion")
     expected_version: Optional[int] = Field(None, description="Version of the parent handoff")
@@ -24,15 +24,14 @@ class ItemCreate(BaseModel):
             raise ValueError("Due date must be in the future")
         return v
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(extra="forbid", json_schema_extra={
             "example": {
                 "title": "Order chest X-ray",
                 "description": "Confirm resolution of infiltrate",
                 "item_type": "LAB_TEST",
                 "due_date": "2025-01-17T12:00:00"
             }
-        }
+        })
 
 
 class DecisionRequest(StrictModel):

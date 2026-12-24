@@ -40,6 +40,18 @@ class ValidationError(BaseAPIException):
         )
 
 
+class TooManyAttempts(BaseAPIException):
+    """429: wait before trying again."""
+
+    def __init__(self, retry_after: int):
+        super().__init__(
+            error_code="TOO_MANY_ATTEMPTS",
+            detail="Too many attempts. Wait a few minutes and try again.",
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+        self.headers = {"Retry-After": str(retry_after)}
+
+
 class ResourceNotFound(BaseAPIException):
     """404 Not Found: Resource does not exist."""
 

@@ -197,7 +197,7 @@ def body(method: str, path: str, scene: Scene):
         ("POST", "/auth/login"): {"email": "sender@example.com", "password": helpers.PASSWORD},
         ("POST", "/patients"): helpers.patient_body("MRN-M2"),
         ("POST", "/handoffs"): handoff,
-        ("PATCH", H): handoff,
+        ("PATCH", H): {k: v for k, v in handoff.items() if k != "patient_id"},
         ("POST", H + "/escalate"): {"reason": "Condition changed"},
         ("POST", H + "/resolve-escalation"): {"action_taken": "Reviewed"},
         ("POST", H + "/items"): helpers.item_body(),
