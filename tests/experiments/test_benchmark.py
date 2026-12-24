@@ -13,7 +13,7 @@ from experiments.benchmark import gates, score
 from experiments.benchmark.classes import NO_ORIGINAL_COLUMN, NOT_REPRESENTABLE, TARGETED_BY
 from experiments.benchmark.generator import VARIANTS
 from experiments.benchmark.matching import LIST_KIND, canonical, matches
-from experiments.stats import MASTER_SEED
+from experiments.stats import MASTER_SEED, ROOT
 
 F = gates.finding
 
@@ -104,7 +104,7 @@ def test_targeted_codes_are_rules_of_the_gate():
 def test_scoring_separates_blocks_warnings_and_unrelated_blocks():
     clean, faulty = copy.deepcopy(CASE), labelled("dose_missing", "facts[m1].dose", "missing_fact")
     wrong = [F("c", "BLOCK", "summary")]
-    assert score.score_case(clean, wrong) == {"blocked": True, "warned": False}
+    assert score.score_case(clean, wrong) == {"blocked": True, "warned": False, "codes": ["c"]}
     miss = score.score_case(faulty, wrong)
     assert miss["unrelated_block"] and not miss["caught"]
     warned = score.score_case(faulty, wrong + [F("c", "WARN", "facts[m1].dose")])
@@ -119,6 +119,61 @@ def test_scoring_separates_blocks_warnings_and_unrelated_blocks():
     assert summary["clean_by_token"]["PRN"]["false_block"]["n"] == 1
     # one caught fault and one clean case flagged
     assert (summary["precision"]["any_finding"]["k"], summary["precision"]["any_finding"]["n"]) == (1, 2)
+
+
+def test_precision_is_also_given_over_every_flagged_case():
+    clean, faulty = copy.deepcopy(CASE), labelled("dose_missing", "facts[m1].dose", "missing_fact")
+    cases = [clean, faulty, faulty]
+    results = [score.score_case(clean, [F("c", "BLOCK", "summary")]),
+               score.score_case(faulty, [F("c", "BLOCK", "summary")]),
+               score.score_case(faulty, [F("c", "BLOCK", "facts[m1].dose")])]
+    summary = score.summarise(cases, results)
+    # the registered figure leaves out the faulty case blocked only on another field
+    assert (summary["precision"]["block"]["k"], summary["precision"]["block"]["n"]) == (1, 2)
+    every = summary["precision_all_flagged"]["block"]
+    assert (every["k"], every["n"]) == (1, 3)
+
+
+def test_a_block_on_the_linked_field_is_counted_among_the_other_blocks():
+    case = labelled("none_known_but_allergy_listed", "allergy_status", "contradiction")
+    result = score.score_case(case, [F("c", "BLOCK", "facts[a1].substance")])
+    row = score.summarise([case], [result])["recall"]["all"]
+    assert row["unrelated_block"]["k"] == 1
+    assert (row["unrelated_block_on_linked_field"]["k"],
+            row["unrelated_block_on_linked_field"]["n"]) == (1, 1)
+
+
+def verdict_report():
+    """One clean case both arms warn on, and one fault only the new arm catches, by a rule
+    that no one wrote for it."""
+    clean = copy.deepcopy(CASE)
+    fault = labelled("dose_ten_times_too_high", "facts[m1].dose", "contradiction")
+    assert "dose_ten_times_too_high" not in TARGETED_BY
+
+    def new(case):
+        return [F("NOISY", "WARN", "facts[m1].dose")]
+
+    arms = {"original": lambda case: [], "new_gate": new}
+    results = {name: [score.score_case(c, gate(c)) for c in (clean, fault)]
+               for name, gate in arms.items()}
+    return {"stub": False, "cases": 2, "clean": 1, "faulty": 1,
+            "gate": {"gate_commit": "x", "frozen_gate_commit": "x", "matches_frozen_gate": True,
+                     "gate_sha256": "0" * 64},
+            "arms": {n: score.summarise([clean, fault], r) for n, r in results.items()}}
+
+
+def test_the_text_states_the_verdicts():
+    text = score.markdown(verdict_report())
+    assert "**H1 fails.**" not in text and "**H1 holds.**" in text
+    assert "**H2 fails on both parts.**" in text and "a tie (0/1 against 0/1)" in text
+    assert "Most of this is one noisy rule, NOISY: without it 0/1" in text
+
+
+def test_the_committed_e1_result_still_renders():
+    data = json.loads((ROOT / "experiments" / "results" / "e1.json").read_text(encoding="utf-8"))
+    text = score.markdown(data)
+    assert "**H1 holds.**" in text and "538/600 (89.7%)" in text
+    assert "blocked, but not on the labelled field" in text
 
 
 def test_gates_never_see_the_label():

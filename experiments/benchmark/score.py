@@ -12,7 +12,7 @@ import argparse
 import hashlib
 import json
 import subprocess
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from experiments.benchmark import gates
@@ -32,11 +32,15 @@ GATE_FILES = ("app/domain/gate.py", "app/domain/types.py")
 def score_case(case: dict, findings: list) -> dict:
     """What one arm did on one case."""
     levels = {f["level"] for f in findings}
-    result = {"blocked": "BLOCK" in levels, "warned": "WARN" in levels}
+    result = {"blocked": "BLOCK" in levels, "warned": "WARN" in levels,
+              "codes": sorted({f["code"] for f in findings})}
     if case["label"]["fault_type"] is None:
         return result
     for name, linked in (("", False), ("linked_", True)):
-        hits = {f["level"] for f in findings if matches(f, case, linked)}
+        matched = [f for f in findings if matches(f, case, linked)]
+        hits = {f["level"] for f in matched}
+        if not linked:
+            result["caught_by"] = sorted({f["code"] for f in matched})
         result[name + "caught"] = bool(hits)
         result[name + "by_block"] = "BLOCK" in hits
         result[name + "by_warn_only"] = bool(hits) and "BLOCK" not in hits
@@ -46,9 +50,27 @@ def score_case(case: dict, findings: list) -> dict:
 
 def _recall(rows: list) -> dict:
     n = len(rows)
-    return {key: rate(sum(r[field] for r in rows), n) for key, field in (
+    counts = {key: rate(sum(r[field] for r in rows), n) for key, field in (
         ("caught", "caught"), ("by_block", "by_block"), ("by_warn_only", "by_warn_only"),
         ("caught_linked", "linked_caught"), ("unrelated_block", "unrelated_block"))}
+    unrelated = [r for r in rows if r["unrelated_block"]]
+    counts["unrelated_block_on_linked_field"] = rate(
+        sum(r["linked_by_block"] for r in unrelated), len(unrelated))
+    return counts
+
+
+def _leading_rule(unplanned: list, clean: list) -> dict:
+    """EXPLORATORY. The rule behind most catches on variants no rule was written for, how
+    often it fires on clean cases, and what is still caught without it."""
+    catches = Counter(code for r in unplanned for code in r["caught_by"])
+    if not catches:
+        return None
+    code = min(catches, key=lambda c: (-catches[c], c))
+    return {"code": code,
+            "catches": rate(catches[code], len(unplanned)),
+            "fires_on_clean": rate(sum(code in r["codes"] for r in clean), len(clean)),
+            "caught_without_it": rate(sum(any(c != code for c in r["caught_by"])
+                                          for r in unplanned), len(unplanned))}
 
 
 def summarise(cases: list, results: list) -> dict:
@@ -72,13 +94,14 @@ def summarise(cases: list, results: list) -> dict:
         return {"false_block": rate(sum(r["blocked"] for r in rows), len(rows)),
                 "false_warning": rate(sum(r["warned"] for r in rows), len(rows))}
 
-    precision = {}
+    precision, all_flagged = {}, {}
     for name, hit, flagged in (
             ("block", "by_block", lambda r: r["blocked"]),
             ("any_finding", "caught", lambda r: r["blocked"] or r["warned"])):
         true = sum(r[hit] for _, r in faulty)
         false = sum(flagged(r) for _, r in clean)
         precision[name] = rate(true, true + false)
+        all_flagged[name] = rate(true, false + sum(flagged(r) for _, r in faulty))
 
     return {
         "recall": {
@@ -92,6 +115,10 @@ def summarise(cases: list, results: list) -> dict:
         "by_type": {k: _recall(v) for k, v in sorted(by_type.items())},
         "by_variant": {k: _recall(v) for k, v in sorted(by_variant.items())},
         "precision": precision,
+        "precision_all_flagged": all_flagged,
+        "leading_rule_no_rule_written": _leading_rule(
+            [r for label, r in faulty if label["variant"] not in TARGETED_BY],
+            [r for _, r in clean]),
         "clean": false_rates([r for _, r in clean]),
         "clean_by_token": {k: false_rates(v) for k, v in sorted(token.items())},
     }
@@ -143,6 +170,52 @@ def gate_identity() -> dict:
             "original_commit": gates.ORIGINAL_COMMIT}
 
 
+def _leading_text(lead: dict) -> str:
+    without = lead["caught_without_it"]
+    return (f"**Exploratory, not registered.** {lead['catches']['k']} of the arm 3 catches in "
+            f"this table come from one rule, {lead['code']}, which also fires on "
+            f"{lead['fires_on_clean']['k']}/{lead['fires_on_clean']['n']} clean cases. Without "
+            f"it arm 3 catches {without['k']}/{without['n']}.")
+
+
+def _verdicts(report: dict) -> list:
+    """What the registered questions came to, worked out from the counts."""
+    arms = report["arms"]
+    if report["stub"] or not {"original", "new_gate"} <= set(arms):
+        return []
+    old, new = arms["original"], arms["new_gate"]
+
+    def count(r):
+        return f"{r['k']}/{r['n']}"
+
+    h1_new = new["recall"]["representable"]["caught"]
+    h1_old = old["recall"]["representable"]["caught"]
+    block_new, block_old = new["clean"]["false_block"], old["clean"]["false_block"]
+    warn = new["clean"]["false_warning"]
+    fewer, under = block_new["k"] < block_old["k"], warn["rate"] < 0.10
+    tie = block_new["k"] == block_old["k"]
+    h2 = ("holds" if fewer and under else
+          "fails on both parts" if not fewer and not under else "fails on one part")
+    q1 = new["recall"]["no_rule_written"]["caught"]
+    lines = ["### Verdicts on the registered questions", "",
+             f"- **H1 {'holds' if h1_new['k'] > h1_old['k'] else 'fails'}.** On faults the "
+             f"original can represent, the new gate caught {count(h1_new)} and the original "
+             f"rules {count(h1_old)} (strict matching).",
+             f"- **H2 {h2}.** Fewer false blocks: {'yes' if fewer else 'no'}"
+             f"{', a tie' if tie else ''} ({count(block_new)} against {count(block_old)}). "
+             f"False warnings below 10%: {'yes' if under else 'no'}, {count(warn)} "
+             f"({warn['rate']:.1%}).",
+             f"- **Q1.** On variants that no rule was written for, the new gate caught "
+             f"{count(q1)} ({q1['rate']:.1%})."]
+    lead = new.get("leading_rule_no_rule_written")
+    if lead:
+        noisy = "one noisy rule" if lead["fires_on_clean"]["rate"] > 0.5 else "one rule"
+        lines[-1] += (f" Most of this is {noisy}, {lead['code']}: without it "
+                      f"{count(lead['caught_without_it'])} (exploratory)."
+                      if lead["catches"]["k"] > q1["k"] / 2 else "")
+    return lines + [""]
+
+
 def markdown(report: dict) -> str:
     arms = report["arms"]
     names = [a for a in ARMS if a in arms]
@@ -168,28 +241,50 @@ def markdown(report: dict) -> str:
               f"{report['gate']['gate_sha256'][:16]}. Intervals are 95% Wilson; they describe "
               "this generator only.", ""]
 
+    lines += _verdicts(report)
+
     def recall_rows(group):
         return [(label, lambda a, key=key: a["recall"][group][key]) for label, key in (
             ("caught", "caught"), ("caught by a block", "by_block"),
             ("caught by warnings only", "by_warn_only"),
             ("caught, linked fields", "caught_linked"),
-            ("not caught but blocked for something else", "unrelated_block"))]
+            ("blocked, but not on the labelled field", "unrelated_block"))]
 
     per_arm("Q1. Variants that no rule was written for", recall_rows("no_rule_written"))
+    lead = arms.get("new_gate", {}).get("leading_rule_no_rule_written")
+    if lead:
+        lines.extend([_leading_text(lead), ""])
     per_arm("Variants that a rule was written for", recall_rows("rule_written"))
     per_arm("Recall, all faults", recall_rows("all"))
     per_arm("Recall, faults the original can represent (H1)", recall_rows("representable"))
     per_arm("Sensitivity: also without dose, route and frequency faults",
             recall_rows("representable_with_a_column"))
-    per_arm("Clean cases (H2) and precision", [
+    rows = [
         ("false block", lambda a: a["clean"]["false_block"]),
         ("false warning", lambda a: a["clean"]["false_warning"]),
         ("precision, blocks", lambda a: a["precision"]["block"]),
-        ("precision, any finding", lambda a: a["precision"]["any_finding"])])
+        ("precision, any finding", lambda a: a["precision"]["any_finding"])]
+    every = all("precision_all_flagged" in arms[a] for a in names)
+    if every:
+        rows += [(f"precision over every flagged case, {label}",
+                  lambda a, key=key: a["precision_all_flagged"][key])
+                 for label, key in (("blocks", "block"), ("any finding", "any_finding"))]
+    per_arm("Clean cases (H2) and precision", rows)
     lines += ["Precision is by case: caught faulty cases over those plus clean cases flagged. "
               "It depends on the 1,200 to 600 mix and is not a real-world figure. The original "
               "warns about every open item, which drives its false-warning rate. Arm 4 has the "
               "findings of arm 3 by design: a check cannot ask about what was never written.", ""]
+    if every:
+        lines += ["The first two precision rows leave out faulty cases that were flagged, but "
+                  "only on another field. The rows \"over every flagged case\" count them in "
+                  "the denominator.", ""]
+    other = arms.get("new_gate", {}).get("recall", {}).get("all", {}).get(
+        "unrelated_block_on_linked_field")
+    if other:
+        lines += [f"\"Blocked, but not on the labelled field\": in arm 3, {other['k']} of "
+                  f"these {other['n']} cases have their block on the linked field, the other "
+                  "end of the same fault (an allergy and the drug that conflicts with it). "
+                  "The registered primary metric stays the strict one.", ""]
     if "check_asks_about_the_faulty_record" in report:
         lines += ["Faulty cases whose faulty record the check would ask about (not a catch): "
                   f"{show(report['check_asks_about_the_faulty_record'])}.", ""]

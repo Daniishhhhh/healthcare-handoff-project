@@ -46,11 +46,14 @@ def ablate(cases: list, findings: list) -> dict:
 
     fires = Counter(code for f in clean for code in {x["code"] for x in f})
     catches = Counter(code for c, f in faulty for code in {x["code"] for x in f if matches(x, c)})
+    linked = Counter(code for c, f in faulty
+                     for code in {x["code"] for x in f if matches(x, c, linked=True)})
     lucky = Counter(code for c, f in unplanned
                     for code in {x["code"] for x in f if matches(x, c)})
     codes = sorted({x["code"] for f in findings for x in f}, key=lambda k: (-fires[k], k))
     return {"all_rules": scored(None), "rules": {
         code: {"fires_on_clean": rate(fires[code], len(clean)), "catches": catches[code],
+               "catches_linked": linked[code],
                "catches_no_rule_written": lucky[code], "without_it": scored(code)}
         for code in codes}}
 
@@ -59,19 +62,24 @@ def markdown(report: dict) -> str:
     lines = ["## E1, exploratory: what each rule contributes", "",
              "**Written after the official results were seen.** It explains them and is not a "
              "test of a better gate. Same cases, same frozen gate; one rule's findings are "
-             "left out at a time.", ""]
+             "left out at a time.", "",
+             "All counts of caught faults are strict matches only (the finding is on the "
+             "labelled field), except the column \"with linked fields\". A rule that blocks "
+             "the other end of a two-ended fault, as DRUG_ALLERGY does, can show 0 strict "
+             "catches and still stop the handoff.", ""]
     for arm, title in (("new_gate", "New gate"), ("original", "Original rules")):
         whole = report["arms"][arm]["all_rules"]
         lines += [f"### {title}", "",
-                  "| rule | fires on clean cases | faults caught | of those, on variants no rule "
-                  "was written for | without it: caught | without it: false warning |",
-                  "|---|---|---|---|---|---|",
-                  f"| (all rules) | - | {whole['caught']['k']} | "
+                  "| rule | fires on clean cases | faults caught | with linked fields | of those "
+                  "caught, on variants no rule was written for | without it: caught | without "
+                  "it: false warning |",
+                  "|---|---|---|---|---|---|---|",
+                  f"| (all rules) | - | {whole['caught']['k']} | - | "
                   f"{whole['caught_no_rule_written']['k']} | {show(whole['caught'])} | "
                   f"{show(whole['false_warning'])} |"]
         for code, row in report["arms"][arm]["rules"].items():
             lines.append(f"| {code} | {show(row['fires_on_clean'])} | {row['catches']} | "
-                         f"{row['catches_no_rule_written']} | {show(row['without_it']['caught'])}"
+                         f"{row.get('catches_linked', '-')} | {row['catches_no_rule_written']} | {show(row['without_it']['caught'])}"
                          f" | {show(row['without_it']['false_warning'])} |")
         lines.append("")
     return "\n".join(lines)
