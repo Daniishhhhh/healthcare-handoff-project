@@ -111,3 +111,45 @@ def test_an_override_is_not_a_passed_check(world):
     accepted = post(world, "accept", world.receiver,
                     {"override": True, "reason": "Emergency, no time to read"})
     assert accepted["check"]["passed"] is False
+
+
+OVERRIDE = {"override": True, "reason": "Emergency, no time to read"}
+
+
+@pytest.mark.parametrize("resolve", [True, False], ids=["resolved", "from ESCALATED"])
+def test_an_override_after_a_used_pass_is_not_a_passed_check(world, resolve):
+    """The used check of the earlier accept is still on record for the same content."""
+    world.accept()
+    post(world, "escalate", world.sender, {"reason": "Condition worsening"})
+    if resolve:
+        post(world, "resolve-escalation", world.sender, {"action_taken": "Reviewed"})
+
+    accepted = post(world, "accept", world.receiver, OVERRIDE)
+
+    assert "CHECK_REQUIRED" in accepted["override"]["skipped"]
+    assert accepted["check"]["passed"] is False
+    assert both(world)["check"]["passed"] is False
+
+
+def test_an_override_that_used_a_passed_check_counts_it(world):
+    world.add_item()  # left undecided, so only an override can accept
+    world.submit()
+    helpers.add_check(world.client, world.handoff_id)
+
+    accepted = post(world, "accept", world.receiver, OVERRIDE)
+
+    assert accepted["override"]["skipped"] == ["UNDECIDED_TASKS"]
+    assert accepted["check"]["passed"] is True
+
+
+def test_an_earlier_override_does_not_spoil_a_later_checked_accept(world):
+    world.submit()
+    post(world, "accept", world.receiver, OVERRIDE)
+    post(world, "escalate", world.sender, {"reason": "Condition worsening"})
+    post(world, "resolve-escalation", world.sender, {"action_taken": "Reviewed"})
+    helpers.add_check(world.client, world.handoff_id)
+
+    accepted = post(world, "accept", world.receiver)
+
+    assert accepted["override"] is not None
+    assert accepted["check"]["passed"] is True

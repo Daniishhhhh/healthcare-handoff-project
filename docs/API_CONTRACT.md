@@ -102,7 +102,7 @@ An item moves freely between the three statuses while its handoff is not COMPLET
 `override: {reason, at, skipped: [...]} | null` (the last override; it stays after later accepts and returns),
 `returned: {reason, at, by_email} | null` (the latest return, only while DRAFT),
 `escalation: {reason, action_taken, at, by_email} | null` (the latest escalation, only while ESCALATED; `action_taken` is the text recorded with the escalation itself, not the one of resolving it, and may be null; `by_email` is null when the system escalated).
-- `check.passed` is true after a passed check on the current content, also once the accept has used it up, for as long as the handoff stays accepted (`accepted_at` set). Resolving an escalation clears `accepted_at`: `passed` is then false and a new check is needed.
+- `check.passed` is true after a passed check on the current content, also once the accept has used it up, for as long as the handoff stays accepted (`accepted_at` set), except when the present accept is an override that skipped the check. Resolving an escalation clears `accepted_at`: `passed` is then false and a new check is needed.
 - `returned` and `escalation`, like every other field, are not in the reduced entry of a receiver with an open check.
 - `POST /handoffs` and `PATCH /handoffs/{id}` (sender, DRAFT) accept `illness_severity`, `allergy_status` and `facts: [{kind, payload}]`. Sending `facts` replaces the whole list.
 - Access: sender, receiver, `responsible_id`, admin.

@@ -38,6 +38,7 @@ from app.schemas.check import (
 from app.schemas.handoff import CheckSummary
 from app.services.audit_service import AuditService
 from app.services.views import handoff_view
+from app.times import to_naive_utc
 
 PENDING_REVIEW = HandoffStatusEnum.PENDING_REVIEW
 LIVE = (CheckStatusEnum.OPEN, CheckStatusEnum.PASSED)
@@ -46,12 +47,17 @@ LIVE = (CheckStatusEnum.OPEN, CheckStatusEnum.PASSED)
 def was_passed(handoff: Handoff, statuses: list) -> bool:
     """What "check.passed" says, from the statuses of the checks on the current content.
 
-    A used pass counts while the handoff it opened stays accepted. After an escalation is
-    resolved the receiver accepts again and needs a new one.
+    A used pass counts while the handoff stays accepted, unless the present accept was an
+    override that had none: the used check of an earlier accept is still on record then.
+    After an escalation is resolved the receiver accepts again and needs a new one.
     """
     if CheckStatusEnum.PASSED in statuses:
         return True
-    return handoff.accepted_at is not None and CheckStatusEnum.CONSUMED in statuses
+    if handoff.accepted_at is None or CheckStatusEnum.CONSUMED not in statuses:
+        return False
+    override = handoff.override  # the last one, which may be older than the present accept
+    return not (override and "CHECK_REQUIRED" in override["skipped"]
+                and to_naive_utc(datetime.fromisoformat(override["at"])) >= handoff.accepted_at)
 
 
 class CheckService:
