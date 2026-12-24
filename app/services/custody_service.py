@@ -29,17 +29,7 @@ from app.models.handoff_item import (
 from app.models.user import RoleEnum, User
 from app.repositories.item_repo import HandoffItemRepository
 from app.services.audit_service import AuditService
-
-
-def check_service(db: Session):
-    """The receiver check service, or None while it is not there: then no check ever passes."""
-    try:
-        from app.services.check_service import CheckService
-    except ModuleNotFoundError as missing:
-        if missing.name != "app.services.check_service":
-            raise
-        return None
-    return CheckService(db)
+from app.services.check_service import CheckService
 
 
 def refusal(rejected: custody.Rejected) -> Exception:
@@ -96,9 +86,7 @@ class CustodyService:
                 frozenset(r.id for r in rows if r.role == RoleEnum.ADMIN))
 
     def _check(self, handoff: Handoff) -> Optional[custody.Check]:
-        checks = check_service(self.db)
-        if checks is None:
-            return None
+        checks = CheckService(self.db)
         receiver = handoff.assigned_to
         if checks.open_check_id(handoff.id, receiver) is not None:
             status = custody.CHECK_OPEN
@@ -176,7 +164,7 @@ class CustodyService:
         """Runs before the handoff changes: the check service matches on its content."""
         if before.check is None or state.check == before.check:
             return
-        checks = check_service(self.db)
+        checks = CheckService(self.db)
         if state.check.status == custody.CHECK_CONSUMED:
             if not checks.consume_passed(handoff, state.receiver):
                 raise CheckRequired()  # used or voided since it was read

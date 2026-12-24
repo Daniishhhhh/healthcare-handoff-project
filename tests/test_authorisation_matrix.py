@@ -16,6 +16,7 @@ from app.models.handoff import Handoff, HandoffPriorityEnum, HandoffStatusEnum
 from app.models.handoff_item import HandoffItem, ItemStatusEnum, ItemTypeEnum
 from app.models.patient import Patient
 from app.models.user import RoleEnum, User
+from app.services.check_service import CheckService
 from app.utils import create_access_token, hash_password
 from tests import helpers
 
@@ -110,6 +111,12 @@ class Scene:
         db.query(User).filter(User.id == self.ids["inactive_user"]).update({"is_active": False})
         db.commit()
 
+    def open_check(self, db):
+        """The receiver's own OPEN check, made by the service."""
+        check = CheckService(db).start(db.get(Handoff, "handoff-1"), self.ids["receiver"])
+        db.commit()
+        return check
+
     def headers(self, actor: str) -> dict:
         if actor == "anonymous":
             return {}
@@ -137,6 +144,7 @@ ESCALATED = HandoffStatusEnum.ESCALATED
 
 H = "/handoffs/{handoff_id}"
 I = H + "/items/{item_id}"
+C = "/checks/{check_id}"
 
 #                                        anon  intern doctor sender recv  item  admin inactive
 MATRIX = {
@@ -170,6 +178,12 @@ MATRIX = {
     ("POST", I + "/propose"):            (row(401, 403, 403, 403, 403, 200, 403, 401), ACCEPTED),
     ("POST", I + "/reassign"):           (row(401, 403, 403, 403, 403, 403, 200, 401), DRAFT),
     ("GET", "/me/tasks"):                (signed_in(200), DRAFT),
+    ("GET", "/me/missed-facts"):         (signed_in(200), DRAFT),
+    ("POST", H + "/checks"):             (row(401, 403, 403, 403, 200, 403, 403, 401), PENDING),
+    # somebody else's check looks like no check at all, to an admin too
+    ("GET", C):                          (row(401, 404, 404, 404, 200, 404, 404, 401), PENDING),
+    ("POST", C + "/answers"):            (row(401, 404, 404, 404, 200, 404, 404, 401), PENDING),
+    ("POST", C + "/reopen"):             (row(401, 404, 404, 404, 200, 404, 404, 401), PENDING),
 }
 
 TASK_STATE = {I + "/decision": "PROPOSED", I + "/reply": "QUERIED",
@@ -204,12 +218,17 @@ def body(method: str, path: str, scene: Scene):
 def test_matrix(client, db_session, method, path, actor):
     expected, status = MATRIX[(method, path)]
     scene = Scene(db_session, status, TASK_STATE.get(path, "NONE"))
+    check, sent = None, body(method, path, scene)
+    if path.startswith(C):
+        check = scene.open_check(db_session)
+        if path == C + "/answers":
+            question = check.question
+            sent = {"question_id": question.id, "option_id": question.options[0].id}
     url = path.format(patient_id="patient-1", handoff_id="handoff-1", item_id="item-1",
-                      user_id=scene.ids["unrelated_intern"])
+                      user_id=scene.ids["unrelated_intern"],
+                      check_id=check.id if check else None)
 
-    response = client.request(
-        method, url, json=body(method, path, scene), headers=scene.headers(actor)
-    )
+    response = client.request(method, url, json=sent, headers=scene.headers(actor))
 
     assert response.status_code == expected[actor], response.text
 
