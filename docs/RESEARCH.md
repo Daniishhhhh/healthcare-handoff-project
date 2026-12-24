@@ -4,7 +4,7 @@ Searches ran up to 24 December 2026. This is not a patent freedom-to-operate opi
 
 Terms used below:
 
-- **Idea A.** A receiving clinician answers questions with the handoff hidden. Fixed rules build the questions and answer keys from structured fields. The number of questions rises with risk. A wrong answer shows the source line, then asks a different question on the same fact. Responsibility does not move until the check is passed, or an audited emergency override is used. Senders see which facts were missed.
+- **Idea A.** A receiving clinician answers questions with the handoff hidden. Fixed rules build the questions and answer keys from structured fields. The number of questions rises with risk. A wrong answer shows the source line, then asks a different question on the same fact. The receiver cannot accept in the normal way until the check is passed (one wrong first answer is allowed when four facts are asked). An audited emergency override and a reassignment by an admin move responsibility without it. Senders see how often each kind of fact was missed across their handoffs.
 - **Idea B.** Each open task is accepted, declined or queried. No open task is left without an accountable owner.
 - **Idea C.** A public fault-injection benchmark for handoff readiness gates.
 
@@ -135,7 +135,7 @@ Terms used below:
 | [Caregiver workload management (US20240395396A1)](https://patents.google.com/patent/US20240395396A1/en), Brough, Quinn, 2024 (application) | Accept or decline a task. A decline escalates and reassigns. | Per-task response in a clinical design. | No stated ownership rule. | Patent text (description passages) |
 | [Medical patient data collaboration system (US9058635B1)](https://patents.google.com/patent/US9058635B1/en), Rybkin, 2015 | Tracks the responsible team and escalates unanswered messages. | Claimed handoff interface with escalation. | No per-task accept or decline seen. | Patent text (passages) |
 | [Tools and methods for task management (US20070067772A1)](https://patents.google.com/patent/US20070067772A1/en), Bustamante, 2007 | Task negotiation. | The proposer keeps responsibility until receipt is acknowledged. | Not clinical. | Patent text (passages) |
-| [Web Services - Human Task (WS-HumanTask) Specification Version 1.1](https://docs.oasis-open.org/bpel4people/ws-humantask-1.1-spec-cs-01.html), OASIS Committee Specification, 2010 | Workflow standard for human tasks. | Software "MUST ensure that at least one person" holds the ultimately responsible role. | Not clinical. A requirement, not a proof. A task can sit unclaimed. | Selected passages |
+| [Web Services - Human Task (WS-HumanTask) Specification Version 1.1](https://docs.oasis-open.org/bpel4people/ws-humantask-1.1-spec-cs-01.html), OASIS Committee Specification, 2010 | Workflow standard for human tasks. | Software "MUST ensure that at runtime at least one person" holds the ultimately responsible role. | Not clinical. A requirement, not a proof. A task can sit unclaimed. | Selected passages |
 | [FHIR Resource Task (current build, not a published release)](https://build.fhir.org/task-definitions.html), HL7, accessed 24 December 2026; [status codes](https://build.fhir.org/codesystem-task-status.html) | Healthcare task resource. | Accept and reject per task. | Owner is optional. No ownership rule seen. | Selected passages |
 | [FHIR R4 TaskStatus code system (Task resource)](https://hl7.org/fhir/R4/codesystem-task-status.html), HL7, 2019 | Status codes, including accepted and rejected. | A data standard for per-task response. | No "query" code. | Full page |
 | [IHE PCC Technical Framework Supplement: 360 Exchange Closed Loop Referral (360X), Rev. 1.2](https://www.ihe.net/uploadedFiles/Documents/PCC/IHE_PCC_Suppl_360X.pdf), IHE, 2021 | The recipient must accept or decline a referral. | Acceptance marks responsibility. | Per referral. | Matching passages |
@@ -269,7 +269,7 @@ Three sceptics tried to break the ideas. All three gave the same verdicts.
 
 All points mean "not found in our searches".
 
-- **A.** Only the exact combination survives. In a live clinician-to-clinician handoff: the handoff is hidden; responsibility is blocked with no self-ticked bypass; fixed rules make questions and keys from structured fields; and a miss shows the source line, then asks a different question on the same fact. We found no prior system that does all of this.
+- **A.** Only the exact combination survives. In a live clinician-to-clinician handoff: the handoff is hidden; normal acceptance is blocked until the check is passed, and a miss cannot be ticked away (an audited override and an admin reassignment remain); fixed rules make questions and keys from structured fields; and a miss shows the source line, then asks a different question on the same fact. We found no prior system that does all of this.
 - Smaller parts that may also survive: a question count tied to patient risk, and miss patterns gathered across handoffs and returned to senders. Sceptics disagreed on how new these are.
 - Do not present risk scaling, a logged override or showing misses to senders as new on their own.
 - The stronger contribution would be evidence. Does the gate catch misses that open-book read-back does not? What does it cost in time? How often is it overridden or gamed? Does it measure more than short-term memory?
