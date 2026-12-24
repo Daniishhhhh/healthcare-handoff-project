@@ -41,6 +41,8 @@ CREATED, TOOK, REASSIGNED = "CREATED", "TOOK", "REASSIGNED"
 SYSTEM = "SYSTEM"  # the overdue job; it may escalate and nothing else
 MIN_OVERRIDE_REASON = 10
 MAX_FAILED_CHECKS = 3
+# how often the receiver may give up a check on the same content without it counting
+FREE_REOPENS = 2
 
 
 # ---------------------------------------------------------------- state
@@ -146,9 +148,12 @@ class FinishCheck:
 @dataclass(frozen=True, slots=True)
 class ReopenCheck:
     """`missed`: a first answer in this check was already wrong. Giving up then is a failed
-    check, or a receiver could guess, give up at each miss and never run out of checks."""
+    check, or a receiver could guess, give up at each miss and never run out of checks.
+    `earlier_reopens`: checks the receiver already gave up without it counting. After
+    FREE_REOPENS it counts too, or they could restart until only known facts are asked."""
     actor: str
     missed: bool = False
+    earlier_reopens: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -574,7 +579,7 @@ def _finish_check(state: State, event: FinishCheck) -> Tuple[State, Effects]:
 
 
 def _reopen_check(state: State, event: ReopenCheck) -> Tuple[State, Effects]:
-    if event.missed:
+    if event.missed or event.earlier_reopens >= FREE_REOPENS:
         return _end_check(state, event, CHECK_FAILED, "CHECK_FAIL")
     return _end_check(state, event, CHECK_VOID, "CHECK_VOID")
 

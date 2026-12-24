@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from functools import lru_cache
 from random import Random
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
 from app.domain import check_pools as pools
 from app.domain.types import (
@@ -644,8 +644,13 @@ def _new_id(rng: Random) -> str:
     return f"{rng.getrandbits(64):016x}"
 
 
-def _build(view, fact, field, rng, blob, is_follow_up=False) -> Optional[Question]:
-    draft = _draft(view, fact, field, rng, blob)
+# the generator that chooses the wrong options of one (fact_ref, field)
+OptionRng = Callable[[str, str], Random]
+
+
+def _build(view, fact, field, rng, blob, option_rng: Optional[OptionRng] = None,
+           is_follow_up=False) -> Optional[Question]:
+    draft = _draft(view, fact, field, option_rng(fact.ref, field) if option_rng else rng, blob)
     if draft is None:
         return None
     prompt, correct, wrong = draft
@@ -727,10 +732,13 @@ def _field_order(view, fact, asked_fields: dict, rng: Random) -> List[str]:
 
 
 def build_check(view: HandoffView, rng: Random,
-                history: Iterable[Tuple[str, str]] = ()) -> Tuple[Question, ...]:
+                history: Iterable[Tuple[str, str]] = (),
+                option_rng: Optional[OptionRng] = None) -> Tuple[Question, ...]:
     """The planned questions, each carrying its follow-up (or None).
 
     ``history``: (fact_ref, field) pairs already asked on this content.
+    ``option_rng``: a fresh, repeatable generator per question, so that every check offers
+    the same texts for it. Without it the right answer is the one that keeps coming back.
     """
     asked_fields: dict = {}
     asked: dict = {}
@@ -748,7 +756,7 @@ def build_check(view: HandoffView, rng: Random,
         for field in sorted(_field_order(view, fact, asked_fields, rng),
                             key=lambda f: (asked_fields.get((fact.ref, f), 0),
                                            (fact.kind, f) in _WEAK_FIELDS)):
-            question = _build(view, fact, field, rng, blob)
+            question = _build(view, fact, field, rng, blob, option_rng)
             if question is None or not _compatible(question, chosen):
                 continue
             if _source_lines_safe(question, chosen):
@@ -770,7 +778,8 @@ def build_check(view: HandoffView, rng: Random,
         for field in _field_order(view, facts[question.fact_ref], asked_fields, rng):
             if field == question.field:
                 continue
-            extra = _build(view, facts[question.fact_ref], field, rng, blob, is_follow_up=True)
+            extra = _build(view, facts[question.fact_ref], field, rng, blob, option_rng,
+                           is_follow_up=True)
             if (extra and not _gives_away(extra, extra)
                     and not any(_gives_away(extra, q) for q in others)):
                 options.append(extra)
@@ -783,8 +792,9 @@ def build_check(view: HandoffView, rng: Random,
 # ---------------------------------------------------------------- answering
 
 def start(view: HandoffView, rng: Random,
-          history: Iterable[Tuple[str, str]] = ()) -> CheckState:
-    return CheckState(build_check(view, rng, history))
+          history: Iterable[Tuple[str, str]] = (),
+          option_rng: Optional[OptionRng] = None) -> CheckState:
+    return CheckState(build_check(view, rng, history, option_rng))
 
 
 def records(state: CheckState) -> Tuple[Question, ...]:

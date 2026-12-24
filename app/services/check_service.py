@@ -11,18 +11,23 @@ A response carries the current question only: never a correct option, a later qu
 a count of wrong answers.
 """
 
+import hashlib
+import hmac
 import secrets
 from datetime import datetime
+from random import Random
 from typing import List, Optional
 
 from sqlalchemy import case, func, update
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.domain import custody, receiver_check
 from app.exceptions import (
     BaseAPIException, CheckAttemptsUsed, Forbidden, InvalidStateTransition, NotCurrentQuestion,
     ResourceNotFound, UnknownOption,
 )
+from app.models.audit_log import AuditActionEnum, AuditLog
 from app.models.handoff import Handoff, HandoffStatusEnum
 from app.models.receiver_check import CheckStatusEnum, ReceiverCheck, ReceiverCheckQuestion
 from app.repositories.check_repo import ReceiverCheckRepository
@@ -118,7 +123,9 @@ class CheckService:
                               check=self._response(check))
 
     def reopen(self, check_id: str, user_id: str) -> CheckResponse:
-        """Give up the open check to read again. After a miss that is a failed check.
+        """Give up the open check to read again.
+
+        It is a failed check after a miss, and after FREE_REOPENS earlier ones.
 
         Works in any handoff status: an open check hides the handoff, so there must
         always be a way out of it.
@@ -129,7 +136,8 @@ class CheckService:
         self.db.refresh(handoff)
         self.db.refresh(check)
         missed = any(r.is_correct is False for r in self._questions(check.id))
-        state = self._apply(handoff, check, custody.ReopenCheck(user_id, missed))
+        state = self._apply(handoff, check, custody.ReopenCheck(
+            user_id, missed, self._reopens(handoff, user_id)))
         self._close(check, CheckStatusEnum(state.check.status), user_id, None)
         return self._response(check)
 
@@ -242,6 +250,19 @@ class CheckService:
             ReceiverCheck.content_version == handoff.content_version,
         ).populate_existing().all()
 
+    def _reopens(self, handoff: Handoff, receiver_id: str) -> int:
+        """Checks on this content the receiver gave up without it counting. A check the
+        system voided (return, override) has no user on its record and is not one."""
+        return (self.db.query(AuditLog.id)
+                .join(ReceiverCheck, ReceiverCheck.id == AuditLog.entity_id)
+                .filter(ReceiverCheck.handoff_id == handoff.id,
+                        ReceiverCheck.receiver_id == receiver_id,
+                        ReceiverCheck.content_version == handoff.content_version,
+                        AuditLog.entity_type == "RECEIVER_CHECK",
+                        AuditLog.action == AuditActionEnum.CHECK_VOID,
+                        AuditLog.user_id == receiver_id)
+                .count())
+
     def _questions(self, check_id: str) -> List[ReceiverCheckQuestion]:
         return self.db.query(ReceiverCheckQuestion).filter(
             ReceiverCheckQuestion.check_id == check_id,
@@ -280,7 +301,8 @@ class CheckService:
         try:
             # SystemRandom reads the operating system's source: no seed to guess
             state = receiver_check.start(handoff_view(self.db, handoff), secrets.SystemRandom(),
-                                         [tuple(row) for row in history])
+                                         [tuple(row) for row in history],
+                                         _option_rng(handoff.id))
         except receiver_check.CheckError as error:
             raise BaseAPIException(error.code, "This handoff has too little to ask about.", 409)
 
@@ -358,6 +380,15 @@ class CheckService:
             id=check.id, handoff_id=check.handoff_id, status=check.status.value,
             asked=sum(1 for r in rows if r.asked_at is not None and not r.is_follow_up),
             budget=check.budget, question=question)
+
+
+def _option_rng(handoff_id: str) -> receiver_check.OptionRng:
+    """The same wrong options for the same question in every check. Keyed with the server
+    secret, so that nobody outside can work out which text is the odd one."""
+    def generator(fact_ref: str, field: str) -> Random:
+        message = f"check-options|{handoff_id}|{fact_ref}|{field}".encode()
+        return Random(hmac.new(settings.secret_key.encode(), message, hashlib.sha256).digest())
+    return generator
 
 
 def _restore(rows: List[ReceiverCheckQuestion]) -> receiver_check.CheckState:

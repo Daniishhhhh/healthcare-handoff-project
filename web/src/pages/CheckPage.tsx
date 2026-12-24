@@ -121,7 +121,7 @@ const Outcome: React.FC<{ check: Check }> = ({ check }) => {
       return (
         <>
           <StepHeading>This check was closed</StepHeading>
-          <p>It no longer counts. Read the handoff, then start a new check.</p>
+          <p>No attempt was used. Read the handoff, then start a new check.</p>
         </>
       )
     case 'CONSUMED':
@@ -260,8 +260,8 @@ const CheckView: React.FC<{ id: string }> = ({ id }) => {
               Read the handoff again
             </Button>
             <p className="mt-1 text-sm text-gray-700">
-              This closes the check. If you have already missed a question, it counts as a failed
-              attempt.
+              This closes the check. It counts as a failed attempt if you have already missed a
+              question, or have already closed two checks this way.
             </p>
           </div>
         ) : (
