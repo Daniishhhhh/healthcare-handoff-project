@@ -27,6 +27,8 @@ A login password over 72 bytes is refused like a wrong one (401), and over 1024 
 
 The role and active flag are read from the database on every request, never trusted from the token.
 
+`python main.py` upgrades the database with Alembic before it starts. A database that has the application's tables but no Alembic revision is refused with a message and left unchanged. With `--demo`, demo accounts that already exist are kept and the server starts.
+
 After `alembic upgrade head`, `python -m app.seed admin --email X` creates the first admin (password from `SEED_ADMIN_PASSWORD` or a hidden prompt), and `python -m app.seed demo [--force]` creates synthetic demo data and prints its random passwords once (`--force` is needed for a database that is not SQLite).
 
 Receivers and task assignees (create and update): an unknown id is 404 `USER_NOT_FOUND`. An inactive receiver, or one who is the sender, is 422 `INVALID_RECEIVER`; an inactive task assignee is 422 `INVALID_ASSIGNEE`. A task may be assigned to the sender.
@@ -53,7 +55,7 @@ Scope: admin sees all. Others see patients they created, or that appear in a han
 | `PATCH /handoffs/{id}` | sender, DRAFT only, partial body: a field left out is kept, null clears `pending_tests`, `medication_changes` or `additional_notes` and is 422 for the other fields; `patient_id` cannot be changed |
 | `POST /handoffs/{id}/submit` | sender; DRAFT to PENDING_REVIEW; runs the readiness gate (409 `HANDOFF_NOT_READY`, `details.failures`) |
 | `POST /handoffs/{id}/readiness-check` | sender, receiver, admin |
-| `POST /handoffs/{id}/accept` | receiver only; PENDING_REVIEW only; runs the readiness gate again |
+| `POST /handoffs/{id}/accept` | receiver only; PENDING_REVIEW only |
 | `POST /handoffs/{id}/escalate` `{reason}` | sender, receiver, admin; never from COMPLETED (409) |
 | `POST /handoffs/{id}/resolve-escalation` `{action_taken}` | sender, receiver, admin; ESCALATED to PENDING_REVIEW |
 | `POST /handoffs/{id}/complete` | sender, receiver, admin; ACCEPTED only; 409 `OPEN_ITEMS` with `details.item_ids` while any item is not COMPLETED |
@@ -61,6 +63,8 @@ Scope: admin sees all. Others see patients they created, or that appear in a han
 Status changes: DRAFT to PENDING_REVIEW (submit), PENDING_REVIEW to ACCEPTED (accept), ACCEPTED to COMPLETED (complete), PENDING_REVIEW or ACCEPTED to ESCALATED (escalate), ESCALATED to PENDING_REVIEW (resolve). COMPLETED is final. Anything else is 409 `INVALID_STATE_TRANSITION`. Escalating a handoff that is already ESCALATED, or a draft, is 409 `INVALID_STATE_TRANSITION`. Returning to PENDING_REVIEW or DRAFT clears `accepted_at`.
 
 Resolve always returns to PENDING_REVIEW, where the receiver must accept again.
+
+Nothing escalates by itself: no scheduler runs, so an overdue task or deadline changes no status.
 
 The readiness gate also fails when the receiver's account is not active. `is_ready` is false in DRAFT (return sets it back); afterwards it is updated on submit and every item change, not on accept or resolve. It does not change by itself when a deadline passes or an account is deactivated, so use readiness-check for the current answer.
 
@@ -95,7 +99,11 @@ An item moves freely between the three statuses while its handoff is not COMPLET
 ## Handoff: new fields
 `illness_severity` (STABLE, WATCHER, UNSTABLE or null), `allergy_status` (UNKNOWN, NONE_KNOWN, HAS_ALLERGIES), `facts: [{id, kind, payload}]`, `responsible_id`, `responsible_email`, `content_version`, `acknowledged_warnings: [{code, field, reason, user_id, at}]`,
 `check: {open_check_id | null, passed: bool, failed_count, void_count, attempts_left}` (about the current content),
-`override: {reason, at, skipped: [...]} | null` (the last override; it stays after later accepts and returns).
+`override: {reason, at, skipped: [...]} | null` (the last override; it stays after later accepts and returns),
+`returned: {reason, at, by_email} | null` (the latest return, only while DRAFT),
+`escalation: {reason, action_taken, at, by_email} | null` (the latest escalation, only while ESCALATED; `action_taken` is null if none was given, `by_email` is null when the system escalated).
+- `check.passed` is true after a passed check on the current content, also once the accept has used it up, for as long as the handoff stays accepted (`accepted_at` set). Resolving an escalation clears `accepted_at`: `passed` is then false and a new check is needed.
+- `returned` and `escalation`, like every other field, are not in the reduced entry of a receiver with an open check.
 - `POST /handoffs` and `PATCH /handoffs/{id}` (sender, DRAFT) accept `illness_severity`, `allergy_status` and `facts: [{kind, payload}]`. Sending `facts` replaces the whole list.
 - Access: sender, receiver, `responsible_id`, admin.
 
@@ -118,7 +126,7 @@ Finding: `{code, level: BLOCK|WARN, field, message, fix}`. `field` looks like `s
 Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_email, proposed_to, transfer_state (NONE|PROPOSED|ACCEPTED|DECLINED|QUERIED), pending_decision (ACCEPT|DECLINE|QUERY|null), transfer_note, reply_note`. `POST .../items` no longer takes an assignee: the creator owns the task, and in a draft it is proposed to the receiver. The receiver cannot add tasks to a draft (403): a replaced receiver must not keep access through a task of their own.
 | Call | Who, when |
 |---|---|
-| `POST /handoffs/{id}/items/{item_id}/decision` `{decision: ACCEPT|DECLINE|QUERY, note?}` | the person it is proposed to. In PENDING_REVIEW it is recorded and can be changed until accepting; after acceptance it takes effect at once. DECLINE and QUERY need a note |
+| `POST /handoffs/{id}/items/{item_id}/decision` `{decision: ACCEPT|DECLINE|QUERY, note?}` | the person it is proposed to. In PENDING_REVIEW it is recorded and can be changed until accepting; after acceptance it takes effect at once, and a second decision by the same person on that task is 409 `INVALID_STATE_TRANSITION`. DECLINE and QUERY need a note |
 | `POST .../reply` `{note}` | the owner, on a QUERIED task; proposes it again |
 | `POST .../propose` | the owner, after acceptance; proposes it to the other party |
 | `POST .../reassign` `{to, reason}` | admin |
@@ -129,7 +137,7 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 ## Receiver check
 | Call | Answer |
 |---|---|
-| `POST /handoffs/{id}/checks` | receiver, PENDING_REVIEW. Starts a check or returns the open one: **Check**. 409 `CHECK_ATTEMPTS_USED` after 3 failures on this content |
+| `POST /handoffs/{id}/checks` `{timezone?}` | receiver, PENDING_REVIEW. Starts a check or returns the open or passed one: **Check**. The body is optional; see Times in a check. 409 `CHECK_ATTEMPTS_USED` after 3 failures on this content |
 | `GET /checks/{check_id}` | **Check** |
 | `POST /checks/{check_id}/answers` `{question_id, option_id}` | `{correct: bool, source_line: string or null, check: Check}`; `source_line` only when wrong |
 | `POST /checks/{check_id}/reopen` | **Check** with status VOID, or FAILED (uses up an attempt) if a first answer in it was already wrong or the receiver has already had 2 VOID reopens on this content |
@@ -137,7 +145,10 @@ Item: `assigned_to` and `assigned_to_email` are replaced by `owner_id, owner_ema
 
 **Check**: `{id, handoff_id, status: OPEN|PASSED|FAILED|VOID|CONSUMED, asked, budget, question: {id, prompt, is_follow_up, options: [{id, text}]} | null}`. "I am not sure" is always the last option.
 
-An escalation ends an open check (VOID). While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`; in `/me/tasks` such entries come first. No other response or error detail may show content of that handoff.
+An escalation ends an open check (VOID). ### Times in a check
+`timezone` is an IANA name such as `Asia/Kolkata`; the default is `UTC` and an unknown name is 422. Every time and date in that check's prompts, options and source lines is in that zone. A time is written `25 Dec 2026, 10:41 UTC+05:30` (`UTC` alone when the offset is zero), with the offset in force at that instant; a date is written `25 Dec 2026`, and a question about a date names the zone. The web app writes every time in exactly this form, in the browser's zone, and sends that zone, so that someone who read the page can recognise the answer word for word. A check that is already open or passed is returned as it was built, in its own zone.
+
+While a check is OPEN, that user gets 423 `CHECK_IN_PROGRESS` with `details: {check_id}` from `GET /handoffs/{id}`, its items and readiness check. In lists and `/me/tasks` the entry holds only `id, patient_name, status, locked: true, check_id`; in `/me/tasks` such entries come first. No other response or error detail may show content of that handoff.
 
 ## Users
 `PATCH /users/{id}` deactivating someone who owns open tasks or is responsible for an unfinished handoff: 409 `OWNS_OPEN_WORK`.
