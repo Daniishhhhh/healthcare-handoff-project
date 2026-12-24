@@ -138,12 +138,20 @@ def test_results_keep_sections_that_were_not_rerun(tmp_path):
 
 
 def test_the_committed_custody_results_are_shown_as_tables():
-    """They were written by the scripts themselves: other file names, no run record."""
     builds = run_all.section("builds", run_all.RESULTS)
     races = run_all.section("races", run_all.RESULTS)
     assert "```" not in builds + races and "Not run" not in builds + races
     assert "none found (cut)" in builds and "NO, time limit" in builds and "VIOLATED" in builds
     assert "not allowed" in races and "did not exit as planned" in races
+    assert "outcomes outside the allowed set" not in races
+
+
+def test_an_outcome_outside_the_table_is_said_out_loud(tmp_path):
+    """An earlier recorded run had one. The script wrote that file itself: no run record."""
+    earlier = run_all.RESULTS / "custody_races_795a04d.json"
+    (tmp_path / "custody_races.json").write_bytes(earlier.read_bytes())
+    races = run_all.section("races", tmp_path)
+    assert "records no date or seed" in races
     assert "outcomes outside the allowed set: 1 of 200 trials of" in races
 
 

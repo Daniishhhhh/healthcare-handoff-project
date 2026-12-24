@@ -22,9 +22,13 @@ from tests import helpers
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# README.md told people to use this one until 24 December 2026. It stays in the git history.
+OLD_README_KEY = "your_super_secret_key_change_in_production"
+
+
 def readme_keys():
-    """Every literal SECRET_KEY the repository tells people to use."""
-    keys = []
+    """Every literal SECRET_KEY the repository tells people to use, or once did."""
+    keys = [("the old README.md", OLD_README_KEY)]
     for name in ("README.md", ".env.example"):
         for line in (ROOT / name).read_text(encoding="utf-8").splitlines():
             if line.strip().startswith("SECRET_KEY="):
@@ -70,7 +74,7 @@ evil = r.json()["id"]
 t = c.post("/auth/login", json={"email": "evil@example.com", "password": "EvilEvilPass1!"}).json()["access_token"]
 me = {"Authorization": "Bearer " + t}
 admin = [u for u in c.get("/users", headers=me).json()["items"] if u["role"] == "admin"][0]
-# offline: the attacker knows only the key printed in README.md
+# offline: the attacker knows only the key once printed in README.md
 forged = jwt.encode({"sub": admin["id"], "exp": datetime.utcnow() + timedelta(hours=1)}, os.environ["README_KEY"], algorithm="HS256")
 p = c.patch("/users/" + evil, json={"role": "admin"}, headers={"Authorization": "Bearer " + forged})
 print("RESULT", p.status_code, json.dumps(p.json()))
@@ -80,8 +84,7 @@ print("ME", json.dumps(c.get("/auth/me", headers=me).json()))
 
 @pytest.mark.parametrize("debug", ["False", "True"])
 def test_intern_cannot_forge_an_admin_token_with_the_readme_key(tmp_path, debug):
-    key = [k for n, k in readme_keys() if n == "README.md"][0]
-    out = run_app(tmp_path, FORGE, SECRET_KEY=key, README_KEY=key, DEBUG=debug)
+    out = run_app(tmp_path, FORGE, SECRET_KEY=OLD_README_KEY, README_KEY=OLD_README_KEY, DEBUG=debug)
     print(out.stdout if debug == "False" else [l for l in out.stdout.splitlines() if l.startswith(("RESULT", "ME"))])
     assert '"role": "admin"' not in out.stdout
 
