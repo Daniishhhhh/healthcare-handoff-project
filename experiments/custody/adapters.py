@@ -339,6 +339,15 @@ class Final(Stabilised):
         obs["check"] = (checks[-1][0], checks[-1][1] == version) if checks else None
         obs["passed_now"] = any(s == "PASSED" and v == version for s, v in checks)
         obs["failed"] = min(3, sum(s == "FAILED" and v == version for s, v in checks))
+        # checks the receiver gave up without them counting, as CheckService._reopens counts
+        # them (a void made by return or override has no user). After 2 the next one fails.
+        obs["reopens"] = min(2, self.query(
+            "SELECT COUNT(*) FROM audit_logs a "
+            "JOIN receiver_checks c ON c.id=a.entity_id "
+            "JOIN handoffs h ON h.id=c.handoff_id "
+            "WHERE h.id=? AND c.receiver_id=h.assigned_to "
+            "AND c.content_version=h.content_version AND a.entity_type='RECEIVER_CHECK' "
+            "AND a.action='CHECK_VOID' AND a.user_id=c.receiver_id", (hid,))[0][0])
         obs["audit"] = [
             {"rowid": r, "action": a, "entity": e, "entity_id": i,
              "old": json.loads(o) if o else {}, "new": json.loads(n) if n else {},
@@ -353,7 +362,8 @@ class Final(Stabilised):
 
     def key(self, obs, history) -> tuple:
         return super().key(obs, history) + (
-            obs["responsible"], obs["check"], obs["passed_now"], obs["failed"])
+            obs["responsible"], obs["check"], obs["passed_now"], obs["failed"],
+            obs["reopens"])
 
 
 ADAPTERS = {c.build: c for c in (Original, Stabilised, Final)}
