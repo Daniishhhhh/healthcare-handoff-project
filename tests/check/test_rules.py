@@ -3,6 +3,7 @@
 import itertools
 import os
 import random
+import re
 import subprocess
 import sys
 from datetime import datetime
@@ -159,6 +160,32 @@ def test_overlapping_frequencies_are_never_offered(field, payload, never):
 def test_another_name_for_the_answer_is_never_offered(kind, field, payload, never):
     seen = {o.text for q in asked(one_fact(kind, **payload), field) for o in q.options[:4]}
     assert seen and not seen & never
+
+
+@pytest.mark.parametrize("condition,allowed", [
+    ("temperature goes above 38 degrees", set(range(35, 42))),
+    ("urine below 250 ml", set(range(100, 401, 50))),
+    ("SBP < 90", set(range(60, 121, 10))),
+    ("GCS below 13", set(range(10, 16))),
+])
+def test_other_thresholds_are_as_plausible_as_the_written_one(condition, allowed):
+    view = one_fact("CONTINGENCY", condition=condition, action="ring")
+    for q in asked(view, "condition", seeds=100):
+        values = {int(x) for o in q.options[:4] for x in o.text.split() if x.isdigit()}
+        assert len(values) == 4 and values <= allowed, values
+
+
+@pytest.mark.parametrize("action", ["transfuse 1 unit", "call 2222"])
+def test_a_single_unit_or_a_phone_number_is_not_varied(action):
+    for q in asked(one_fact("CONTINGENCY", condition="melaena", action=action), "action", seeds=60):
+        word = action.split()[0]
+        assert sum(bool(re.match(word + r" \d", o.text)) for o in q.options[:4]) == 1, q.options
+
+
+def test_a_full_stop_does_not_mark_the_answer():
+    view = one_fact("CONTINGENCY", condition="Breathing gets worse.", action="ring")
+    for q in asked(view, "condition", seeds=60):
+        assert not any(o.text.endswith(".") for o in q.options[:4])
 
 
 def test_a_stopped_drug_is_not_asked_about_as_to_be_given():
@@ -322,6 +349,7 @@ def test_source_line_wording():
 
 _DUMP = """
 import random
+import re
 from app.domain import receiver_check as rc
 from tests.check.test_rules import sample
 print([rc.build_check(sample(), random.Random(20261224), [("facts[m1]", "dose")])])

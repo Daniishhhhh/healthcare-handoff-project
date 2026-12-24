@@ -392,17 +392,28 @@ def _wrong_numbers(rng: Random, correct: str, blob: str,
     start, end = found[0].span()
     text = found[0].group()
     value = float(text)
-    if not 0 < value <= 1e6:
+    rest = correct[end:]
+    if not 0 < value <= 1e6 or (value == 1 and re.match(r"\s*[A-Za-z]", rest)):  # "1 unit"
+        return None
+    if value >= 1000 and not re.match(r"\s*(ml|mg|mcg|g|l|units?)\b", rest):  # a phone number
         return None
     over = re.match(r"/(\d+)", correct[end:])
     top = float(over.group(1)) if over else (
-        100.0 if re.match(r"\s*(%|percent)", correct[end:]) else None)
+        100.0 if re.match(r"\s*(%|percent)", rest) else None)
+    if re.search(r"\bgcs\b", correct, re.IGNORECASE):
+        top = 15.0
     decimals = len(text.partition(".")[2])
+    temperature = 34 <= value <= 43 and re.search(r"temp|fever|degree|\d\s*c\b", correct,
+                                                  re.IGNORECASE)
     if decimals:
         steps = [0.5, 1.0]
-    else:
-        steps = next(s for limit, s in ((12, [1]), (30, [2, 3]), (60, [5]), (150, [5, 10]),
-                                        (400, [25, 50]), (1e7, [50, 100])) if value <= limit)
+    elif temperature:
+        steps = [1]
+    else:  # the roundest step the value sits on, so that no option looks rounder than it
+        band = next(b for limit, b in ((12, (1,)), (30, (2, 5)), (60, (2, 5, 10)),
+                                       (150, (2, 5, 10)), (400, (10, 25, 50)),
+                                       (1e7, (50, 100, 500))) if value <= limit)
+        steps = [max((s for s in band if value % s == 0), default=1)]
     ranks = rng.sample(range(4), 4)
     for rank in ranks:
         for step in rng.sample(steps, len(steps)):
@@ -638,6 +649,7 @@ def _build(view, fact, field, rng, blob, is_follow_up=False) -> Optional[Questio
     if draft is None:
         return None
     prompt, correct, wrong = draft
+    correct, *wrong = [t.rstrip(". ") or t for t in (correct, *wrong)]  # a full stop stands out
     if len({normalise(t) for t in (correct, *wrong, NOT_SURE)}) != 5:
         return None
     options = [Option(_new_id(rng), text) for text in (correct, *wrong)]
@@ -734,7 +746,8 @@ def build_check(view: HandoffView, rng: Random,
             break
         fallback = None
         for field in sorted(_field_order(view, fact, asked_fields, rng),
-                            key=lambda f: (fact.kind, f) in _WEAK_FIELDS):
+                            key=lambda f: (asked_fields.get((fact.ref, f), 0),
+                                           (fact.kind, f) in _WEAK_FIELDS)):
             question = _build(view, fact, field, rng, blob)
             if question is None or not _compatible(question, chosen):
                 continue
