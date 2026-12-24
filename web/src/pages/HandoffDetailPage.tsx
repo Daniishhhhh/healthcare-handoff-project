@@ -1,25 +1,32 @@
-import React, { useCallback, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import React, { useCallback, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import { api } from '../api/client'
-import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../api/errors'
+import { api, leaveForCheck } from '../api/client'
+import { errorMessage } from '../api/errors'
 import { Button } from '../components/common/Button'
 import { ErrorMessage } from '../components/common/ErrorMessage'
+import { Layout } from '../components/common/Layout'
 import { Modal } from '../components/common/Modal'
-import { Navbar } from '../components/common/Navbar'
-import { HandoffForm } from '../components/handoffs/HandoffForm'
+import { PageHeading } from '../components/common/PageHeading'
+import { HandoffContent } from '../components/handoffs/HandoffContent'
+import { HandoffNotices } from '../components/handoffs/HandoffNotices'
 import { ItemForm } from '../components/handoffs/ItemForm'
-import { ItemList } from '../components/handoffs/ItemList'
-import { ReadinessModal } from '../components/handoffs/ReadinessModal'
+import { OverrideForm } from '../components/handoffs/OverrideForm'
 import { ReasonForm } from '../components/handoffs/ReasonForm'
+import { NoteForm } from '../components/handoffs/NoteForm'
+import { ReassignForm } from '../components/handoffs/ReassignForm'
+import { ReceiverPanel } from '../components/handoffs/ReceiverPanel'
+import { SafetyRecord } from '../components/handoffs/SafetyRecord'
+import { SubmitPanel } from '../components/handoffs/SubmitPanel'
+import { TaskCard } from '../components/handoffs/TaskCard'
 import { useAuth } from '../hooks/useAuth'
 import { useResource } from '../hooks/useResource'
-import { useToast } from '../hooks/useToast'
-import type { Handoff, User } from '../types'
-import { formatDateTime, PRIORITY_LABELS, STATUS_BADGES, STATUS_LABELS } from '../utils/format'
+import { useRun } from '../hooks/useRun'
+import type { HandoffItem, User } from '../types'
+import { STATUS_BADGES, STATUS_LABELS } from '../utils/format'
 import { handoffPermissions } from '../utils/permissions'
 
-type Dialog = 'edit' | 'item' | 'escalate' | 'resolve' | 'readiness' | null
+type Dialog = 'item' | 'escalate' | 'resolve' | null
 
 export const HandoffDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>()
@@ -28,16 +35,10 @@ export const HandoffDetailPage: React.FC = () => {
   return <HandoffDetail key={id} id={id!} user={user!} />
 }
 
-const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <>
-    <Navbar />
-    <main className="max-w-4xl mx-auto px-4 py-8">
-      <Link to="/handoffs" className="inline-flex items-center gap-2 text-blue-600 mb-6">
-        <ArrowLeft size={20} aria-hidden="true" /> Back to Handoffs
-      </Link>
-      {children}
-    </main>
-  </>
+const Back = () => (
+  <Link to="/handoffs" className="mb-6 inline-flex items-center gap-2 text-blue-700">
+    <ArrowLeft size={20} aria-hidden="true" /> Back to handoffs
+  </Link>
 )
 
 const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
@@ -45,52 +46,48 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
   const loadItems = useCallback(() => api.listItems(id), [id])
   const handoffResource = useResource(loadHandoff)
   const itemsResource = useResource(loadItems)
-  const { addToast } = useToast()
+  const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog>(null)
-  const [busy, setBusy] = useState('')
+  const [editing, setEditing] = useState<HandoffItem | null>(null)
+  const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
-  const running = useRef(false)
 
   const reload = () => Promise.all([handoffResource.reload(), itemsResource.reload()])
-
-  /**
-   * Run one write at a time, then reload so the next one has the new version.
-   * Resolves to the error message, or '' on success.
-   */
-  const run = async (name: string, request: () => Promise<unknown>, success: string) => {
-    if (running.current) return 'Another action is still running.'
-    running.current = true
-    setBusy(name)
-    setError('')
-    let failure = ''
-    try {
-      await request()
-      addToast(success, 'success')
-    } catch (err) {
-      failure = isVersionConflict(err) ? CONFLICT_MESSAGE : errorMessage(err)
-    }
-    await reload()
-    running.current = false
-    setBusy('')
-    return failure
+  // A refusal may name tasks: read their titles afresh.
+  const explain = async (failure: unknown) => {
+    const fresh = await api.listItems(id).catch(() => null)
+    return errorMessage(failure, fresh?.items)
   }
+  const { run: write, busy: writing } = useRun(reload, explain)
+  const busy = starting ? 'check' : writing
 
-  /** Reload after a change made elsewhere; no writes until the new version is here. */
-  const refresh = async () => {
-    running.current = true
-    setBusy('reload')
-    await reload()
-    running.current = false
-    setBusy('')
+  const run = (name: string, request: () => Promise<unknown>, success: string) => {
+    setError('')
+    return write(name, request, success)
   }
 
   const act = async (name: string, request: () => Promise<unknown>, success: string) =>
     setError(await run(name, request, success))
 
-  const handoff: Handoff | null = handoffResource.data
+  // Not through run(): nothing of the handoff may be loaded once the check is open.
+  const startCheck = async () => {
+    if (busy) return
+    setStarting(true)
+    setError('')
+    try {
+      leaveForCheck((await api.startCheck(id)).id)
+    } catch (err) {
+      setError(errorMessage(err))
+      await reload()
+      setStarting(false)
+    }
+  }
+
+  const handoff = handoffResource.data
   if (!handoff) {
     return (
       <Layout>
+        <Back />
         {handoffResource.isLoading ? (
           <p className="text-center text-gray-600">Loading...</p>
         ) : (
@@ -102,7 +99,17 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
 
   const can = handoffPermissions(handoff, user)
   const version = handoff.version
-  const close = () => setDialog(null)
+  const items = itemsResource.data?.items
+  const close = () => {
+    setDialog(null)
+    setEditing(null)
+  }
+
+  const names = new Map([
+    [handoff.created_by, handoff.created_by_email],
+    [handoff.assigned_to, handoff.assigned_to_email],
+    [handoff.responsible_id, handoff.responsible_email],
+  ])
 
   /** For forms in a dialog: close it on success, otherwise hand back the error. */
   const runInDialog = async (name: string, request: () => Promise<unknown>, success: string) => {
@@ -111,183 +118,178 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
     return failure
   }
 
-  const details = [
-    ['Priority', PRIORITY_LABELS[handoff.priority]],
-    ['From', handoff.created_by_email ?? 'Unknown'],
-    ['To', handoff.assigned_to_email ?? 'Unknown'],
-    ['Follow-up due', formatDateTime(handoff.follow_up_deadline)],
-    ['Created', formatDateTime(handoff.created_at)],
-    ['Accepted', formatDateTime(handoff.accepted_at)],
-    ['Completed', formatDateTime(handoff.completed_at)],
-  ]
-
   return (
     <Layout>
-      <div className="space-y-4 mb-6">
+      <Back />
+      <div className="space-y-6">
         <ErrorMessage message={error} />
-        <ErrorMessage message={handoffResource.error} />
-      </div>
+        <ErrorMessage message={handoffResource.error} quiet />
 
-      <div className="bg-white rounded-lg shadow p-6 mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{handoff.patient_name ?? 'Patient handoff'}</h1>
-          <p className="text-sm text-gray-600 mt-1">Handoff {handoff.id}</p>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-white p-6 shadow">
+          <PageHeading className="text-2xl font-bold">
+            {handoff.patient_name ?? 'Patient handoff'}
+          </PageHeading>
+          <p>
+            Status:{' '}
+            <span className={STATUS_BADGES[handoff.status]}>{STATUS_LABELS[handoff.status]}</span>
+          </p>
         </div>
-        <p>
-          Status: <span className={STATUS_BADGES[handoff.status]}>{STATUS_LABELS[handoff.status]}</span>
-        </p>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <section className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-bold mb-4">Diagnosis & Information</h2>
-            <p className="text-gray-700 mb-4 whitespace-pre-line">{handoff.diagnosis_summary}</p>
-            {[
-              ['Pending Tests', handoff.pending_tests],
-              ['Medication Changes', handoff.medication_changes],
-              ['Additional Notes', handoff.additional_notes],
-            ].map(
-              ([title, text]) =>
-                text && (
-                  <div key={title} className="mb-4">
-                    <h3 className="font-semibold text-sm mb-2">{title}</h3>
-                    <p className="text-gray-600 text-sm whitespace-pre-line">{text}</p>
-                  </div>
-                ),
+        <HandoffNotices handoff={handoff} />
+
+        {can.edit && (
+          <Button
+            variant="secondary"
+            disabled={!!busy}
+            onClick={() => navigate(`/handoffs/${id}/edit`)}
+          >
+            Edit draft
+          </Button>
+        )}
+
+        {(can.sender || can.admin || handoff.override) && <SafetyRecord handoff={handoff} />}
+
+        <HandoffContent handoff={handoff} items={items ?? []} />
+
+        <section aria-labelledby="tasks-title" className="space-y-3 rounded-lg bg-white p-6 shadow">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="tasks-title" className="text-xl font-bold">
+              Tasks {items && `(${items.length})`}
+            </h2>
+            {can.addItem && (
+              <Button size="sm" disabled={!!busy} onClick={() => setDialog('item')}>
+                Add task
+              </Button>
             )}
-          </section>
-
-          <section className="bg-white rounded-lg shadow p-6">
-            <ErrorMessage message={itemsResource.error} />
-            {itemsResource.data && (
-              <ItemList
-                items={itemsResource.data.items}
-                canAdd={can.addItem}
-                canUpdate={can.updateItem}
+          </div>
+          <ErrorMessage message={itemsResource.error} quiet />
+          {!items && itemsResource.isLoading && <p>Loading tasks...</p>}
+          {items?.length === 0 && <p className="text-gray-600">No tasks yet</p>}
+          <ul className="space-y-3">
+            {items?.map((item) => (
+              <TaskCard
+                key={item.id}
+                handoffId={id}
+                status={handoff.status}
+                item={item}
+                user={user}
+                nameOf={(userId) => names.get(userId) ?? null}
                 disabled={!!busy}
-                onAdd={() => setDialog('item')}
-                onStatusChange={(item, status) =>
-                  act(
-                    'item',
-                    () => api.updateItemStatus(id, item.id, status, item.version),
-                    'Task updated',
-                  )
-                }
+                run={run}
+                onEdit={can.edit ? () => setEditing(item) : undefined}
               />
-            )}
-            {!itemsResource.data && itemsResource.isLoading && <p>Loading tasks...</p>}
-          </section>
-        </div>
+            ))}
+          </ul>
+        </section>
 
-        <div className="space-y-4">
-          <section className="bg-white rounded-lg shadow p-6">
-            <h2 className="font-bold mb-4">Details</h2>
-            <dl className="space-y-3 text-sm">
-              {details.map(([term, value]) => (
-                <div key={term}>
-                  <dt className="text-gray-600">{term}</dt>
-                  <dd className="font-semibold break-words">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+        {can.edit && items && (
+          <SubmitPanel
+            handoff={handoff}
+            items={items}
+            disabled={!!busy}
+            onSubmit={(acknowledgements, at) =>
+              run('submit', () => api.submit(id, acknowledgements, at), 'Submitted for review')
+            }
+          />
+        )}
 
-          {can.edit && (
-            <Button
+        {can.review && items && (
+          <ReceiverPanel
+            handoff={handoff}
+            items={items}
+            user={user}
+            disabled={!!busy}
+            onStartCheck={() => void startCheck()}
+            onAccept={() => void act('accept', () => api.accept(id, version), 'Handoff accepted')}
+          />
+        )}
+
+        {can.returnToSender && (
+          <section aria-labelledby="return-title" className="rounded-lg bg-white p-6 shadow">
+            <h2 id="return-title" className="mb-2 text-lg font-bold">
+              Return to sender
+            </h2>
+            <p className="mb-3">
+              Sends the handoff back to a draft so that the sender can change it. Recorded
+              decisions and any check are discarded.
+            </p>
+            <NoteForm
+              label="Reason for returning"
+              submitLabel="Return to sender"
               variant="secondary"
-              className="w-full"
+              maxLength={255}
               disabled={!!busy}
-              onClick={() => setDialog('edit')}
-            >
-              Edit Draft
-            </Button>
-          )}
-          {can.checkReadiness && (
-            <Button
-              variant="secondary"
-              className="w-full"
-              disabled={!!busy}
-              onClick={() => setDialog('readiness')}
-            >
-              Check Readiness
-            </Button>
-          )}
-          {can.submit && (
-            <Button
-              className="w-full"
-              isLoading={busy === 'submit'}
-              disabled={!!busy}
-              onClick={() =>
-                act('submit', () => api.submit(id, version), 'Submitted for review')
+              onSubmit={(reason) =>
+                run('return', () => api.returnToSender(id, reason), 'Handoff returned')
               }
-            >
-              Submit for Review
-            </Button>
-          )}
-          {can.accept && (
-            <Button
-              variant="success"
-              className="w-full"
-              isLoading={busy === 'accept'}
-              disabled={!!busy}
-              onClick={() => act('accept', () => api.accept(id, version), 'Handoff accepted')}
-            >
-              Accept Handoff
-            </Button>
-          )}
+            />
+          </section>
+        )}
+
+        {can.reassign && (
+          <ReassignForm
+            label="Reassign responsibility and that person's open tasks (admin)"
+            disabled={!!busy}
+            onSubmit={(to, reason) =>
+              run('reassign', () => api.reassignHandoff(id, to, reason), 'Handoff reassigned')
+            }
+          />
+        )}
+
+        {can.override && (
+          <OverrideForm
+            disabled={!!busy}
+            onSubmit={(reason) =>
+              run('override', () => api.override(id, reason, version), 'Accepted by override')
+            }
+          />
+        )}
+
+        <div className="flex flex-wrap gap-3">
           {can.complete && (
             <Button
               variant="success"
-              className="w-full"
               isLoading={busy === 'complete'}
               disabled={!!busy}
               onClick={() => act('complete', () => api.complete(id, version), 'Handoff completed')}
             >
-              Complete Handoff
+              Complete handoff
             </Button>
           )}
           {can.resolve && (
-            <Button className="w-full" disabled={!!busy} onClick={() => setDialog('resolve')}>
-              Resolve Escalation
+            <Button disabled={!!busy} onClick={() => setDialog('resolve')}>
+              Resolve escalation
             </Button>
           )}
           {can.escalate && (
-            <Button
-              variant="danger"
-              className="w-full"
-              disabled={!!busy}
-              onClick={() => setDialog('escalate')}
-            >
+            <Button variant="danger" disabled={!!busy} onClick={() => setDialog('escalate')}>
               Escalate
             </Button>
           )}
         </div>
       </div>
 
-      <Modal isOpen={dialog === 'edit'} onClose={close} title="Edit Draft" size="lg">
-        <HandoffForm
-          draft={handoff}
-          onCancel={close}
-          onSaved={() => {
-            close()
-            setError('')
-            addToast('Draft saved', 'success')
-            void refresh()
-          }}
-          onStale={(message) => {
-            close()
-            setError(message)
-            void refresh()
-          }}
-        />
-      </Modal>
-
       <Modal isOpen={dialog === 'item'} onClose={close} title="Add Task">
         <ItemForm
           onCancel={close}
           onAdd={(item) => runInDialog('item', () => api.addItem(id, item), 'Task added')}
         />
+      </Modal>
+
+      <Modal isOpen={!!editing} onClose={close} title="Edit Task">
+        {editing && (
+          <ItemForm
+            item={editing}
+            onCancel={close}
+            onSave={(changes) =>
+              runInDialog(
+                'edit',
+                () => api.editItem(id, editing.id, changes, editing.version),
+                'Task corrected',
+              )
+            }
+          />
+        )}
       </Modal>
 
       <Modal isOpen={dialog === 'escalate'} onClose={close} title="Escalate Handoff">
@@ -317,17 +319,6 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
           }
         />
       </Modal>
-
-      {dialog === 'readiness' && (
-        <ReadinessModal
-          handoffId={id}
-          onClose={() => {
-            close()
-            // The check may have updated the handoff.
-            void refresh()
-          }}
-        />
-      )}
     </Layout>
   )
 }

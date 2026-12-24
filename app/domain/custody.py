@@ -22,6 +22,8 @@ allowed, the status fits, the input is valid, then the business rule.
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple, Union
 
+from app.domain.text import visible_length
+
 from app.domain.types import ACCEPTED, COMPLETED, DRAFT, ESCALATED, PENDING_REVIEW
 
 # transfer_state of a task
@@ -41,6 +43,8 @@ CREATED, TOOK, REASSIGNED = "CREATED", "TOOK", "REASSIGNED"
 SYSTEM = "SYSTEM"  # the overdue job; it may escalate and nothing else
 MIN_OVERRIDE_REASON = 10
 MAX_FAILED_CHECKS = 3
+# how often the receiver may give up a check on the same content without it counting
+FREE_REOPENS = 2
 
 
 # ---------------------------------------------------------------- state
@@ -145,7 +149,13 @@ class FinishCheck:
 
 @dataclass(frozen=True, slots=True)
 class ReopenCheck:
+    """`missed`: a first answer in this check was already wrong. Giving up then is a failed
+    check, or a receiver could guess, give up at each miss and never run out of checks.
+    `earlier_reopens`: checks the receiver already gave up without it counting. After
+    FREE_REOPENS it counts too, or they could restart until only known facts are asked."""
     actor: str
+    missed: bool = False
+    earlier_reopens: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -301,7 +311,7 @@ def _valid(ok: bool, name: str, message: str) -> None:
 
 
 def _has_text(text: Optional[str], at_least: int = 1) -> bool:
-    return text is not None and len(text.strip()) >= at_least
+    return text is not None and visible_length(text) >= at_least
 
 
 def _is_admin(state: State, user: str) -> bool:
@@ -425,10 +435,13 @@ def _add_task(state: State, event: AddTask) -> Tuple[State, Effects]:
     _in_status(state, event, DRAFT, ACCEPTED)
     _valid(all(t.id != event.task_id for t in state.tasks), "task_id", "The task already exists")
     task = Task(event.task_id, event.actor)
+    version = state.content_version
     if state.status == DRAFT:
         task = _offer_to_receiver(task, state.receiver)
-    return (replace(state, tasks=state.tasks + (task,),
-                    content_version=state.content_version + 1),
+        # Only what is added before review is new content. A task added after acceptance
+        # must not be a way to start the count of failed checks again.
+        version += 1
+    return (replace(state, tasks=state.tasks + (task,), content_version=version),
             (OwnershipChange(task.id, None, event.actor, CREATED, event.actor),))
 
 
@@ -507,6 +520,11 @@ def _accept(state: State, event: Accept) -> Tuple[State, Effects]:
 
     if _check_is_good(state):
         check, ended = replace(state.check, status=CHECK_CONSUMED), ()
+    elif state.check is not None and state.check.status == CHECK_OPEN:
+        # Only an override gets here. The check was not passed, and it counts, or a receiver
+        # could override, escalate, resolve and start again without running out of checks.
+        given_up, ended = _end_check(state, event, CHECK_FAILED, "CHECK_FAIL")
+        check = given_up.check
     else:
         check, ended = _void_live_check(state, event.actor)
 
@@ -571,13 +589,28 @@ def _finish_check(state: State, event: FinishCheck) -> Tuple[State, Effects]:
 
 
 def _reopen_check(state: State, event: ReopenCheck) -> Tuple[State, Effects]:
+    if event.missed or event.earlier_reopens >= FREE_REOPENS:
+        return _end_check(state, event, CHECK_FAILED, "CHECK_FAIL")
     return _end_check(state, event, CHECK_VOID, "CHECK_VOID")
 
 
 # ---------------------------------------------------------------- rules: tasks
 
+def _settled_by(state: State, task: Task, user: str) -> bool:
+    """The task carries the result of this user's own decision."""
+    if task.proposed_to is not None:
+        return False
+    if task.transfer_state == TAKEN:
+        return task.owner == user
+    # a declined task stays with the party who offered it; the other one declined
+    offered_to = state.sender if task.owner == state.receiver else state.receiver
+    return task.transfer_state == DECLINED and user == offered_to != task.owner
+
+
 def _decide(state: State, event: Decide) -> Tuple[State, Effects]:
     task = _find(state, event.task_id)
+    if _settled_by(state, task, event.actor):  # a second click, not an intruder
+        _wrong_state(state, event, "You have already decided this task")
     _allow(event.actor == task.proposed_to, "This task is not proposed to you")
     _in_status(state, event, PENDING_REVIEW, ACCEPTED)
     if task.transfer_state != PROPOSED:

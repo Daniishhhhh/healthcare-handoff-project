@@ -1,10 +1,11 @@
 """Pytest configuration and fixtures."""
 
 import os
+import secrets
 
 # Set before any app import, so neither a developer's shell nor .env leaks into tests.
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
-os.environ["SECRET_KEY"] = "test-only-secret-key-not-used-anywhere-else"
+os.environ["SECRET_KEY"] = secrets.token_urlsafe(48)  # none is written down anywhere
 os.environ["BCRYPT_ROUNDS"] = "4"
 os.environ["DEBUG"] = "False"
 
@@ -15,8 +16,17 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.db.base import Base  # noqa: E402
 from app.main import app  # noqa: E402
+from app.auth import routes as auth_routes  # noqa: E402
 from app.db.database import get_db, make_engine  # noqa: E402
 from tests import helpers  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_throttles():
+    """Every test calls from the same address."""
+    for window in (auth_routes.login_failures, auth_routes.address_failures,
+                   auth_routes.signups):
+        window.clear()
 
 
 @pytest.fixture

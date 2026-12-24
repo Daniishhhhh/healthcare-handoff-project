@@ -4,28 +4,41 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 from app.models.handoff import Handoff, HandoffStatusEnum
 
-from app.api.v1.serializers import handoff_response, handoff_responses
+from app.api.check_lock import ensure_not_locked, locked_stub
+from app.api.v1.serializers import handoff_response, handoff_responses, patient_names
 from app import policy
 from app.db.database import get_db
 from app.db.unit_of_work import unit_of_work
 from app.dependencies import get_current_user, require_role, CurrentUser
+from app.schemas.finding import ReadinessResponse
+from app.schemas.common import MAX_OFFSET
 from app.schemas.handoff import (
+    AcceptRequest,
     EscalateRequest,
     HandoffCreate,
     HandoffList,
     HandoffPatch,
     HandoffResponse,
+    ReassignRequest,
     ResolveEscalationRequest,
+    ReturnRequest,
+    SubmitRequest,
     VersionedRequest,
 )
+from app.schemas.fact import stored_payload
 from app.services.handoff_service import HandoffService
-from app.services.readiness_service import ReadinessService
 from app.services.escalation_service import EscalationService
 from app.exceptions import ResourceNotFound
 from typing import Optional
+from datetime import datetime
 from app.times import utc_iso
 
 router = APIRouter(prefix="/handoffs", tags=["handoffs"])
+
+# Every mutating route keeps the row it authorised in a variable until the write
+# is done. The session then hands the service that same object, so the version
+# check refuses the write if anyone changed the row after the access check.
+# Do not inline it into the policy call.
 
 
 @router.post("", response_model=HandoffResponse, status_code=status.HTTP_201_CREATED)
@@ -54,9 +67,13 @@ async def create_handoff(
             medication_changes=request.medication_changes,
             follow_up_deadline=request.follow_up_deadline,
             additional_notes=request.additional_notes,
+            illness_severity=request.illness_severity,
+            allergy_status=request.allergy_status,
+            facts=[(f.kind, stored_payload(f)) for f in request.facts],
         )
-    
-    return handoff_response(db, handoff)
+        response = handoff_response(db, handoff)
+
+    return response
 
 
 @router.get("", response_model=HandoffList)
@@ -64,7 +81,7 @@ async def list_handoffs(
     status_filter: Optional[HandoffStatusEnum] = Query(None, alias="status"),
     patient_id: Optional[str] = None,
     limit: int = Query(50, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
@@ -77,11 +94,17 @@ async def list_handoffs(
         query = query.filter(Handoff.patient_id == patient_id)
     page = query.order_by(Handoff.created_at.desc(), Handoff.id.desc()).offset(offset).limit(limit)
 
+    rows = page.all()
+    locks = policy.open_checks(db, current_user.user_id, [h.id for h in rows])
+    full = iter(handoff_responses(db, [h for h in rows if h.id not in locks]))
+    names = patient_names(db, {h.patient_id for h in rows})
+
     return HandoffList(
         total=query.count(),
         limit=limit,
         offset=offset,
-        items=handoff_responses(db, page.all()),
+        items=[next(full) if h.id not in locks
+               else locked_stub(h, names.get(h.patient_id), locks[h.id]) for h in rows],
     )
 
 
@@ -96,7 +119,8 @@ async def get_handoff(
     service = HandoffService(db)
     handoff = service.require_handoff(handoff_id)
     policy.require_participant(current_user, handoff)
-    
+    ensure_not_locked(db, handoff, current_user)
+
     return handoff_response(db, handoff)
 
 
@@ -112,32 +136,37 @@ async def update_handoff(
     service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_sender(current_user, service.require_handoff(handoff_id))
+        authorised = service.require_handoff(handoff_id)
+        policy.require_sender(current_user, authorised)
+        ensure_not_locked(db, authorised, current_user)
         handoff = service.update_handoff(
             handoff_id=handoff_id,
             user_id=current_user.user_id,
             expected_version=request.expected_version,
-            **request.model_dump(exclude_unset=True, exclude={"expected_version"}),
+            facts=None if request.facts is None
+            else [(f.kind, stored_payload(f)) for f in request.facts],
+            **request.model_dump(exclude_unset=True, exclude={"expected_version", "facts"}),
         )
-    
-    return handoff_response(db, handoff)
+        response = handoff_response(db, handoff)
+
+    return response
 
 
-@router.post("/{handoff_id}/readiness-check", status_code=status.HTTP_200_OK)
+@router.post("/{handoff_id}/readiness-check", response_model=ReadinessResponse)
 async def check_readiness(
     handoff_id: str,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    """Check if handoff is ready for acceptance."""
-    
+    """What the readiness gate says about this handoff now."""
+
     service = HandoffService(db)
-    readiness_service = ReadinessService(db)
-    
     handoff = service.require_handoff(handoff_id)
     policy.require_participant(current_user, handoff)
-    
-    return readiness_service.get_readiness_summary(handoff)
+    ensure_not_locked(db, handoff, current_user)
+    blocks, warnings = service.findings(handoff)
+    return ReadinessResponse(handoff_id=handoff.id, is_ready=not blocks, blocks=blocks,
+                             warnings=warnings, checked_at=utc_iso(datetime.utcnow()))
 
 
 def _expected(request: Optional[VersionedRequest]) -> Optional[int]:
@@ -147,37 +176,90 @@ def _expected(request: Optional[VersionedRequest]) -> Optional[int]:
 @router.post("/{handoff_id}/submit", response_model=HandoffResponse)
 async def submit_handoff(
     handoff_id: str,
-    request: Optional[VersionedRequest] = None,
+    request: Optional[SubmitRequest] = None,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
     """Send a draft to its receiver (sender only; must pass the readiness gate)."""
 
     service = HandoffService(db)
-
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_sender(current_user, service.require_handoff(handoff_id))
-        handoff = service.submit_handoff(handoff_id, current_user.user_id, _expected(request))
+        authorised = service.require_handoff(handoff_id)
+        policy.require_sender(current_user, authorised)
+        ensure_not_locked(db, authorised, current_user)
+        handoff = service.submit_handoff(
+            handoff_id, current_user.user_id, _expected(request),
+            [(a.code, a.field, a.reason) for a in (request.acknowledgements if request else [])])
+        response = handoff_response(db, handoff)
 
-    return handoff_response(db, handoff)
+    return response
 
 
 @router.post("/{handoff_id}/accept", response_model=HandoffResponse)
 async def accept_handoff(
     handoff_id: str,
-    request: Optional[VersionedRequest] = None,
+    request: Optional[AcceptRequest] = None,
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):
-    """Take over a submitted handoff (receiver only; the gate runs again)."""
+    """Take over a submitted handoff (receiver only)."""
 
     service = HandoffService(db)
-
+    request = request or AcceptRequest()
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_receiver(current_user, service.require_handoff(handoff_id))
-        handoff = service.accept_handoff(handoff_id, current_user.user_id, _expected(request))
+        authorised = service.require_handoff(handoff_id)
+        policy.require_receiver(current_user, authorised)
+        # the override is the way out that never depends on the check
+        if not request.override:
+            ensure_not_locked(db, authorised, current_user)
+        handoff = service.accept_handoff(
+            handoff_id, current_user.user_id, request.expected_version,
+            request.override, request.reason)
+        response = handoff_response(db, handoff)
 
-    return handoff_response(db, handoff)
+    return response
+
+
+@router.post("/{handoff_id}/return", response_model=HandoffResponse)
+async def return_handoff(
+    handoff_id: str,
+    request: ReturnRequest,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    """Send a submitted handoff back to draft (sender or receiver)."""
+
+    service = HandoffService(db)
+    with unit_of_work(db, Handoff, handoff_id):
+        authorised = service.require_handoff(handoff_id)
+        policy.require_participant(current_user, authorised)
+        ensure_not_locked(db, authorised, current_user)
+        handoff = service.return_handoff(
+            handoff_id, current_user.user_id, request.reason, request.expected_version)
+        response = handoff_response(db, handoff)
+
+    return response
+
+
+@router.post("/{handoff_id}/reassign", response_model=HandoffResponse)
+async def reassign_handoff(
+    handoff_id: str,
+    request: ReassignRequest,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(require_role("admin")),
+):
+    """Move responsibility and that person's open tasks (admin only)."""
+
+    service = HandoffService(db)
+    with unit_of_work(db, Handoff, handoff_id):
+        authorised = service.require_handoff(handoff_id)
+        ensure_not_locked(db, authorised, current_user)
+        handoff = service.reassign_handoff(
+            handoff_id, current_user.user_id, request.to, request.reason,
+            request.expected_version)
+        response = handoff_response(db, handoff)
+
+    return response
 
 
 @router.post("/{handoff_id}/resolve-escalation", response_model=HandoffResponse)
@@ -189,18 +271,16 @@ async def resolve_escalation(
 ):
     """Put an escalated handoff back up for review."""
 
-    service = EscalationService(db)
-
+    service = HandoffService(db)
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_participant(current_user, service.handoffs.require_handoff(handoff_id))
+        authorised = service.require_handoff(handoff_id)
+        policy.require_participant(current_user, authorised)
+        ensure_not_locked(db, authorised, current_user)
         handoff = service.resolve_escalation(
-            handoff_id=handoff_id,
-            user_id=current_user.user_id,
-            action_taken=request.action_taken,
-            expected_version=request.expected_version,
-        )
+            handoff_id, current_user.user_id, request.action_taken, request.expected_version)
+        response = handoff_response(db, handoff)
 
-    return handoff_response(db, handoff)
+    return response
 
 
 @router.post("/{handoff_id}/escalate", status_code=status.HTTP_200_OK)
@@ -216,29 +296,29 @@ async def escalate_handoff(
     handoff_service = HandoffService(db)
     
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_participant(current_user, handoff_service.require_handoff(handoff_id))
+        authorised = handoff_service.require_handoff(handoff_id)
+        policy.require_participant(current_user, authorised)
+        ensure_not_locked(db, authorised, current_user)
         event = service.escalate_handoff(
             handoff_id=handoff_id,
             triggered_by="MANUAL",
             reason=request.reason,
             user_id=current_user.user_id,
-            action_taken=f"Escalated by {current_user.email}",
             expected_version=request.expected_version,
         )
-    
-    handoff = handoff_service.handoff_repo.get(handoff_id)
-    
-    return {
-        "escalation_event": {
-            "id": event.id,
-            "handoff_id": event.handoff_id,
-            "triggered_by": event.triggered_by,
-            "reason": event.reason,
-            "action_taken": event.action_taken,
-            "created_at": utc_iso(event.created_at),
-        },
-        "handoff_status": handoff.status.value,
-    }
+        response = {
+            "escalation_event": {
+                "id": event.id,
+                "handoff_id": event.handoff_id,
+                "triggered_by": event.triggered_by,
+                "reason": event.reason,
+                "action_taken": event.action_taken,
+                "created_at": utc_iso(event.created_at),
+            },
+            "handoff_status": authorised.status.value,
+        }
+
+    return response
 
 
 @router.post("/{handoff_id}/complete", response_model=HandoffResponse)
@@ -251,16 +331,12 @@ async def complete_handoff(
     """Mark handoff as completed."""
     
     service = HandoffService(db)
-    
     with unit_of_work(db, Handoff, handoff_id):
-        policy.require_participant(current_user, service.require_handoff(handoff_id))
-    
-        handoff = service.transition_status(
-            handoff_id=handoff_id,
-            new_status="COMPLETED",
-            user_id=current_user.user_id,
-            reason="Handoff completed",
-            expected_version=_expected(request),
-        )
-    
-    return handoff_response(db, handoff)
+        authorised = service.require_handoff(handoff_id)
+        policy.require_participant(current_user, authorised)
+        ensure_not_locked(db, authorised, current_user)
+        handoff = service.complete_handoff(
+            handoff_id, current_user.user_id, _expected(request))
+        response = handoff_response(db, handoff)
+
+    return response

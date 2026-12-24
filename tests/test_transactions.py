@@ -40,16 +40,17 @@ def load(sessions, model, id):
 
 def test_successful_requests_are_committed_with_their_audit_rows(file_sessions, world):
     item = world.add_item()
-    world.client.patch(
-        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.sender
-    )
     world.accept()
+    world.client.patch(
+        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.receiver
+    )
 
     assert count(file_sessions, User) == 2
     assert count(file_sessions, Patient) == 1
     assert load(file_sessions, Handoff, world.handoff_id).status == HandoffStatusEnum.ACCEPTED
     assert load(file_sessions, HandoffItem, item["id"]).status == ItemStatusEnum.COMPLETED
-    assert count(file_sessions, AuditLog, entity_id=item["id"]) == 2
+    # created, decision recorded, taken on acceptance, completed
+    assert count(file_sessions, AuditLog, entity_id=item["id"]) == 4
     assert count(file_sessions, AuditLog, entity_id=world.handoff_id) == 3
 
 
@@ -87,7 +88,7 @@ def test_update_handoff_rolls_back(file_sessions, world, break_audit):
     break_audit()
     response = world.client.patch(
         world.url,
-        json=helpers.handoff_body(world.patient_id, world.receiver_id, additional_notes="changed"),
+        json=helpers.patch_body(world.patient_id, world.receiver_id, additional_notes="changed"),
         headers=world.sender,
     )
     assert response.status_code == 500
@@ -95,7 +96,8 @@ def test_update_handoff_rolls_back(file_sessions, world, break_audit):
 
 
 def test_accept_rolls_back(file_sessions, world, break_audit):
-    world.client.post(f"{world.url}/submit", headers=world.sender)
+    world.submit()
+    helpers.add_check(world.client, world.handoff_id)
     break_audit()
     response = world.client.post(f"{world.url}/accept", headers=world.receiver)
     assert response.status_code == 500
@@ -117,7 +119,7 @@ def test_complete_rolls_back(file_sessions, world, break_audit):
 def test_create_item_rolls_back(file_sessions, world, break_audit):
     break_audit()
     response = world.client.post(
-        f"{world.url}/items", json=helpers.item_body(world.receiver_id), headers=world.sender
+        f"{world.url}/items", json=helpers.item_body(), headers=world.sender
     )
     assert response.status_code == 500
     assert count(file_sessions, HandoffItem) == 0
@@ -125,27 +127,29 @@ def test_create_item_rolls_back(file_sessions, world, break_audit):
 
 def test_update_item_rolls_back(file_sessions, world, break_audit):
     item = world.add_item()
+    world.accept()
     break_audit()
     response = world.client.patch(
-        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.sender
+        f"{world.url}/items/{item['id']}", json={"status": "COMPLETED"}, headers=world.receiver
     )
     assert response.status_code == 500
     assert load(file_sessions, HandoffItem, item["id"]).status == ItemStatusEnum.OPEN
 
 
 def test_escalate_rolls_back(file_sessions, world, break_audit):
+    world.submit()
     break_audit()
     response = world.client.post(
         f"{world.url}/escalate", json={"reason": "worse"}, headers=world.sender
     )
     assert response.status_code == 500
     assert count(file_sessions, EscalationEvent) == 0
-    assert load(file_sessions, Handoff, world.handoff_id).status == HandoffStatusEnum.DRAFT
+    assert load(file_sessions, Handoff, world.handoff_id).status == HandoffStatusEnum.PENDING_REVIEW
 
 
 def test_submit_rolls_back(file_sessions, world, break_audit):
     break_audit()
-    response = world.client.post(f"{world.url}/submit", headers=world.sender)
+    response = helpers.submit(world.client, f"{world.url}", world.sender)
     assert response.status_code == 500
     handoff = load(file_sessions, Handoff, world.handoff_id)
     assert handoff.status == HandoffStatusEnum.DRAFT
@@ -153,6 +157,7 @@ def test_submit_rolls_back(file_sessions, world, break_audit):
 
 
 def test_resolve_rolls_back(file_sessions, world, break_audit):
+    world.submit()
     world.client.post(f"{world.url}/escalate", json={"reason": "worse"}, headers=world.sender)
     break_audit()
     response = world.client.post(

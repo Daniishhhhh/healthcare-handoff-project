@@ -48,7 +48,8 @@ class AuditService:
             try:
                 action_enum = AuditActionEnum[action.upper()]
             except KeyError:
-                action_enum = AuditActionEnum.UPDATE
+                # a wrong record is worse than a failed request
+                raise ValueError(f"Unknown audit action: {action!r}")
         else:
             action_enum = action
 

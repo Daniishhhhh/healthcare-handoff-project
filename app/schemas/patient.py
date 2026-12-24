@@ -12,14 +12,13 @@ class PatientCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255, description="Patient full name")
     date_of_birth: Optional[date] = Field(None, description="Patient date of birth")
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(extra="forbid", json_schema_extra={
             "example": {
                 "mrn": "MRN-2025-00123",
                 "name": "John Smith",
                 "date_of_birth": "1990-05-15"
             }
-        }
+        })
 
 
 class PatientResponse(BaseModel):

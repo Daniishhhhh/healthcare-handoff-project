@@ -37,6 +37,8 @@ def _create_handoff(client, headers, patient_id, assignee_id):
             "priority": "MEDIUM",
             "diagnosis_summary": "Stable patient awaiting discharge.",
             "follow_up_deadline": _future(days=7),
+            "illness_severity": "STABLE",
+            "allergy_status": "NONE_KNOWN",
         },
         headers=headers,
     )
@@ -51,7 +53,6 @@ def _add_item(client, headers, handoff_id, assignee_id, item_type="FOLLOW_UP", t
             "title": title,
             "description": "Please schedule follow-up appointment.",
             "item_type": item_type,
-            "assigned_to": assignee_id,
             "due_date": _future(),
         },
         headers=headers,
@@ -97,17 +98,6 @@ def test_add_item_nonexistent_handoff(client):
     assignee_id = helpers.register(client, "item_assignee3@example.com", "doctor", "DoctorPass123!")
 
     resp = _add_item(client, creator_headers, "nonexistent-handoff", assignee_id)
-    assert resp.status_code == 404
-
-
-def test_add_item_nonexistent_assignee(client):
-    """Adding an item with a non-existent assignee returns 404."""
-    creator_headers = _signup_and_login(client, "item_creator4@example.com", "doctor")
-    assignee_id = helpers.register(client, "item_assignee4@example.com", "doctor", "DoctorPass123!")
-    patient_id = _create_patient(client, creator_headers, mrn="MRN-IT4")
-    handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
-
-    resp = _add_item(client, creator_headers, handoff_id, "nonexistent-user-id")
     assert resp.status_code == 404
 
 
@@ -212,6 +202,15 @@ def test_get_item_wrong_handoff(client):
 
 # ── update item status ────────────────────────────────────────────────────────
 
+def _accept(client, handoff_id, creator_headers, email):
+    """Undecided tasks stay with their creator under an override."""
+    helpers.submit(client, f"/handoffs/{handoff_id}", creator_headers)
+    receiver = helpers.login(client, email, "DoctorPass123!")
+    resp = client.post(f"/handoffs/{handoff_id}/accept",
+                       json={"override": True, "reason": "Accepted for this test"}, headers=receiver)
+    assert resp.status_code == 200, resp.text
+
+
 def test_update_item_status_to_in_progress(client):
     """Update item status from OPEN to IN_PROGRESS."""
     creator_headers = _signup_and_login(client, "item_creator11@example.com", "doctor")
@@ -219,6 +218,8 @@ def test_update_item_status_to_in_progress(client):
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT11")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
     item_id = _add_item(client, creator_headers, handoff_id, assignee_id).json()["id"]
+
+    _accept(client, handoff_id, creator_headers, "item_assignee11@example.com")
 
     resp = client.patch(
         f"/handoffs/{handoff_id}/items/{item_id}",
@@ -236,6 +237,8 @@ def test_update_item_status_to_completed(client):
     patient_id = _create_patient(client, creator_headers, mrn="MRN-IT12")
     handoff_id = _create_handoff(client, creator_headers, patient_id, assignee_id)
     item_id = _add_item(client, creator_headers, handoff_id, assignee_id).json()["id"]
+
+    _accept(client, handoff_id, creator_headers, "item_assignee12@example.com")
 
     resp = client.patch(
         f"/handoffs/{handoff_id}/items/{item_id}",

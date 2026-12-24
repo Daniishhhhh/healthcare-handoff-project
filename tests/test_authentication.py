@@ -144,7 +144,7 @@ def test_outsider_with_a_stale_version_gets_403_not_the_current_version(world):
     calls = [
         world.client.patch(
             world.url,
-            json=helpers.handoff_body(world.patient_id, world.receiver_id, **stale),
+            json=helpers.patch_body(world.patient_id, world.receiver_id, **stale),
             headers=outsider,
         ),
         world.client.post(f"{world.url}/accept", json=stale, headers=outsider),
@@ -152,7 +152,7 @@ def test_outsider_with_a_stale_version_gets_403_not_the_current_version(world):
         world.client.post(f"{world.url}/escalate", json={"reason": "x", **stale}, headers=outsider),
         world.client.post(
             f"{world.url}/items",
-            json=helpers.item_body(world.receiver_id, **stale),
+            json=helpers.item_body(**stale),
             headers=outsider,
         ),
         world.client.patch(

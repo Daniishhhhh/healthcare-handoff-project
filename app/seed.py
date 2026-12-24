@@ -94,8 +94,20 @@ def _patient(db: Session, mrn: str, name: str, born: date, creator_id: str) -> s
     return patient.id
 
 
+def _med(drug, action, **details):
+    return ("MEDICATION", {"drug": drug, "action": action, **details})
+
+
+def _plan(condition, action):
+    return ("CONTINGENCY", {"condition": condition, "action": action})
+
+
 def _demo_records(db: Session, ids: dict) -> None:
-    """One handoff in every status, built by the same services the API uses."""
+    """Synthetic handoffs in every status, built by the same services the API uses.
+
+    Accepted ones use the audited override, so the data does not pretend that anybody
+    took a receiver check. The first pending one is ready for the surgeon to take it.
+    """
     handoffs = HandoffService(db)
     now = datetime.utcnow()
 
@@ -103,7 +115,10 @@ def _demo_records(db: Session, ids: dict) -> None:
     second = _patient(db, "DEMO-002", "Synthetic Patient Two", date(1971, 8, 4), ids["medic"])
     third = _patient(db, "DEMO-003", "Synthetic Patient Three", date(1990, 1, 27), ids["surgeon"])
 
-    def handoff(patient_id, sender, receiver, priority, summary):
+    def handoff(patient_id, sender, receiver, priority, severity, summary,
+                allergies=(), facts=()):
+        listed = [("ALLERGY", {"substance": substance, "reaction": reaction})
+                  for substance, reaction in allergies]
         return handoffs.create_handoff(
             patient_id=patient_id,
             created_by=ids[sender],
@@ -111,51 +126,77 @@ def _demo_records(db: Session, ids: dict) -> None:
             priority=priority,
             diagnosis_summary=summary,
             follow_up_deadline=now + timedelta(days=3),
+            illness_severity=severity,
+            allergy_status="HAS_ALLERGIES" if listed else "NONE_KNOWN",
+            facts=[*listed, *facts],
         ).id
 
-    def task(handoff_id, sender, assignee, title, item_type, description=None, status=None):
-        item = handoffs.add_item(
-            handoff_id=handoff_id,
-            title=title,
-            item_type=item_type,
-            assigned_to=ids[assignee],
-            user_id=ids[sender],
-            description=description,
-            due_date=now + timedelta(days=2),
-        )
-        if status:
-            handoffs.update_item_status(item.id, status, ids[assignee])
+    def task(handoff_id, creator, title, item_type, description=None):
+        return handoffs.add_item(
+            handoff_id=handoff_id, title=title, item_type=item_type, user_id=ids[creator],
+            description=description, due_date=now + timedelta(days=2),
+        ).id
 
     def submit(handoff_id, sender):
-        handoffs.submit_handoff(handoff_id, ids[sender])
+        _, warnings = handoffs.findings(handoffs.require_handoff(handoff_id))
+        handoffs.submit_handoff(handoff_id, ids[sender], acknowledgements=[
+            (w["code"], w["field"], "Demo data: reviewed by the sender") for w in warnings])
 
     def accept(handoff_id, receiver):
-        handoffs.accept_handoff(handoff_id, ids[receiver])
+        handoffs.accept_handoff(handoff_id, ids[receiver], override=True,
+                                reason="Demo data: accepted without a receiver check")
 
-    draft = handoff(first, "medic", "surgeon", "LOW", "Recovering well after a chest infection.")
-    task(draft, "medic", "intern", "Book a clinic visit", "FOLLOW_UP")
+    draft = handoff(first, "medic", "surgeon", "LOW", "STABLE",
+                    "Recovering well after a community-acquired pneumonia.",
+                    facts=[_plan("Temperature above 38.0 C", "Repeat chest examination")])
+    task(draft, "medic", "Book a respiratory clinic visit", "FOLLOW_UP")
 
-    pending = handoff(second, "medic", "surgeon", "HIGH", "Day two after appendix removal.")
-    task(pending, "medic", "nurse", "Check the wound dressing", "MONITORING")
-    task(pending, "medic", "intern", "Repeat full blood count", "LAB_TEST")
+    pending = handoff(
+        second, "medic", "surgeon", "HIGH", "WATCHER",
+        "Day two after laparoscopic appendicectomy; low-grade fever overnight.",
+        allergies=[("Penicillin", "Rash")],
+        facts=[
+            _med("Metronidazole", "START", dose="500 mg", route="IV", frequency="8 hourly",
+                 reason="Cover for a contaminated appendix"),
+            _med("Ibuprofen", "STOP", reason="Rising creatinine on the morning sample"),
+            _plan("Temperature above 38.5 C", "Take blood cultures and call the registrar"),
+        ])
+    task(pending, "medic", "Check the wound dressing", "MONITORING")
+    task(pending, "medic", "Repeat full blood count", "LAB_TEST")
     submit(pending, "medic")
 
-    accepted = handoff(third, "surgeon", "medic", "MEDIUM", "Type 2 diabetes, dose being adjusted.")
-    task(accepted, "surgeon", "nurse", "Record glucose before meals", "MONITORING",
-         status="IN_PROGRESS")
-    task(accepted, "surgeon", "medic", "Review metformin dose", "MEDICATION",
+    accepted = handoff(
+        third, "surgeon", "medic", "MEDIUM", "STABLE",
+        "Type 2 diabetes with three raised fasting glucose readings.",
+        facts=[
+            _med("Metformin", "INCREASE", dose="1 g", route="oral", frequency="twice daily",
+                 reason="Fasting glucose above target on three mornings"),
+            _plan("Glucose below 4 mmol/L", "Give oral glucose and recheck in 15 minutes"),
+        ])
+    glucose = task(accepted, "surgeon", "Record glucose before meals", "MONITORING")
+    task(accepted, "surgeon", "Review the metformin dose", "MEDICATION",
          description="Dose raised after three high fasting readings.")
     submit(accepted, "surgeon")
+    for item in handoffs.item_repo.find_by_handoff(accepted):
+        handoffs.decide(accepted, item.id, ids["medic"], "ACCEPT")
     accept(accepted, "medic")
+    handoffs.update_item(accepted, glucose, ids["medic"], status="IN_PROGRESS")
 
-    completed = handoff(first, "surgeon", "medic", "LOW", "Fracture review, cast is comfortable.")
-    task(completed, "surgeon", "intern", "Collect the X-ray report", "OTHER", status="COMPLETED")
+    completed = handoff(first, "surgeon", "medic", "LOW", "STABLE",
+                        "Wrist fracture review, cast is comfortable.",
+                        facts=[_plan("Numb or pale fingers", "Split the cast and call orthopaedics")])
+    report = task(completed, "surgeon", "Collect the X-ray report", "OTHER")
     submit(completed, "surgeon")
+    handoffs.decide(completed, report, ids["medic"], "ACCEPT")
     accept(completed, "medic")
-    handoffs.transition_status(completed, "COMPLETED", ids["medic"])
+    handoffs.update_item(completed, report, ids["medic"], status="COMPLETED")
+    handoffs.complete_handoff(completed, ids["medic"])
 
-    escalated = handoff(second, "surgeon", "medic", "CRITICAL", "Fever and rising heart rate.")
-    task(escalated, "surgeon", "nurse", "Take blood cultures", "LAB_TEST")
+    escalated = handoff(
+        second, "surgeon", "medic", "CRITICAL", "UNSTABLE", "Fever and rising heart rate.",
+        allergies=[("Penicillin", "Rash")],
+        facts=[_plan("Systolic pressure below 90 mmHg", "Call the rapid response team")])
+    task(escalated, "surgeon", "Take blood cultures", "LAB_TEST")
     submit(escalated, "surgeon")
     EscalationService(db).escalate_handoff(
         handoff_id=escalated,
@@ -166,9 +207,19 @@ def _demo_records(db: Session, ids: dict) -> None:
     )
 
 
-def create_demo(db: Session) -> str:
+def _has_demo_account(db: Session) -> bool:
     repo = UserRepository(db)
-    if any(repo.find_by_email(email) for _, email, _ in DEMO_ACCOUNTS):
+    return any(repo.find_by_email(email) for _, email, _ in DEMO_ACCOUNTS)
+
+
+def demo_accounts_exist(engine: Engine = configured_engine) -> bool:
+    """For a caller that wants to go on where ``demo`` would refuse."""
+    with Session(engine) as db:
+        return _has_demo_account(db)
+
+
+def create_demo(db: Session) -> str:
+    if _has_demo_account(db):
         raise SeedError("The demo accounts already exist; nothing was changed")
 
     ids, lines = {}, []

@@ -1,4 +1,11 @@
-import type { HandoffStatus, ItemStatus, ItemType, Priority } from '../types'
+import type {
+  AllergyStatus,
+  HandoffStatus,
+  ItemStatus,
+  ItemType,
+  Priority,
+  Severity,
+} from '../types'
 
 // Every status is written out, so colour is never the only cue.
 export const STATUS_LABELS: Record<HandoffStatus, string> = {
@@ -39,11 +46,32 @@ export const ITEM_STATUS_LABELS: Record<ItemStatus, string> = {
   COMPLETED: 'Completed',
 }
 
-export const formatDateTime = (value: string | null) =>
-  value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-'
+// Written by hand, not by the locale: the receiver check writes its times the same
+// way (docs/API_CONTRACT.md), and an answer must be recognisable word for word.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export const formatDate = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString() : '-'
+const two = (n: number) => String(n).padStart(2, '0')
+
+const day = (date: Date) => `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`
+
+/** The browser's offset on that date, as "UTC+05:30", or "UTC" when it is zero. */
+function offset(date: Date) {
+  const minutes = -date.getTimezoneOffset()
+  if (!minutes) return 'UTC'
+  const size = Math.abs(minutes)
+  return `UTC${minutes > 0 ? '+' : '-'}${two(Math.floor(size / 60))}:${two(size % 60)}`
+}
+
+export function formatDateTime(value: string | null): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  return `${day(date)}, ${two(date.getHours())}:${two(date.getMinutes())} ${offset(date)}`
+}
+
+export const formatDate = (value: string | null) => (value ? day(new Date(value)) : '-')
+
+/** The zone the screens write in, as sent with a new check. */
+export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
 /** A server time (UTC) as the local value a datetime-local input expects. */
 export function toLocalInput(value: string | null): string {
@@ -63,3 +91,15 @@ export const INVALID_DATE_MESSAGE = 'Enter a valid date and time, with a four-di
 
 export const isValidLocalInput = (value: string) =>
   value <= MAX_LOCAL_INPUT && !Number.isNaN(new Date(value).getTime())
+
+export const SEVERITY_LABELS: Record<Severity, string> = {
+  STABLE: 'Stable',
+  WATCHER: 'Watcher',
+  UNSTABLE: 'Unstable',
+}
+
+export const ALLERGY_STATUS_LABELS: Record<AllergyStatus, string> = {
+  UNKNOWN: 'Unknown (not yet established)',
+  NONE_KNOWN: 'No known allergies',
+  HAS_ALLERGIES: 'Allergies recorded', // the words the receiver check uses
+}

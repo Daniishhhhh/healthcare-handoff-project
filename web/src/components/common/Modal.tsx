@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { BlockCloseContext } from '../../hooks/useBlockClose'
+import { focusHeading } from '../../utils/focus'
 
 interface ModalProps {
   isOpen: boolean
@@ -34,7 +35,13 @@ const Dialog: React.FC<Omit<ModalProps, 'isOpen'>> = ({
     dialog.querySelector<HTMLElement>('input, select, textarea')?.focus()
     return () => {
       dialog.close()
-      opener?.focus()
+      // After the redraw: the opener may be enabled again only then, or be gone.
+      setTimeout(() => {
+        if (opener?.isConnected && !opener.matches(':disabled')) opener.focus()
+        else if (document.activeElement === document.body) {
+          focusHeading(document.querySelector('main'))
+        }
+      })
     }
   }, [])
 

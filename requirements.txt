@@ -15,9 +15,6 @@ cryptography==41.0.7
 bcrypt==4.1.1
 python-multipart==0.0.6
 
-# Background Jobs (Python 3.11+)
-apscheduler==3.10.4
-
 # Caching (Optional, phase 2)
 redis==5.0.1
 
@@ -26,6 +23,8 @@ pytest==7.4.4
 pytest-asyncio==0.23.2
 httpx==0.25.2
 pytest-cov==4.1.0
+hypothesis==6.177.3
+pytest-xdist==3.9.0
 
 # Code Quality
 black==23.12.1
@@ -34,6 +33,8 @@ flake8==6.1.0
 
 # Utilities
 python-dotenv==1.0.0
+# time zone names; Windows has no system database
+tzdata==2026.6
 pytz==2024.1
 email-validator==2.1.0
 

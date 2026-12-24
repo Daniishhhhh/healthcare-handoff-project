@@ -1,23 +1,32 @@
 """Pydantic schemas for handoff operations."""
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
-from typing import Annotated, Optional, List
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from typing import Annotated, Optional, List, Union
 from datetime import datetime
+from app.schemas.common import Id
 from app.times import UtcDatetime
-from app.models.handoff import HandoffStatusEnum, HandoffPriorityEnum
+from app.models.handoff import (
+    AllergyStatusEnum, HandoffStatusEnum, HandoffPriorityEnum, IllnessSeverityEnum,
+)
+from app.schemas.common import StrictModel, optional_text, required_text, trimmed
+from app.schemas.fact import FactList, FactResponse
 
 
-class HandoffCreate(BaseModel):
+class HandoffCreate(StrictModel):
     """Request body for creating a handoff."""
 
-    patient_id: str = Field(..., description="Patient ID")
-    assigned_to: str = Field(..., description="User ID to assign responsibility to")
+    patient_id: Id = Field(..., description="Patient ID")
+    assigned_to: Id = Field(..., description="User ID to assign responsibility to")
     priority: HandoffPriorityEnum = Field(HandoffPriorityEnum.MEDIUM, description="Handoff priority")
-    diagnosis_summary: str = Field(..., min_length=1, max_length=500, description="Diagnosis summary")
-    pending_tests: Optional[str] = Field(None, max_length=1000, description="Pending tests/investigations")
-    medication_changes: Optional[str] = Field(None, max_length=1000, description="Medication changes and rationale")
+    diagnosis_summary: trimmed(500, 1) = Field(..., description="Diagnosis summary")
+    pending_tests: Optional[trimmed(1000)] = Field(None, description="Pending tests/investigations")
+    medication_changes: Optional[trimmed(1000)] = Field(None, description="Medication changes and rationale")
     follow_up_deadline: UtcDatetime = Field(..., description="When follow-up must occur")
-    additional_notes: Optional[str] = Field(None, max_length=2000, description="Additional clinical notes")
+    additional_notes: Optional[trimmed(2000)] = Field(None, description="Additional clinical notes")
+
+    illness_severity: Optional[IllnessSeverityEnum] = None
+    allergy_status: AllergyStatusEnum = AllergyStatusEnum.UNKNOWN
+    facts: FactList = Field(default_factory=list)
 
     @field_validator("follow_up_deadline")
     @classmethod
@@ -26,8 +35,7 @@ class HandoffCreate(BaseModel):
             raise ValueError("Follow-up deadline must be in the future")
         return v
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "patient_id": "uuid-123",
                 "assigned_to": "uuid-456",
@@ -38,26 +46,30 @@ class HandoffCreate(BaseModel):
                 "follow_up_deadline": "2025-01-22T17:00:00",
                 "additional_notes": "Patient reports SOB improving"
             }
-        }
+        })
 
 
-class HandoffPatch(BaseModel):
+class HandoffPatch(StrictModel):
     """Request body of PATCH /handoffs/{id}.
 
     A field that is left out is kept. An explicit null clears an optional field
     and is refused for a required one.
     """
 
-    assigned_to: Optional[str] = None
+    assigned_to: Optional[Id] = None
     priority: Optional[HandoffPriorityEnum] = None
-    diagnosis_summary: Optional[str] = Field(None, min_length=1, max_length=500)
-    pending_tests: Optional[str] = Field(None, max_length=1000)
-    medication_changes: Optional[str] = Field(None, max_length=1000)
+    diagnosis_summary: Optional[trimmed(500, 1)] = None
+    pending_tests: Optional[trimmed(1000)] = None
+    medication_changes: Optional[trimmed(1000)] = None
     follow_up_deadline: Optional[UtcDatetime] = None
-    additional_notes: Optional[str] = Field(None, max_length=2000)
+    additional_notes: Optional[trimmed(2000)] = None
+    illness_severity: Optional[IllnessSeverityEnum] = None
+    allergy_status: Optional[AllergyStatusEnum] = None
+    facts: Optional[FactList] = None
     expected_version: Optional[int] = None
 
-    @field_validator("assigned_to", "priority", "diagnosis_summary", "follow_up_deadline")
+    @field_validator("assigned_to", "priority", "diagnosis_summary", "follow_up_deadline",
+                     "allergy_status", "facts")
     @classmethod
     def not_null(cls, v):
         # only runs for fields that were sent
@@ -73,7 +85,7 @@ class HandoffPatch(BaseModel):
         return v
 
 
-class VersionedRequest(BaseModel):
+class VersionedRequest(StrictModel):
     """Optional body of mutating calls that carry no other data."""
 
     expected_version: Optional[int] = None
@@ -93,6 +105,88 @@ class ResolveEscalationRequest(VersionedRequest):
     """Request body for resolving an escalation."""
 
     action_taken: ShortText
+
+
+class Acknowledgement(StrictModel):
+    code: required_text(80)
+    field: required_text(100)
+    reason: required_text(500, min_length=5)
+
+
+class SubmitRequest(VersionedRequest):
+    acknowledgements: List[Acknowledgement] = Field(default_factory=list, max_length=200)
+
+
+class ReturnRequest(VersionedRequest):
+    reason: required_text(500)
+
+
+class AcceptRequest(VersionedRequest):
+    override: bool = False
+    reason: optional_text(500) = None
+
+    @model_validator(mode="after")
+    def override_needs_a_reason(self):
+        if self.override and len(self.reason or "") < 10:
+            raise ValueError("An override needs a reason of at least 10 characters")
+        return self
+
+
+class ReassignRequest(StrictModel):
+    to: required_text(36)
+    reason: required_text(500)
+    expected_version: Optional[int] = None
+
+
+class AcknowledgedWarning(BaseModel):
+    code: str
+    field: str
+    reason: str
+    user_id: str
+    at: str
+
+
+class CheckSummary(BaseModel):
+    """Checks on the current content."""
+
+    open_check_id: Optional[str] = None
+    passed: bool = False
+    failed_count: int = 0
+    void_count: int = 0
+    attempts_left: int = 3
+
+
+class Override(BaseModel):
+    reason: str
+    at: str
+    skipped: list
+
+
+class ReturnRecord(BaseModel):
+    """Why a draft came back."""
+
+    reason: str
+    at: str
+    by_email: Optional[str] = None
+
+
+class EscalationRecord(BaseModel):
+    """Why an escalated handoff was escalated. No email: the system did it."""
+
+    reason: str
+    action_taken: Optional[str] = None
+    at: str
+    by_email: Optional[str] = None
+
+
+class LockedHandoff(BaseModel):
+    """All a list may show of a handoff while the caller's check is open."""
+
+    id: str
+    patient_name: Optional[str] = None
+    status: str
+    locked: bool = True
+    check_id: str
 
 
 class HandoffResponse(BaseModel):
@@ -118,10 +212,21 @@ class HandoffResponse(BaseModel):
     updated_at: str
     accepted_at: Optional[str]
     completed_at: Optional[str]
+    illness_severity: Optional[str] = None
+    allergy_status: str = "UNKNOWN"
+    facts: List[FactResponse] = Field(default_factory=list)
+    responsible_id: Optional[str] = None
+    responsible_email: Optional[str] = None
+    content_version: int = 1
+    acknowledged_warnings: List[AcknowledgedWarning] = Field(default_factory=list)
+    check: CheckSummary = Field(default_factory=CheckSummary)
+    override: Optional[Override] = None
+    returned: Optional[ReturnRecord] = None
+    escalation: Optional[EscalationRecord] = None
 
 
 class HandoffList(BaseModel):
     total: int
     limit: int
     offset: int
-    items: List[HandoffResponse]
+    items: List[Union[HandoffResponse, LockedHandoff]]

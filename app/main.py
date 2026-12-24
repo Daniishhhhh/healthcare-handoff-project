@@ -13,11 +13,15 @@ import os
 
 from app.config import settings
 from app.exceptions import BaseAPIException
+from app.middleware import BodyLimit
 from app.auth.routes import router as auth_router
 from app.api.v1.patients import router as patients_router
 from app.api.v1.handoffs import router as handoffs_router
 from app.api.v1.items import router as items_router
 from app.api.v1.users import router as users_router
+from app.api.v1.checks import router as checks_router
+from app.api.v1.me import router as me_router
+from app.api.v1.my_tasks import router as my_tasks_router
 
 logging.basicConfig(
     level=settings.log_level,
@@ -33,8 +37,15 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=settings.app_version,
         description="Healthcare Handoff Management Backend",
-        debug=settings.debug,
+        # never debug: it answers a crash with a traceback
+        debug=False,
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url="/redoc" if settings.docs_enabled else None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
+
+    # added first, so inside CORS: a browser can then read the refusal
+    app.add_middleware(BodyLimit, max_bytes=settings.max_body_bytes)
 
     # CORS middleware
     app.add_middleware(
@@ -50,6 +61,7 @@ def create_app() -> FastAPI:
         return JSONResponse(
             status_code=exc.status_code,
             content=exc.detail,
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)
@@ -128,6 +140,9 @@ def create_app() -> FastAPI:
     app.include_router(handoffs_router)
     app.include_router(items_router)
     app.include_router(users_router)
+    app.include_router(checks_router)
+    app.include_router(me_router)
+    app.include_router(my_tasks_router)
 
     @app.on_event("startup")
     async def startup_event():

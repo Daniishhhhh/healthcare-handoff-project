@@ -20,8 +20,11 @@ function describe(value: unknown): string {
   return JSON.stringify(value)
 }
 
-/** The server's own explanation of a failed request, one point per line. */
-export function errorMessage(error: unknown): string {
+/**
+ * The server's own explanation of a failed request, one point per line.
+ * Tasks it names by id are written by title, taken from `items`.
+ */
+export function errorMessage(error: unknown, items: { id: string; title: string }[] = []): string {
   if (!isAxiosError<ErrorBody>(error)) return 'Something went wrong.'
   if (!error.response) return 'Cannot reach the server.'
 
@@ -29,11 +32,21 @@ export function errorMessage(error: unknown): string {
   const lines: string[] = []
   if (body?.message) lines.push(body.message)
 
-  const failures = body?.details?.failures
-  if (Array.isArray(failures)) {
-    lines.push(...failures.map(describe))
+  const findings = body?.details?.blocks ?? body?.details?.warnings
+  if (Array.isArray(findings)) {
+    lines.push(...findings.map(describe))
   } else if (body?.details && error.response.status === 422) {
     lines.push(...Object.entries(body.details).map(([field, why]) => `${field}: ${describe(why)}`))
+  }
+
+  const tasks = body?.details?.item_ids
+  if (Array.isArray(tasks)) {
+    lines.push(
+      ...tasks.map((id) => {
+        const item = items.find((i) => i.id === id)
+        return item ? `Task "${item.title}"` : 'A task not shown here'
+      }),
+    )
   }
 
   // FastAPI's default shape.
@@ -41,6 +54,18 @@ export function errorMessage(error: unknown): string {
   else if (body?.detail) lines.push(describe(body.detail))
 
   return lines.join('\n') || `Request failed (${error.response.status}).`
+}
+
+/** The server's name for what was refused, else null. */
+export function errorCode(error: unknown): string | null {
+  return isAxiosError<ErrorBody>(error) ? (error.response?.data?.error ?? null) : null
+}
+
+/** The open check named by a 423 CHECK_IN_PROGRESS answer, else null. */
+export function lockedCheckId(error: unknown): string | null {
+  if (!isAxiosError<ErrorBody>(error) || error.response?.status !== 423) return null
+  const id = error.response.data?.details?.check_id
+  return typeof id === 'string' ? id : null
 }
 
 export function isVersionConflict(error: unknown): boolean {

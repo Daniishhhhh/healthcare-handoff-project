@@ -3,7 +3,7 @@
 import pytest
 
 from app.db.unit_of_work import unit_of_work
-from app.exceptions import LastAdmin
+from app.exceptions import Forbidden
 from app.models.audit_log import AuditLog
 from app.models.user import RoleEnum, User
 from app.services.user_service import UserService
@@ -157,7 +157,8 @@ def test_two_admins_cannot_remove_each_other(file_sessions):
         with unit_of_work(one):
             UserService(one).update_user(second, first, is_active=False)
 
-        with pytest.raises(LastAdmin), unit_of_work(two):
+        # the second actor is no longer an admin by the time the lock is theirs
+        with pytest.raises(Forbidden), unit_of_work(two):
             UserService(two).update_user(first, second, is_active=False)
 
     with file_sessions() as db:

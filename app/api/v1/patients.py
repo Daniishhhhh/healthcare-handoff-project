@@ -7,8 +7,9 @@ import uuid
 from app import policy
 from app.api.v1.serializers import patient_response
 from app.db.database import get_db
-from app.db.unit_of_work import unit_of_work
+from app.db.unit_of_work import on_duplicate, unit_of_work
 from app.dependencies import get_current_user, require_role, CurrentUser
+from app.schemas.common import MAX_OFFSET
 from app.schemas.patient import PatientCreate, PatientList, PatientResponse
 from app.models.patient import Patient
 from app.repositories.patient_repo import PatientRepository
@@ -42,7 +43,8 @@ async def create_patient(
             created_by=current_user.user_id,
         )
     
-        patient = repo.create(patient)
+        with on_duplicate("mrn", MRNAlreadyExists(request.mrn)):
+            patient = repo.create(patient)
     
         audit.log_action(
             user_id=current_user.user_id,
@@ -52,14 +54,15 @@ async def create_patient(
             new_values=patient.to_dict(),
             reason=f"User {current_user.email} created patient",
         )
-    
-    return patient_response(patient)
+        response = patient_response(patient)
+
+    return response
 
 
 @router.get("", response_model=PatientList)
 async def list_patients(
     limit: int = Query(50, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
     current_user: CurrentUser = Depends(get_current_user),
 ):

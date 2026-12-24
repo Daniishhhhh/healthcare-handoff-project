@@ -21,6 +21,8 @@ def make_engine(url: str, **kwargs) -> Engine:
     keys and waits for a competing writer before giving up.
     """
     kwargs.setdefault("pool_pre_ping", True)
+    # bound values are patient data and password hashes: never in logs or errors
+    kwargs.setdefault("hide_parameters", True)
     if not url.startswith("sqlite"):
         kwargs.setdefault("pool_size", 10)
         kwargs.setdefault("max_overflow", 20)

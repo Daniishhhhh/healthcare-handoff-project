@@ -1,6 +1,6 @@
 """Handoff model for patient responsibility transfers."""
 
-from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Integer, Text, JSON, Enum as SQLEnum
+from sqlalchemy import Column, String, DateTime, ForeignKey, Boolean, Integer, Text, JSON, Enum as SQLEnum, text
 from datetime import datetime
 import enum
 from app.db.base import Base
@@ -24,6 +24,23 @@ class HandoffPriorityEnum(str, enum.Enum):
     CRITICAL = "CRITICAL"
 
 
+class IllnessSeverityEnum(str, enum.Enum):
+    STABLE = "STABLE"
+    WATCHER = "WATCHER"
+    UNSTABLE = "UNSTABLE"
+
+
+class AllergyStatusEnum(str, enum.Enum):
+    UNKNOWN = "UNKNOWN"
+    NONE_KNOWN = "NONE_KNOWN"
+    HAS_ALLERGIES = "HAS_ALLERGIES"
+
+
+def _sender(context) -> str:
+    """The sender is accountable until somebody else accepts."""
+    return context.get_current_parameters()["created_by"]
+
+
 class Handoff(Base):
     """Handoff table for tracking patient transfers."""
 
@@ -41,6 +58,22 @@ class Handoff(Base):
     medication_changes = Column(Text, nullable=True)
     follow_up_deadline = Column(DateTime, nullable=True, index=True)
     additional_notes = Column(Text, nullable=True)
+
+    illness_severity = Column(SQLEnum(IllnessSeverityEnum), nullable=True)
+    allergy_status = Column(
+        SQLEnum(AllergyStatusEnum), nullable=False,
+        default=AllergyStatusEnum.UNKNOWN, server_default="UNKNOWN",
+    )
+    responsible_id = Column(
+        String(36), ForeignKey("users.id", name="fk_handoffs_responsible_id_users"),
+        nullable=False, index=True, default=_sender,
+    )
+    # bumped only when clinical content changes; version changes on every write
+    content_version = Column(Integer, nullable=False, default=1, server_default="1")
+    # replace the list, do not mutate it: JSON columns do not track changes
+    acknowledged_warnings = Column(JSON, nullable=False, default=list, server_default=text("'[]'"))
+    # {reason, at, skipped} of an override acceptance
+    override = Column(JSON(none_as_null=True), nullable=True)
 
     is_ready = Column(Boolean, default=False)
     last_readiness_check_at = Column(DateTime, nullable=True)
@@ -65,6 +98,10 @@ class Handoff(Base):
             "created_by": self.created_by,
             "assigned_to": self.assigned_to,
             "status": self.status.value,
+            "illness_severity": self.illness_severity.value if self.illness_severity else None,
+            "allergy_status": self.allergy_status.value if self.allergy_status else None,
+            "responsible_id": self.responsible_id,
+            "content_version": self.content_version,
             "version": self.version,
             "priority": self.priority.value,
             "diagnosis_summary": self.diagnosis_summary,

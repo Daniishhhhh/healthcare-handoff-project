@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* The bar at the top stays in place: what gets focus must not scroll under it. */
+html {
+  scroll-padding-top: 6rem;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',

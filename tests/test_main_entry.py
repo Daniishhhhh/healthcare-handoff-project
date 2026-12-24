@@ -1,6 +1,8 @@
 """Tests for the single entry point, main.py, using a fake API and dist folder."""
 
+import contextlib
 import os
+import sqlite3
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -222,3 +224,88 @@ def test_startup_order(monkeypatch, argv, expected):
     monkeypatch.setattr(uvicorn, "run", lambda *a, **k: steps.append("serve"))
     main.main(argv)
     assert steps == expected
+
+
+# --- a database from before Alembic ------------------------------------------
+
+def database(tmp_path, monkeypatch, revision="0001"):
+    from alembic import command
+    from app.config import settings
+    from tests.test_migrations import alembic_config
+
+    path = tmp_path / "old.db"
+    monkeypatch.setattr(settings, "database_url", f"sqlite:///{path.as_posix()}")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    command.upgrade(alembic_config(), revision)
+    return path
+
+
+def change(path, *statements):
+    with contextlib.closing(sqlite3.connect(path)) as connection, connection:
+        for statement in statements:
+            connection.execute(statement)
+
+
+@pytest.mark.parametrize("record", ["DROP TABLE alembic_version", "DELETE FROM alembic_version"])
+def test_a_database_without_a_revision_is_refused_and_left_alone(tmp_path, monkeypatch, record):
+    path = database(tmp_path, monkeypatch)
+    change(path, record)
+    before = path.read_bytes()
+
+    with pytest.raises(SystemExit, match="no Alembic revision") as stopped:
+        main.run_migrations()
+
+    assert "alembic stamp 0001" in str(stopped.value)
+    assert path.read_bytes() == before
+
+
+def test_stamping_is_not_offered_for_tables_without_versions(tmp_path, monkeypatch):
+    path = database(tmp_path, monkeypatch)
+    change(path, "DROP TABLE alembic_version", "ALTER TABLE handoffs DROP COLUMN version")
+
+    with pytest.raises(SystemExit, match="new database") as stopped:
+        main.run_migrations()
+
+    assert "stamp" not in str(stopped.value)
+
+
+def test_a_database_with_a_revision_is_upgraded(tmp_path, monkeypatch):
+    path = database(tmp_path, monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{path.as_posix()}")
+
+    main.run_migrations()
+
+    with contextlib.closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT version_num FROM alembic_version").fetchone() == ("0002",)
+
+
+# --- --demo on a database that has the demo accounts -------------------------
+
+def test_demo_carries_on_when_the_accounts_exist(monkeypatch, capsys):
+    from app import seed
+
+    monkeypatch.setattr(seed, "demo_accounts_exist", lambda: True)
+    ran = []
+    monkeypatch.setattr(seed, "main", lambda argv: ran.append(argv))
+
+    main.seed_demo()
+
+    assert ran == []
+    assert "already exist" in capsys.readouterr().out
+
+
+def test_demo_still_stops_on_any_other_refusal(monkeypatch):
+    from app import seed
+
+    monkeypatch.setattr(seed, "demo_accounts_exist", lambda: False)
+    monkeypatch.setattr(seed, "main", lambda argv: 1)
+    with pytest.raises(SystemExit):
+        main.seed_demo()
+
+
+def test_the_accounts_are_seen_once_the_demo_has_run(db_engine, capsys):
+    from app import seed
+
+    assert seed.demo_accounts_exist(db_engine) is False
+    assert seed.main(["demo"], engine=db_engine) == 0
+    assert seed.demo_accounts_exist(db_engine) is True

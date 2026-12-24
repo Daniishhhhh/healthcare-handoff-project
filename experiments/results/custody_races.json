@@ -1,0 +1,561 @@
+{
+ "meta": {
+  "commit": "89e0401dabb587c6a7a82b2a8c8499eccd5d409b",
+  "uncommitted_changes": false,
+  "seed": 20261224,
+  "date_utc": "2026-12-24 08:26:33",
+  "python": "3.11.14"
+ },
+ "returncode": 0,
+ "report": {
+  "original": {
+   "ref": "d631086",
+   "build": "original",
+   "races": {
+    "accept/accept": {
+     "trials": 200,
+     "disallowed": 175,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ACCEPTED, accept records 1": 4,
+      "ok, 409 -> ACCEPTED, accept records 1": 21,
+      "ok, ok -> ACCEPTED, accept records 2  NOT ALLOWED": 175
+     },
+     "examples_not_allowed": [
+      {
+       "trial": 1,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         200,
+         null
+        ]
+       ],
+       "after": {
+        "status": "ACCEPTED",
+        "tasks": [
+         [
+          "5101cdd7-b648-4290-bf45-5d97c3c87dec",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 6,
+        "accepted_records": 2,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      },
+      {
+       "trial": 2,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         200,
+         null
+        ]
+       ],
+       "after": {
+        "status": "ACCEPTED",
+        "tasks": [
+         [
+          "b2afc7e9-410a-4af0-b8bf-c9502ea6c843",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 6,
+        "accepted_records": 2,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      },
+      {
+       "trial": 3,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         200,
+         null
+        ]
+       ],
+       "after": {
+        "status": "ACCEPTED",
+        "tasks": [
+         [
+          "07195ee3-8b55-491e-906e-58c3d2826a4d",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 6,
+        "accepted_records": 2,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      }
+     ],
+     "seconds": 34.6
+    },
+    "accept/escalate": {
+     "trials": 200,
+     "disallowed": 186,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "ok, ok -> ACCEPTED  NOT ALLOWED": 186,
+      "ok, ok -> ESCALATED": 14
+     },
+     "examples_not_allowed": [
+      {
+       "trial": 2,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         200,
+         null
+        ]
+       ],
+       "after": {
+        "status": "ACCEPTED",
+        "tasks": [
+         [
+          "b4ad1b13-14b6-4ee8-983b-874e9327326f",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 5,
+        "accepted_records": 1,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      },
+      {
+       "trial": 3,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         200,
+         null
+        ]
+       ],
+       "after": {
+        "status": "ACCEPTED",
+        "tasks": [
+         [
+          "d4c211b0-b098-41fb-acb1-6febd689cf6c",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 5,
+        "accepted_records": 1,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      },
+      {
+       "trial": 4,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         200,
+         null
+        ]
+       ],
+       "after": {
+        "status": "ACCEPTED",
+        "tasks": [
+         [
+          "30d08d43-0b80-4f40-9828-c50f5b0a5d87",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 5,
+        "accepted_records": 1,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      }
+     ],
+     "seconds": 35.1
+    },
+    "complete/add task": {
+     "trials": 200,
+     "disallowed": 200,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "ok, ok -> COMPLETED, open tasks 1  NOT ALLOWED": 200
+     },
+     "examples_not_allowed": [
+      {
+       "trial": 0,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         201,
+         null
+        ]
+       ],
+       "after": {
+        "status": "COMPLETED",
+        "tasks": [
+         [
+          "2cfb90b7-e4a3-4f28-b83c-a5bdea82b100",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 5,
+        "accepted_records": 1,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      },
+      {
+       "trial": 1,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         201,
+         null
+        ]
+       ],
+       "after": {
+        "status": "COMPLETED",
+        "tasks": [
+         [
+          "04021031-8168-4f1e-9c68-4bb331cbbca0",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 5,
+        "accepted_records": 1,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      },
+      {
+       "trial": 2,
+       "responses": [
+        [
+         200,
+         null
+        ],
+        [
+         201,
+         null
+        ]
+       ],
+       "after": {
+        "status": "COMPLETED",
+        "tasks": [
+         [
+          "cf9d1b48-c4f4-456a-8d0f-5bcf2daa9b39",
+          "a208b5fe-a36f-4ccd-bc34-182a49611ed0",
+          "OPEN"
+         ]
+        ],
+        "transfer": [],
+        "audits": 5,
+        "accepted_records": 1,
+        "taken_records": 0,
+        "declined_records": 0
+       }
+      }
+     ],
+     "seconds": 30.9
+    },
+    "two decisions on one task": {
+     "result": "not available: this build has no decision on a task",
+     "seconds": 0.0
+    }
+   },
+   "crash_during_accept": {
+    "points": 12,
+    "mixed": 9,
+    "results": [
+     {
+      "point": 1,
+      "name": "after UPDATE handoffs",
+      "database": "old state"
+     },
+     {
+      "point": 2,
+      "name": "before COMMIT",
+      "database": "old state"
+     },
+     {
+      "point": 3,
+      "name": "after COMMIT",
+      "database": "MIXED: audit_logs as old, handoffs partial"
+     },
+     {
+      "point": 4,
+      "name": "after INSERT audit_logs",
+      "database": "MIXED: audit_logs as old, handoffs partial"
+     },
+     {
+      "point": 5,
+      "name": "before COMMIT",
+      "database": "MIXED: audit_logs as old, handoffs partial"
+     },
+     {
+      "point": 6,
+      "name": "after COMMIT",
+      "database": "MIXED: audit_logs partial, handoffs partial"
+     },
+     {
+      "point": 7,
+      "name": "after UPDATE handoffs",
+      "database": "MIXED: audit_logs partial, handoffs partial"
+     },
+     {
+      "point": 8,
+      "name": "before COMMIT",
+      "database": "MIXED: audit_logs partial, handoffs partial"
+     },
+     {
+      "point": 9,
+      "name": "after COMMIT",
+      "database": "MIXED: audit_logs partial, handoffs as new"
+     },
+     {
+      "point": 10,
+      "name": "after INSERT audit_logs",
+      "database": "MIXED: audit_logs partial, handoffs as new"
+     },
+     {
+      "point": 11,
+      "name": "before COMMIT",
+      "database": "MIXED: audit_logs partial, handoffs as new"
+     },
+     {
+      "point": 12,
+      "name": "after COMMIT",
+      "database": "new state"
+     }
+    ]
+   }
+  },
+  "stabilised": {
+   "ref": "cefacd9",
+   "build": "stabilised",
+   "races": {
+    "accept/accept": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ACCEPTED, accept records 1": 130,
+      "ok, 409 -> ACCEPTED, accept records 1": 70
+     },
+     "examples_not_allowed": [],
+     "seconds": 19.7
+    },
+    "accept/escalate": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ESCALATED": 199,
+      "ok, ok -> ESCALATED": 1
+     },
+     "examples_not_allowed": [],
+     "seconds": 19.0
+    },
+    "complete/add task": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ACCEPTED, open tasks 1": 64,
+      "ok, 409 -> COMPLETED, open tasks 0": 136
+     },
+     "examples_not_allowed": [],
+     "seconds": 19.3
+    },
+    "two decisions on one task": {
+     "result": "not available: this build has no decision on a task",
+     "seconds": 0.0
+    }
+   },
+   "crash_during_accept": {
+    "points": 4,
+    "mixed": 0,
+    "results": [
+     {
+      "point": 1,
+      "name": "after UPDATE handoffs",
+      "database": "old state"
+     },
+     {
+      "point": 2,
+      "name": "after INSERT audit_logs",
+      "database": "old state"
+     },
+     {
+      "point": 3,
+      "name": "before COMMIT",
+      "database": "old state"
+     },
+     {
+      "point": 4,
+      "name": "after COMMIT",
+      "database": "new state"
+     }
+    ]
+   }
+  },
+  "final": {
+   "ref": "89e0401",
+   "build": "final",
+   "races": {
+    "accept/accept": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ACCEPTED, accept records 1": 103,
+      "ok, 409 -> ACCEPTED, accept records 1": 97
+     },
+     "examples_not_allowed": [],
+     "seconds": 42.6
+    },
+    "accept/escalate": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ESCALATED": 199,
+      "ok, ok -> ESCALATED": 1
+     },
+     "examples_not_allowed": [],
+     "seconds": 44.0
+    },
+    "complete/add task": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ACCEPTED, open tasks 1": 60,
+      "ok, 409 -> COMPLETED, open tasks 0": 140
+     },
+     "examples_not_allowed": [],
+     "seconds": 37.4
+    },
+    "two decisions on one task": {
+     "trials": 200,
+     "disallowed": 0,
+     "responses_503": 0,
+     "responses_other_5xx": 0,
+     "trials_where_requests_overlapped": 200,
+     "outcomes": {
+      "409, ok -> ACCEPTED, task DECLINED": 95,
+      "ok, 409 -> ACCEPTED, task ACCEPTED": 105
+     },
+     "examples_not_allowed": [],
+     "seconds": 79.5
+    }
+   },
+   "crash_during_accept": {
+    "points": 8,
+    "mixed": 0,
+    "results": [
+     {
+      "point": 1,
+      "name": "after UPDATE receiver_checks",
+      "database": "old state"
+     },
+     {
+      "point": 2,
+      "name": "after UPDATE handoffs",
+      "database": "old state"
+     },
+     {
+      "point": 3,
+      "name": "after UPDATE handoff_items",
+      "database": "old state"
+     },
+     {
+      "point": 4,
+      "name": "after UPDATE handoffs",
+      "database": "old state"
+     },
+     {
+      "point": 5,
+      "name": "after INSERT audit_logs",
+      "database": "old state"
+     },
+     {
+      "point": 6,
+      "name": "after INSERT audit_logs",
+      "database": "old state"
+     },
+     {
+      "point": 7,
+      "name": "before COMMIT",
+      "database": "old state"
+     },
+     {
+      "point": 8,
+      "name": "after COMMIT",
+      "database": "new state"
+     }
+    ]
+   }
+  }
+ }
+}
