@@ -92,7 +92,7 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
 17. **An outcome outside the table.** In "two decisions on one task", one trial of 200 gave
     the responses `ok, 403` (INSUFFICIENT_PERMISSIONS), with the task accepted and taken
     once. This happened in both recorded runs of the final build: at commit 08fc7fb
-    (`results/custody_races.json`) and at 795a04d (`results/custody_races_795a04d.json`).
+    (`results/custody_races.json` as of commit 4fb2317) and at 795a04d (`results/custody_races_795a04d.json`).
     The table fixed before the first run allows `ok` with 409 or 503 only, so both count as
     not allowed. **The table has not been changed.** In both runs it was trial 0, the first
     pair sent after the servers started. Sent one after the other on the build that was
@@ -103,7 +103,8 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
     (no violation in any of these) is therefore not met for the recorded runs without this
     qualification. A later app change (commit fae4a4c) answers that order with 409, which
     the table allows, and a test (`tests/experiments/test_custody_harness.py`) now expects
-    409. The recorded results predate the change; the races were not rerun.
+    409. **The final run, on commit 89e0401, had no outcome outside the table in 200 trials of
+    any pair.** The two earlier runs stay on record here.
 18. **The search of the final build was not complete.** Both runs stopped at their time
     limit (`results/custody_builds.json`), so "none found" holds only as far as they went.
 19. **Search limits used** (states, seconds per task bound): original 2000 and 240 for 1 and
@@ -113,6 +114,11 @@ that was kept. They fill gaps and change no question, metric, seed or sample siz
 20. **Search key changed after the recorded searches.** The key of the final build left out
     how many checks of the current content had been closed without counting; after two, the
     next restart fails. So states that behave differently could be merged. The count is now
-    part of the key. The recorded searches were made without it.
+    part of the key. The final searches (commit 89e0401) were made with it.
 21. **Harness key.** The application now refuses the `SECRET_KEY` that was written in the
     harness. Each run makes its own.
+22. **How the final runs were made (24 December, commit 89e0401).** Two `run_all` commands ran at
+    the same time, so the searches with a time limit shared the machine and got less far than
+    in the earlier run; a repeat will reach a different number of states. The laptop ran short
+    of memory after the search of the three builds had been saved, and the race test was
+    stopped before it wrote anything. It was then run once more, alone and in full.
