@@ -1,62 +1,52 @@
-import React, { createContext, useState, useEffect } from 'react'
-import { User } from '../types'
+import { useEffect, useState } from 'react'
+import { api } from '../api/client'
+import { clearSession, getToken, loadSession, saveSession } from '../api/session'
+import type { User } from '../types'
+import { AuthContext } from './auth'
 
-interface AuthContextType {
-  user: User | null
-  token: string | null
-  isLoading: boolean
-  isAuthenticated: boolean
-  login: (token: string, user: User) => void
-  logout: () => void
-}
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(() => loadSession()?.user ?? null)
 
-export const AuthContext = createContext<AuthContextType | undefined>(undefined)
-
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
-  children,
-}) => {
-  const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-
+  // The stored copy may be out of date: the server decides the role, and an
+  // expired token is answered with 401, which signs the user out.
   useEffect(() => {
-    // Load from localStorage on mount
-    const savedToken = localStorage.getItem('access_token')
-    const savedUser = localStorage.getItem('user')
-    
-    if (savedToken && savedUser) {
-      setToken(savedToken)
-      setUser(JSON.parse(savedUser))
-    }
-    
-    setIsLoading(false)
+    const token = getToken()
+    if (!token) return
+    api.me().then(
+      (fresh) => {
+        if (getToken() !== token) return
+        saveSession({ token, user: fresh })
+        setUser(fresh)
+      },
+      () => {},
+    )
   }, [])
 
-  const login = (newToken: string, newUser: User) => {
-    setToken(newToken)
+  // Requests always use the stored token, so when another tab signs in or out
+  // this one must show that user too.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      // A null key means the whole storage was cleared.
+      if (event.key === null || event.key === 'token' || event.key === 'user') {
+        setUser(loadSession()?.user ?? null)
+      }
+    }
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [])
+
+  const login = (token: string, newUser: User) => {
+    saveSession({ token, user: newUser })
     setUser(newUser)
-    localStorage.setItem('access_token', newToken)
-    localStorage.setItem('user', JSON.stringify(newUser))
   }
 
   const logout = () => {
-    setToken(null)
+    clearSession()
     setUser(null)
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('user')
   }
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isLoading,
-        isAuthenticated: !!token,
-        login,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

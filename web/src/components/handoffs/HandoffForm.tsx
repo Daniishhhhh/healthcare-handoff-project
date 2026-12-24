@@ -1,208 +1,244 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
+import { api } from '../../api/client'
+import { CONFLICT_MESSAGE, errorMessage, isVersionConflict } from '../../api/errors'
+import { useAuth } from '../../hooks/useAuth'
+import { useResource } from '../../hooks/useResource'
+import type { Handoff, Patient, Priority, UpdateHandoffRequest } from '../../types'
+import {
+  fromLocalInput,
+  INVALID_DATE_MESSAGE,
+  isValidLocalInput,
+  MAX_LOCAL_INPUT,
+  PRIORITY_LABELS,
+  toLocalInput,
+} from '../../utils/format'
+import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
-import { useToast } from '../../hooks/useToast'
-import apiClient from '../../api/client'
-import { CreateHandoffRequest, Patient } from '../../types'
+import { ErrorMessage } from '../common/ErrorMessage'
+import { Field } from '../common/Field'
+import { UserPicker, type PickedUser } from '../common/UserPicker'
 
 interface HandoffFormProps {
-  patientId?: string
-  onSuccess?: () => void
-  onCancel?: () => void
+  /** Edit this draft; omit to create a new handoff. */
+  draft?: Handoff
+  onSaved: () => void
+  /** The draft on screen is out of date: close, reload and show the message. */
+  onStale?: (message: string) => void
+  onCancel: () => void
+}
+
+/** Every patient in scope: the server returns at most 100 at a time. */
+async function loadPatients() {
+  // By id: a patient added meanwhile can shift a row onto the next page.
+  const found = new Map<string, Patient>()
+  let offset = 0
+  for (;;) {
+    const page = await api.listPatients({ limit: 100, offset })
+    for (const patient of page.items) found.set(patient.id, patient)
+    offset += page.items.length
+    if (page.items.length === 0 || offset >= page.total) return [...found.values()]
+  }
+}
+
+function PatientSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const { data, error } = useResource(loadPatients)
+
+  return (
+    <Field label="Patient *" hint={error || undefined}>
+      {(props) => (
+        <select
+          {...props}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="input-base"
+          required
+        >
+          <option value="">Select a patient</option>
+          {data?.map((patient) => (
+            <option key={patient.id} value={patient.id}>
+              {patient.name} (MRN: {patient.mrn})
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  )
+}
+
+const TEXT_FIELDS = [
+  { name: 'pending_tests', label: 'Pending Tests', max: 1000 },
+  { name: 'medication_changes', label: 'Medication Changes', max: 1000 },
+  { name: 'additional_notes', label: 'Additional Notes', max: 2000 },
+] as const
+
+function initialValues(draft?: Handoff) {
+  return {
+    priority: draft?.priority ?? ('MEDIUM' as Priority),
+    diagnosis_summary: draft?.diagnosis_summary ?? '',
+    follow_up_deadline: toLocalInput(draft?.follow_up_deadline ?? null),
+    pending_tests: draft?.pending_tests ?? '',
+    medication_changes: draft?.medication_changes ?? '',
+    additional_notes: draft?.additional_notes ?? '',
+  }
 }
 
 export const HandoffForm: React.FC<HandoffFormProps> = ({
-  patientId,
-  onSuccess,
+  draft,
+  onSaved,
+  onStale,
   onCancel,
 }) => {
-  const [formData, setFormData] = useState<CreateHandoffRequest>({
-    patient_id: patientId || '',
-    assigned_to: '',
-    priority: 'MEDIUM',
-    diagnosis_summary: '',
-    follow_up_deadline: '',
-    pending_tests: '',
-    medication_changes: '',
-    additional_notes: '',
-  })
-  const [patients, setPatients] = useState<Patient[]>([])
+  const { user } = useAuth()
+  // The draft as it was when the form opened: its version is what was edited.
+  const [original] = useState(draft)
+  const [values, setValues] = useState(() => initialValues(draft))
+  const [patientId, setPatientId] = useState('')
+  const [receiver, setReceiver] = useState<PickedUser | null>(
+    draft ? { id: draft.assigned_to, email: draft.assigned_to_email ?? draft.assigned_to } : null,
+  )
   const [isLoading, setIsLoading] = useState(false)
-  const { addToast } = useToast()
+  const [error, setError] = useState('')
+  useBlockClose(isLoading)
 
-  useEffect(() => {
-    if (!patientId) {
-      loadPatients()
+  const set = (name: keyof typeof values, value: string) =>
+    setValues((prev) => ({ ...prev, [name]: value }))
+
+  const save = () => {
+    const receiverId = receiver!.id
+    if (!original) {
+      return api.createHandoff({
+        patient_id: patientId,
+        assigned_to: receiverId,
+        priority: values.priority,
+        diagnosis_summary: values.diagnosis_summary,
+        follow_up_deadline: fromLocalInput(values.follow_up_deadline),
+        pending_tests: values.pending_tests || undefined,
+        medication_changes: values.medication_changes || undefined,
+        additional_notes: values.additional_notes || undefined,
+      })
     }
-  }, [patientId])
 
-  const loadPatients = async () => {
-    try {
-      const list = await apiClient.listPatients()
-      setPatients(list)
-    } catch (error: any) {
-      addToast('Failed to load patients', 'error')
+    // Send only what changed.
+    const before = initialValues(original)
+    const changes: UpdateHandoffRequest = { expected_version: original.version }
+    if (receiverId !== original.assigned_to) changes.assigned_to = receiverId
+    if (values.priority !== before.priority) changes.priority = values.priority
+    if (values.diagnosis_summary !== before.diagnosis_summary) {
+      changes.diagnosis_summary = values.diagnosis_summary
     }
-  }
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target
-    setFormData((prev) => ({ ...prev, [name]: value }))
+    if (values.follow_up_deadline !== before.follow_up_deadline) {
+      changes.follow_up_deadline = fromLocalInput(values.follow_up_deadline)
+    }
+    for (const { name } of TEXT_FIELDS) {
+      if (values[name] !== before[name]) changes[name] = values[name]
+    }
+    return api.updateHandoff(original.id, changes)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (!formData.patient_id || !formData.assigned_to) {
-      addToast('Please fill in all required fields', 'error')
+    const deadline = values.follow_up_deadline
+    // An untouched deadline is not sent, so it is not checked either.
+    const changed = !original || deadline !== initialValues(original).follow_up_deadline
+    if (changed && !isValidLocalInput(deadline)) {
+      setError(`Follow-up Deadline: ${INVALID_DATE_MESSAGE}`)
       return
     }
-
     setIsLoading(true)
-
+    setError('')
     try {
-      await apiClient.createHandoff(formData)
-      addToast('Handoff created successfully', 'success')
-      setFormData({
-        patient_id: '',
-        assigned_to: '',
-        priority: 'MEDIUM',
-        diagnosis_summary: '',
-        follow_up_deadline: '',
-        pending_tests: '',
-        medication_changes: '',
-        additional_notes: '',
-      })
-      onSuccess?.()
-    } catch (error: any) {
-      addToast(error.response?.data?.message || 'Failed to create handoff', 'error')
-    } finally {
+      const saved = await save()
+      if (original && saved.assigned_to !== receiver!.id) {
+        onStale?.('Saved, but the server did not change the receiver.')
+      } else {
+        onSaved()
+      }
+    } catch (err) {
+      if (isVersionConflict(err) && onStale) {
+        onStale(CONFLICT_MESSAGE)
+        return
+      }
+      setError(errorMessage(err))
       setIsLoading(false)
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {!patientId && (
-        <div>
-          <label className="block text-sm font-medium mb-1">Patient *</label>
+      <ErrorMessage message={error} />
+
+      {!original && <PatientSelect value={patientId} onChange={setPatientId} />}
+
+      <UserPicker label="Receiver" value={receiver} onChange={setReceiver} excludeId={user?.id} />
+
+      <Field label="Priority *">
+        {(props) => (
           <select
-            name="patient_id"
-            value={formData.patient_id}
-            onChange={handleChange}
+            {...props}
+            value={values.priority}
+            onChange={(e) => set('priority', e.target.value)}
             className="input-base"
             required
           >
-            <option value="">Select a patient</option>
-            {patients.map((patient) => (
-              <option key={patient.id} value={patient.id}>
-                {patient.name} (MRN: {patient.mrn})
+            {Object.entries(PRIORITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
           </select>
-        </div>
-      )}
+        )}
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium mb-1">Assigned To (User ID) *</label>
-        <input
-          type="text"
-          name="assigned_to"
-          value={formData.assigned_to}
-          onChange={handleChange}
-          className="input-base"
-          placeholder="Recipient's user ID"
-          required
-        />
-      </div>
+      <Field label="Diagnosis Summary *" hint={`${values.diagnosis_summary.length}/500`}>
+        {(props) => (
+          <textarea
+            {...props}
+            value={values.diagnosis_summary}
+            onChange={(e) => set('diagnosis_summary', e.target.value)}
+            className="input-base"
+            rows={3}
+            maxLength={500}
+            required
+          />
+        )}
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium mb-1">Priority *</label>
-        <select
-          name="priority"
-          value={formData.priority}
-          onChange={handleChange}
-          className="input-base"
-          required
-        >
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
-          <option value="CRITICAL">Critical</option>
-        </select>
-      </div>
+      <Field label="Follow-up Deadline *" hint="Your local time.">
+        {(props) => (
+          <input
+            {...props}
+            type="datetime-local"
+            max={MAX_LOCAL_INPUT}
+            value={values.follow_up_deadline}
+            onChange={(e) => set('follow_up_deadline', e.target.value)}
+            className="input-base"
+            required
+          />
+        )}
+      </Field>
 
-      <div>
-        <label className="block text-sm font-medium mb-1">Diagnosis Summary *</label>
-        <textarea
-          name="diagnosis_summary"
-          value={formData.diagnosis_summary}
-          onChange={handleChange}
-          className="input-base"
-          rows={3}
-          required
-          maxLength={500}
-        />
-        <p className="text-xs text-gray-500 mt-1">
-          {formData.diagnosis_summary.length}/500
-        </p>
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium mb-1">Follow-up Deadline *</label>
-        <input
-          type="datetime-local"
-          name="follow_up_deadline"
-          value={formData.follow_up_deadline}
-          onChange={handleChange}
-          className="input-base"
-          required
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium mb-1">Pending Tests</label>
-        <textarea
-          name="pending_tests"
-          value={formData.pending_tests}
-          onChange={handleChange}
-          className="input-base"
-          rows={2}
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium mb-1">Medication Changes</label>
-        <textarea
-          name="medication_changes"
-          value={formData.medication_changes}
-          onChange={handleChange}
-          className="input-base"
-          rows={2}
-        />
-      </div>
-
-      <div>
-        <label className="block text-sm font-medium mb-1">Additional Notes</label>
-        <textarea
-          name="additional_notes"
-          value={formData.additional_notes}
-          onChange={handleChange}
-          className="input-base"
-          rows={2}
-        />
-      </div>
+      {TEXT_FIELDS.map(({ name, label, max }) => (
+        <Field key={name} label={label}>
+          {(props) => (
+            <textarea
+              {...props}
+              value={values[name]}
+              onChange={(e) => set(name, e.target.value)}
+              className="input-base"
+              rows={2}
+              maxLength={max}
+            />
+          )}
+        </Field>
+      ))}
 
       <div className="flex gap-2">
-        <Button variant="primary" type="submit" isLoading={isLoading} className="flex-1">
-          Create Handoff
+        <Button type="submit" isLoading={isLoading} className="flex-1">
+          {original ? 'Save Changes' : 'Create Handoff'}
         </Button>
-        {onCancel && (
-          <Button variant="secondary" type="button" onClick={onCancel}>
-            Cancel
-          </Button>
-        )}
+        <Button variant="secondary" onClick={onCancel} disabled={isLoading}>
+          Cancel
+        </Button>
       </div>
     </form>
   )
