@@ -14,6 +14,7 @@ import { PatientsPage } from './pages/PatientsPage'
 import { HandoffsPage } from './pages/HandoffsPage'
 import { HandoffDetailPage } from './pages/HandoffDetailPage'
 import { HandoffEditorPage } from './pages/HandoffEditorPage'
+import { MissedFactsPage } from './pages/MissedFactsPage'
 import { MyTasksPage } from './pages/MyTasksPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 
@@ -100,6 +101,15 @@ const AppContent: React.FC = () => {
           element={
             <ProtectedRoute>
               <MyTasksPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/missed-facts"
+          element={
+            <ProtectedRoute>
+              <MissedFactsPage />
             </ProtectedRoute>
           }
         />

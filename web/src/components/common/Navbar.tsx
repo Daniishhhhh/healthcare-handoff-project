@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { LogOut, Home, Users, ClipboardList, ListChecks } from 'lucide-react'
+import { LogOut, Home, Users, ClipboardList, ListChecks, BarChart3 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 
 const links = [
@@ -8,6 +8,7 @@ const links = [
   { to: '/patients', label: 'Patients', icon: Users },
   { to: '/handoffs', label: 'Handoffs', icon: ClipboardList },
   { to: '/tasks', label: 'My tasks', icon: ListChecks },
+  { to: '/missed-facts', label: 'Missed facts', icon: BarChart3 },
 ]
 
 export const Navbar: React.FC = () => {
