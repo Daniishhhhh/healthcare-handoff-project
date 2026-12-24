@@ -36,7 +36,8 @@ WEIGHTS = {"e1": 2, "e3": 1, "model": 1, "builds": 3, "races": 3}
 SCRIPTS = {"builds": "experiments.custody.compare_builds", "races": "experiments.custody.races"}
 TIMEOUT = 900
 # compare_builds alone may use 3 builds x 2 task bounds x 150 s before extracting anything
-TIMEOUTS = {"experiments.custody.compare_builds": 2400, "experiments.custody.races": 3600}
+TIMEOUTS = {"experiments.custody.explore_model": 3600,  # 2 tasks runs without a time limit
+            "experiments.custody.compare_builds": 2400, "experiments.custody.races": 3600}
 
 
 def kill_tree(process: subprocess.Popen) -> None:
