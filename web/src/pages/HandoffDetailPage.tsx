@@ -164,7 +164,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               <ItemList
                 items={itemsResource.data.items}
                 canAdd={can.addItem}
-                canUpdate={can.updateItem}
+                canUpdate={(ownerId) => ownerId === user.id || can.admin}
                 disabled={!!busy}
                 onAdd={() => setDialog('item')}
                 onStatusChange={(item, status) =>
@@ -203,7 +203,7 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               Edit Draft
             </Button>
           )}
-          {can.checkReadiness && (
+          {can.edit && (
             <Button
               variant="secondary"
               className="w-full"
@@ -213,19 +213,19 @@ const HandoffDetail: React.FC<{ id: string; user: User }> = ({ id, user }) => {
               Check Readiness
             </Button>
           )}
-          {can.submit && (
+          {can.edit && (
             <Button
               className="w-full"
               isLoading={busy === 'submit'}
               disabled={!!busy}
               onClick={() =>
-                act('submit', () => api.submit(id, version), 'Submitted for review')
+                act('submit', () => api.submit(id, [], version), 'Submitted for review')
               }
             >
               Submit for Review
             </Button>
           )}
-          {can.accept && (
+          {can.review && (
             <Button
               variant="success"
               className="w-full"

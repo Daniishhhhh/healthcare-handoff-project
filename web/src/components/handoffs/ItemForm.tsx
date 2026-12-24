@@ -11,7 +11,6 @@ import { useBlockClose } from '../../hooks/useBlockClose'
 import { Button } from '../common/Button'
 import { ErrorMessage } from '../common/ErrorMessage'
 import { Field } from '../common/Field'
-import { UserPicker, type PickedUser } from '../common/UserPicker'
 
 interface ItemFormProps {
   /** Resolves to the error to show, or '' when the task was added. */
@@ -23,7 +22,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [itemType, setItemType] = useState<ItemType>('FOLLOW_UP')
-  const [assignee, setAssignee] = useState<PickedUser | null>(null)
   const [dueDate, setDueDate] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -41,7 +39,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
       title,
       description: description || undefined,
       item_type: itemType,
-      assigned_to: assignee!.id,
       due_date: dueDate ? fromLocalInput(dueDate) : undefined,
     })
     if (failure) {
@@ -98,8 +95,6 @@ export const ItemForm: React.FC<ItemFormProps> = ({ onAdd, onCancel }) => {
           </select>
         )}
       </Field>
-
-      <UserPicker label="Assignee" value={assignee} onChange={setAssignee} />
 
       <Field label="Due Date" hint="Your local time.">
         {(props) => (

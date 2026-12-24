@@ -68,6 +68,10 @@ const AppContent: React.FC = () => {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
 
+      <footer className="mt-8 border-t px-4 py-4 text-center text-sm text-gray-700">
+        Research prototype. Synthetic data only. Not for clinical use.
+      </footer>
+
       <ToastContainer toasts={toasts} removeToast={removeToast} />
     </>
   )

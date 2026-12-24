@@ -7,7 +7,7 @@ import { Button } from '../common/Button'
 interface ItemListProps {
   items: HandoffItem[]
   canAdd: boolean
-  canUpdate: (assignedTo: string | null) => boolean
+  canUpdate: (ownerId: string) => boolean
   disabled: boolean
   onAdd: () => void
   onStatusChange: (item: HandoffItem, status: ItemStatus) => void
@@ -45,11 +45,11 @@ export const ItemList: React.FC<ItemListProps> = ({
                 )}
                 <div className="flex flex-wrap gap-2 mt-2 text-xs text-gray-600">
                   <span className="badge-info">{ITEM_TYPE_LABELS[item.item_type]}</span>
-                  <span>Assigned to {item.assigned_to_email ?? 'nobody'}</span>
+                  <span>Owner: {item.owner_email ?? 'Unknown'}</span>
                   {item.due_date && <span>Due: {formatDateTime(item.due_date)}</span>}
                 </div>
               </div>
-              {canUpdate(item.assigned_to) ? (
+              {canUpdate(item.owner_id) ? (
                 <select
                   aria-label={`Status of ${item.title}`}
                   value={item.status}

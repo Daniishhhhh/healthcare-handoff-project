@@ -25,7 +25,7 @@ const Findings: React.FC<{ title: string; findings: Finding[]; className: string
       </h3>
       <ul className="space-y-1 list-disc pl-5 text-sm">
         {findings.map((finding, index) => (
-          <li key={index}>{typeof finding === 'string' ? finding : finding.message}</li>
+          <li key={index}>{finding.message}</li>
         ))}
       </ul>
     </div>
@@ -57,12 +57,12 @@ export const ReadinessModal: React.FC<ReadinessModalProps> = ({ handoffId, onClo
             </p>
             <Findings
               title="Issues to fix"
-              findings={data.failures}
+              findings={data.blocks}
               className="bg-red-50 border-red-200 text-red-800"
             />
             <Findings
               title="Warnings"
-              findings={data.warnings ?? []}
+              findings={data.warnings}
               className="bg-yellow-50 border-yellow-200 text-yellow-800"
             />
           </>
