@@ -14,8 +14,8 @@ How it works:
 
 1. The sender fills in structured fields: severity, allergies, medication changes, "if X, do Y" plans, and tasks with deadlines. A readiness gate blocks the gaps it has a rule for, such as a missing dose or an unset allergy status, and warns about others. It misses faults it has no rule for (see Results).
 2. The receiver reads it, then accepts, declines or queries **each task**. Nobody becomes a task's owner without agreeing to it, apart from an audited reassignment by an admin.
-3. The handoff is hidden and the receiver gets 2 questions for a stable patient, 3 for a watcher, 4 for an unstable or critical one.
-4. A wrong answer shows the exact source line, then asks a different question on the same fact. That follow-up teaches but does not count. Passing needs every first answer right, or three of four when four facts are asked. After three failed checks the receiver must return the handoff or use the override.
+3. The handoff is hidden and the receiver gets 2 questions for a stable patient, 3 for a watcher, 4 for an unstable patient or a critical-priority handoff.
+4. A wrong answer shows the exact source line and then, where another can be built, a different question on the same fact. That follow-up teaches but does not count. Passing needs every first answer right, or three of four when four facts are asked. After three failed checks the receiver must return the handoff or use the override.
 5. Passing lets them accept. The emergency override is always there: it needs a reason, is recorded, and is shown to the sender.
 
 Questions come from fixed rules, never from a language model, so an answer key cannot be made up.
@@ -31,7 +31,7 @@ uv pip install --python .venv -r requirements.txt
 .venv/bin/python main.py --demo            # macOS, Linux
 ```
 
-Then open http://127.0.0.1:8000. `main.py` sets up the database, builds the web app the first time (this needs npm), and serves the site and the API on one port. `--demo` adds synthetic patients and prints the demo logins once. Without `--demo`, create the first admin with `python -m app.seed admin --email you@example.org`.
+Then open http://127.0.0.1:8000. `main.py` sets up the database, builds the web app the first time (this needs npm), and serves the site and the API on one port. `--demo` adds synthetic patients and prints the demo logins once. Without `--demo`, activate the environment and create the first admin with `python -m app.seed admin --email you@example.org`.
 
 Settings are listed in `.env.example`. Never use a secret that has been published anywhere, including in this repository's history.
 
@@ -51,7 +51,7 @@ flowchart LR
   X -.-> R
 ```
 
-The three rule files are pure functions with no database or clock. The API and the experiments call the same code, so the experiments test what actually runs.
+The three rule files are pure functions with no database or clock. The API and the experiments call the same code, so most experiments test what actually runs. The exceptions are listed in [experiments/DEVIATIONS.md](experiments/DEVIATIONS.md).
 
 ## Results
 
@@ -59,7 +59,7 @@ Everything here is simulated, on synthetic handoffs. Square brackets are 95% int
 
 ### 1. Does the gate catch planted faults?
 
-1,200 handoffs with one planted fault each, and 600 clean ones. The faults were written by a different agent from the one that wrote the gate, and the gate was frozen first.
+1,200 handoffs with one planted fault each, and 600 clean ones. The faults were written by a different agent from the one that wrote the gate, and the gate was frozen before it was first run on them. The same person planned both the fault types and the gate, so this is not full independence.
 
 | | No gate | Original 7 rules | New gate |
 |---|---|---|---|
@@ -70,10 +70,10 @@ Everything here is simulated, on synthetic handoffs. Square brackets are 95% int
 | Clean handoffs with a needless warning | 0 | 600 of 600 | **538 of 600 (89.7%)** |
 
 - The new gate catches more, but **still misses about three faults in four**. It does best on impossible deadlines (99 of 200) and missing facts (94 of 200), and worst on unclear instructions (6 of 200).
-- **It failed one of its two targets**: we had aimed for needless warnings on fewer than 10% of clean handoffs.
+- **It met one of our two targets and failed the other.** It caught more than the original rules. But we had also aimed for fewer wrong blocks than the original, which was a tie at zero, and for needless warnings on under 10% of clean handoffs, which it missed by far.
 - Adding the receiver check changes none of these numbers: it cannot ask about something that was never written down.
 
-### 2. Does every open task keep exactly one owner?
+### 2. Do simultaneous requests, crashes or odd sequences of actions break the handover rules?
 
 | Test | Original code | Finished app |
 |---|---|---|
@@ -83,15 +83,15 @@ Everything here is simulated, on synthetic handoffs. Square brackets are 95% int
 | Two decisions on one task at once: wrong result | no such feature | **0 of 200** |
 | Crash between two writes during accept: half-saved record | 9 of 12 points | **0 of 8 points** |
 
-- We also tried every possible sequence of actions on the rules themselves, with up to two tasks: 986,880 states, and no broken rule. With three tasks the search ran out of time.
-- The same search through the real API found broken rules in the original code. In the finished app it found none, but it **stopped at its time limit**, so that is not proof.
+- We also searched every state the rules can reach with four users and up to two tasks, treating equivalent states as one: 986,880 states, and no broken rule. With three tasks the search ran out of time.
+- A similar search through the real API showed that the original code could close a handoff with open work, or reopen a closed one. In the finished app it found nothing, but it **stopped at its time limit**, so that is not proof.
 - All of this ran on SQLite on one laptop.
 
 ### 3. What does the receiver check do?
 
-- **It surfaces only some of what was missed.** Take a handoff of 10 facts for an unstable patient, and a receiver who misses each fact with a chance of 20% and guesses right one time in four. Without a check, 2.0 missed facts go unnoticed on average; with our 4 questions, 1.4.
+- **It surfaces only some of what was missed.** Take a handoff of 10 facts for an unstable patient, and a receiver who misses each fact with a chance of 20% and guesses right one time in four. Without a check, 2.0 missed facts go unnoticed on average; with our 4 questions, 1.4, if every correction it shows is taken in.
 - **A plain read-back can do better.** In the same setting, a receiver who must go through all 10 points, but ticks one in four of the missed ones unread, is left with 0.5.
-- **It can be passed without opening the handoff.** Share of simulated attackers who passed before running out of attempts:
+- **It can be passed without opening the handoff.** Share of simulated attackers who passed before running out of attempts (exploratory: we wrote this test after seeing the attacks):
 
 | Patient | Questions | Guessing | Best attack we know, typical handoff | The same, handoff with only one fact |
 |---|---|---|---|---|
@@ -99,21 +99,25 @@ Everything here is simulated, on synthetic handoffs. Square brackets are 95% int
 | Watcher | 3 | 6% | 27% | 100% |
 | Unstable | 4 | 16% | **76%** | 100% |
 
-Unstable patients come out worst because their check is the only one that allows a wrong answer. Allowing none would cut 76% to 45%, but would also fail more people who did read. That choice is still open.
+On typical handoffs, unstable patients come out worst against the best attack, partly because their check is the only one that allows a wrong answer. Allowing none would cut 76% to 45%, still the highest of the three, and would also fail more people who did read. That choice is still open.
 
-Rerun everything with `python -m experiments.run_all`. The protocol was committed before any result: [docs/EVALUATION.md](docs/EVALUATION.md). Departures from it are in [experiments/DEVIATIONS.md](experiments/DEVIATIONS.md).
+The one-fact column is a stress test written straight to the database. For watcher and unstable patients the gate would refuse such a handoff, because it has no contingency plan.
+
+Rerun everything with `python -m experiments.run_all` (over an hour on our laptop). The protocol was committed before any result: [docs/EVALUATION.md](docs/EVALUATION.md). Departures from it are in [experiments/DEVIATIONS.md](experiments/DEVIATIONS.md).
 
 ## Limitations
 
 - **No people have used it.** Every number comes from synthetic cases and simulated receivers. Nothing here shows that clinicians understand more or that patients are safer. [docs/PILOT_STUDY.md](docs/PILOT_STUDY.md) describes a first small study.
-- **A simpler design may do as well or better.** An app that makes the receiver say back or tick every point covers all facts; our check samples 2 to 4. If people ignore a correction equally often in both designs, our own model says read-back never leaves more missed facts than our check. What ours adds is that a miss cannot be ticked away and is recorded.
-- **It can be gamed.** Someone who never opens the handoff often passes, by collecting the lines the check shows after each miss (table above). So a passed check does not prove that the handoff was read. A second tab opened beforehand, a screenshot or a colleague also defeats the hiding.
+- **A simpler design may do as well or better.** An app that makes the receiver say back or tick every point covers all facts; our check samples 2 to 4. If people ignore a correction equally often in both designs, our own model says read-back never leaves more missed facts than our check. What ours adds is that the handoff is hidden and a miss cannot be ticked away.
+- **It can be gamed.** Someone who never opens the handoff often passes, using what the check itself shows (prompts, options and the lines shown after a miss) and knowledge of the source code (table above). So a passed check does not prove that the handoff was read. A second tab opened beforehand, a screenshot or a colleague also defeats the hiding.
 - **A right answer shows recall of a fact, not understanding.**
 - **The gate warns too often.** It warns about 538 of 600 clean handoffs. One rule, about tasks due after the follow-up date, causes most of that: without it, 239 of 600. Its drug and allergy matching is illustrative, not a clinical reference.
 - Nothing escalates by itself: overdue handoffs are only escalated by a person.
 - PostgreSQL, real load and real clinical wording are **not verified**.
 
 ## Tests
+
+Activate the environment first (`.venv\Scripts\activate` on Windows, `source .venv/bin/activate` elsewhere). The web tests need Node 22.12 or newer.
 
 ```bash
 python -m pytest -q -n 3
@@ -128,7 +132,7 @@ cd web && npm ci && npm run lint && npm test && npm run build
 | [docs/RESEARCH.md](docs/RESEARCH.md) | Prior-art table, evidence, and the case against us |
 | [docs/PLAN.md](docs/PLAN.md) | Design and the rules it must keep |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Protocol, fixed in advance |
-| [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Every API call |
+| [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | The API calls |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Choices made, with reasons |
 | [docs/PILOT_STUDY.md](docs/PILOT_STUDY.md) | A small study to run next |
 

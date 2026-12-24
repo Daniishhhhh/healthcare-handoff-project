@@ -4,7 +4,7 @@ Searches ran to 24 December 2026. Sources and search limits are in `docs/RESEARC
 
 ## Claim, in one sentence
 
-We found no prior clinical handoff system that does not let the receiver accept in the normal way until they have passed a short check **with the handoff hidden and with no way to tick past a miss**, questions whose wording and answer keys are computed by fixed rules from the handoff's structured fields; we build one, measure what such a check can and cannot catch, and publish a fault benchmark that other handoff gates can be run against.
+We found no prior clinical handoff system in which the receiver cannot accept in the normal way until they have passed a short check **with the handoff hidden and with no way to tick past a miss**, and in which fixed rules compute the questions and the answer keys from the handoff's structured fields. We build one, measure what such a check can and cannot catch, and provide a fault benchmark that other handoff gates can be run against.
 
 What the code does, to be said with the claim:
 - The check passes with no first answer wrong when 2 or 3 facts are asked, and with **at most one of four** wrong when 4 are asked (an unstable patient or critical priority, if there is enough to ask). So a receiver can miss a fact and still accept.
