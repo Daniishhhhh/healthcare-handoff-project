@@ -2,6 +2,7 @@
 
 import logging
 import os
+import secrets
 import subprocess
 import sys
 import threading
@@ -187,7 +188,7 @@ print("RESPONSE", r.status_code, r.headers.get("content-type"), "TRACEBACK" if "
 @pytest.mark.parametrize("debug", ["True", "False"])
 @pytest.mark.parametrize("needle", ["$2b$", "Synthetic Giraffe"])
 def test_debug_does_not_log_hashes_or_patients(tmp_path, debug, needle):
-    out = run_app(tmp_path, DEBUG_RUN, SECRET_KEY="z" * 40, DEBUG=debug)
+    out = run_app(tmp_path, DEBUG_RUN, SECRET_KEY=secrets.token_urlsafe(32), DEBUG=debug)
     text = out.stdout + out.stderr
     assert "patient 201" in text, text[-1500:]
     print([line[:260] for line in text.splitlines() if needle in line][:3])
@@ -196,7 +197,7 @@ def test_debug_does_not_log_hashes_or_patients(tmp_path, debug, needle):
 
 @pytest.mark.parametrize("debug", ["True", "False"])
 def test_a_crash_does_not_send_a_traceback(tmp_path, debug):
-    out = run_app(tmp_path, DEBUG_RUN, SECRET_KEY="z" * 40, DEBUG=debug)
+    out = run_app(tmp_path, DEBUG_RUN, SECRET_KEY=secrets.token_urlsafe(32), DEBUG=debug)
     line = [l for l in (out.stdout).splitlines() if l.startswith("RESPONSE")]
     print(line)
     assert line and "TRACEBACK" not in line[0]

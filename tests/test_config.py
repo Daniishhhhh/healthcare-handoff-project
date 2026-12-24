@@ -2,6 +2,7 @@
 
 import logging
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,7 @@ from app.config import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
 PG = "postgresql://app@db.invalid:5432/handoff"
-GOOD = "k" * 32
+GOOD = secrets.token_urlsafe(32)
 KNOWN = [
     "change_me_in_production",
     "your_super_secret_key_change_in_production_12345",
@@ -105,3 +106,16 @@ def test_env_example_holds_no_usable_secret_or_password():
     )
     assert lines["SECRET_KEY"] in KNOWN
     assert "dev_password" not in (ROOT / ".env.example").read_text()
+
+
+@pytest.mark.parametrize("secret", [
+    "test-only-secret-key-not-used-anywhere-else",
+    "custody-experiment-secret-key-not-used-anywhere-else",
+    "k" * 32,
+    "ab" * 24,
+])
+def test_a_key_anyone_can_read_or_guess_is_refused(monkeypatch, secret):
+    _env(monkeypatch, SECRET_KEY=secret, DATABASE_URL=PG)
+
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        Settings()
