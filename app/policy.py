@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import or_, select, true
 from sqlalchemy.orm import Session
 
-from app.exceptions import Forbidden, InvalidAssignee, InvalidReceiver, ResourceNotFound
+from app.exceptions import CheckInProgress, Forbidden, InvalidAssignee, InvalidReceiver, ResourceNotFound
 from app.models.handoff import Handoff
 from app.models.handoff_item import HandoffItem
 from app.models.patient import Patient
+from app.models.receiver_check import CheckStatusEnum, ReceiverCheck
 from app.models.user import User
 
 if TYPE_CHECKING:
@@ -76,6 +77,17 @@ def require_item_access(user: "CurrentUser", handoff: Handoff, item: HandoffItem
     """Sender, receiver, admin or the person the task is assigned to."""
     if item.assigned_to != user.user_id and not _is_participant(user, handoff):
         raise Forbidden("Not authorized for this item")
+
+
+def require_no_open_check(db: Session, user_id: str, handoff_id: str) -> None:
+    """While a user's check is open they may not read the handoff, admin or not."""
+    check_id = db.query(ReceiverCheck.id).filter(
+        ReceiverCheck.handoff_id == handoff_id,
+        ReceiverCheck.receiver_id == user_id,
+        ReceiverCheck.status == CheckStatusEnum.OPEN,
+    ).scalar()
+    if check_id is not None:
+        raise CheckInProgress(check_id)
 
 
 # ── who can be given work ────────────────────────────────────────────────────

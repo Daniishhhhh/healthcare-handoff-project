@@ -123,12 +123,14 @@ class InvalidStateTransition(BaseAPIException):
 class HandoffNotReady(BaseAPIException):
     """409 Conflict: Handoff validation failed."""
 
-    def __init__(self, failures: list):
+    def __init__(self, failures: Optional[list] = None, blocks: Optional[list] = None):
+        # "failures" is the old readiness service; "blocks" are gate findings
+        extra = {"blocks": blocks} if blocks is not None else {"failures": failures or []}
         super().__init__(
             error_code="HANDOFF_NOT_READY",
             detail="The handoff is not ready. Fix the listed problems.",
             status_code=status.HTTP_409_CONFLICT,
-            extra={"failures": failures},
+            extra=extra,
         )
 
 
@@ -200,4 +202,100 @@ class LastAdmin(BaseAPIException):
             error_code="LAST_ADMIN",
             detail="The last active admin cannot be demoted or deactivated",
             status_code=status.HTTP_409_CONFLICT,
+        )
+
+
+class WarningsNotAcknowledged(BaseAPIException):
+    """409: submit needs a reason per warning."""
+
+    def __init__(self, warnings: list):
+        super().__init__(
+            error_code="WARNINGS_NOT_ACKNOWLEDGED",
+            detail="Give a reason for each warning.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra={"warnings": warnings},
+        )
+
+
+class CheckRequired(BaseAPIException):
+    """409: no passed check on the current content."""
+
+    def __init__(self):
+        super().__init__(
+            error_code="CHECK_REQUIRED",
+            detail="Pass the receiver check before accepting.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra=None,
+        )
+
+
+class UndecidedTasks(BaseAPIException):
+    """409: proposed tasks without a decision."""
+
+    def __init__(self, item_ids: list):
+        super().__init__(
+            error_code="UNDECIDED_TASKS",
+            detail="Accept, decline or query every proposed task first.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra={"item_ids": item_ids},
+        )
+
+
+class CheckAttemptsUsed(BaseAPIException):
+    """409: too many failed checks."""
+
+    def __init__(self, failed_attempts: Optional[int] = None):
+        super().__init__(
+            error_code="CHECK_ATTEMPTS_USED",
+            detail="No more check attempts on this content. Return the handoff or override.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra=None if failed_attempts is None else {"failed_attempts": failed_attempts},
+        )
+
+
+class CheckInProgress(BaseAPIException):
+    """423: the receiver cannot read during a check."""
+
+    def __init__(self, check_id: str):
+        super().__init__(
+            error_code="CHECK_IN_PROGRESS",
+            detail="The handoff is hidden while your check is open.",
+            status_code=status.HTTP_423_LOCKED,
+            extra={"check_id": check_id},
+        )
+
+
+class OwnsOpenWork(BaseAPIException):
+    """409: deactivation would orphan work."""
+
+    def __init__(self, item_ids: list, responsible: list):
+        super().__init__(
+            error_code="OWNS_OPEN_WORK",
+            detail="Reassign this user's open tasks and handoffs first.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra={"item_ids": item_ids, "responsible": responsible},
+        )
+
+
+class NotCurrentQuestion(BaseAPIException):
+    """409: a stale or repeated answer."""
+
+    def __init__(self):
+        super().__init__(
+            error_code="NOT_CURRENT_QUESTION",
+            detail="That is not the current question of this check.",
+            status_code=status.HTTP_409_CONFLICT,
+            extra=None,
+        )
+
+
+class UnknownOption(BaseAPIException):
+    """422: answer with an unknown option."""
+
+    def __init__(self):
+        super().__init__(
+            error_code="UNKNOWN_OPTION",
+            detail="That option does not belong to the question.",
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            extra=None,
         )
