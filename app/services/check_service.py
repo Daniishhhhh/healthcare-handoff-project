@@ -304,9 +304,14 @@ class CheckService:
     def _finish(self, handoff: Handoff, check: ReceiverCheck,
                 result: receiver_check.Result, now: datetime) -> None:
         state = self._apply(handoff, check, custody.FinishCheck(check.receiver_id, result.passed))
-        check.status = CheckStatusEnum(state.check.status)
-        check.first_correct = result.first_correct
-        check.finished_at = now
+        written = self.db.execute(
+            update(ReceiverCheck)
+            .where(ReceiverCheck.id == check.id, ReceiverCheck.status == CheckStatusEnum.OPEN)
+            .values(status=CheckStatusEnum(state.check.status),
+                    first_correct=result.first_correct, finished_at=now)
+        ).rowcount
+        if written != 1:
+            raise NotCurrentQuestion()
         self._record("CHECK_PASS" if result.passed else "CHECK_FAIL", check, check.receiver_id,
                      old=CheckStatusEnum.OPEN)
 
