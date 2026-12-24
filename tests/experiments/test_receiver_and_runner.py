@@ -126,10 +126,47 @@ def test_runner_never_exceeds_three_processes():
 
 
 def test_results_keep_sections_that_were_not_rerun(tmp_path):
+    run = {"returncode": 0, "report": {
+        "tasks": 2, "complete": True, "states": 5, "transitions_tried": 40,
+        "transitions_accepted": 9, "violations": {"I1": 0, "I3": 0}, "seconds": 1.5}}
     (tmp_path / "model.json").write_text(json.dumps(
-        {"meta": {"commit": "abc", "seed": 1}, "returncode": 0, "report": {"states": 5}}))
+        {"meta": {"commit": "abc", "seed": 1}, "returncode": 0, "report": {"tasks_2": run}}))
     text = run_all.write_results(tmp_path).read_text(encoding="utf-8")
-    assert "Commit abc" in text and '"states": 5' in text and "Not run." in text
+    assert "Commit abc" in text and "| 2 | yes | 5 | 40 | 9 | none found | 1.5 |" in text
+    assert "Not run." in text
+
+
+def test_the_committed_custody_results_are_shown_as_tables():
+    """They were written by the scripts themselves: other file names, no run record."""
+    builds = run_all.section("builds", run_all.RESULTS)
+    races = run_all.section("races", run_all.RESULTS)
+    assert "```" not in builds + races and "Not run" not in builds + races
+    assert "none found (cut)" in builds and "NO, time limit" in builds and "VIOLATED" in builds
+    assert "not allowed" in races and "did not exit as planned" in races
+    assert "outcomes outside the allowed set: 1 of 200 trials of" in races
+
+
+def test_the_custody_jobs_use_the_official_settings(tmp_path, monkeypatch):
+    fake = """import json, sys
+from pathlib import Path
+args = sys.argv[1:]
+out = Path(args[args.index("--out") + 1])
+build = args[args.index("--builds") + 1] if "--builds" in args else "all"
+out.write_text(json.dumps({build: {"ref": "x", "runs": [{"args": args[:-2]}]}}))
+"""
+    (tmp_path / "fake.py").write_text(fake, encoding="utf-8")
+    monkeypatch.setattr(run_all, "ROOT", tmp_path)
+    monkeypatch.setattr(run_all, "SCRIPTS", {"builds": "fake", "races": "fake"})
+    assert "ok" in run_all.run_job("builds", tmp_path, False)
+    assert "ok" in run_all.run_job("races", tmp_path, False)
+    report = json.loads((tmp_path / "custody_builds.json").read_text(encoding="utf-8"))["report"]
+    limits = {build: [(a[a.index("--max-states") + 1], a[a.index("--time-limit") + 1])
+                      for a in (run["args"] for run in entry["runs"])]
+              for build, entry in report.items()}
+    assert limits == {"original": [("2000", "240")], "stabilised": [("8000", "900")],
+                      "final": [("30000", "780"), ("30000", "480")]}
+    races = json.loads((tmp_path / "custody_races.json").read_text(encoding="utf-8"))["report"]
+    assert races["all"]["runs"][0]["args"] == ["--trials", "200"]
 
 
 FAKE_SCRIPT = """import json, sys
@@ -153,7 +190,7 @@ def fake_job(tmp_path, monkeypatch, source):
 def test_script_report_is_read_from_its_out_file(tmp_path, monkeypatch):
     message = fake_job(tmp_path, monkeypatch, FAKE_SCRIPT)
     assert "PARTLY NOT RUN" in message and "FAILED" not in message
-    data = json.loads((tmp_path / "builds.json").read_text(encoding="utf-8"))
+    data = json.loads((tmp_path / "custody_builds.json").read_text(encoding="utf-8"))
     assert data["report"]["original"] == {"runs": []} and data["meta"]["seed"]
     assert "**Build final: not run: no migration 0002**" in run_all.section("builds", tmp_path)
 
@@ -166,7 +203,7 @@ def test_a_failing_script_is_reported(tmp_path, monkeypatch, source):
 
 def test_an_absent_script_is_skipped(tmp_path, monkeypatch):
     assert "skipped" in fake_job(tmp_path, monkeypatch, None)
-    assert not (tmp_path / "builds.json").exists()
+    assert not (tmp_path / "custody_builds.json").exists()
 
 
 def test_a_job_that_hangs_is_stopped(tmp_path, monkeypatch):
