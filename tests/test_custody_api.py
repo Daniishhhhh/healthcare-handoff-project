@@ -90,7 +90,7 @@ def test_override_leaves_undecided_tasks_with_the_sender(file_sessions, world):
     assert accepted.json()["override"]["skipped"] == ["CHECK_REQUIRED", "UNDECIDED_TASKS"]
     task = get(world, f"{world.url}/items/{item['id']}", world.sender)
     assert (task["owner_id"], task["transfer_state"]) == (world.sender_id, "PROPOSED")
-    assert check_status(file_sessions, check_id) == CheckStatusEnum.VOID
+    assert check_status(file_sessions, check_id) == CheckStatusEnum.FAILED
 
 
 def test_submit_needs_a_reason_for_each_warning(world):

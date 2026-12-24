@@ -5,7 +5,7 @@ import pytest
 
 from app.domain import receiver_check as rc
 from experiments import run_all
-from experiments.receiver import e3, restart
+from experiments.receiver import e3, restart, unread
 from experiments.stats import ROOT
 
 
@@ -213,3 +213,22 @@ def test_a_job_that_hangs_is_stopped(tmp_path, monkeypatch):
     monkeypatch.setattr(run_all, "TIMEOUTS", {"hang": 1})
     done = run_all.command("hang")
     assert done.returncode == -1 and "timed out after 1 s" in done.stderr
+
+
+def test_passing_without_reading_is_repeatable_and_counts_attempts():
+    job = (5, 3, "one fact", "UNSTABLE")
+    rows = unread.group(job)
+    assert rows == unread.group(job)
+    assert {(r["rule"], r["strategy"]) for r in rows} == {
+        (rule, strategy) for rule in unread.RULES for strategy in unread.STRATEGIES}
+    # 3 failed checks, plus the 2 free restarts for the strategy that uses them
+    assert all(r["checks_started_mean"] <= (5 if r["strategy"] == "remember_restart" else 3)
+               for r in rows)
+    report = {"rows": rows, "handoffs_per_setting": 3, "honest": []}
+    assert "does not prove" in unread.markdown(report)
+
+
+def test_the_price_of_the_stricter_rule():
+    assert unread.honest(0, "none wrong") == unread.honest(0, "present") == 1
+    assert unread.honest(0.1, "none wrong") == pytest.approx(0.9 ** 4)
+    assert unread.honest(0.1, "present") == pytest.approx(0.9 ** 4 + 4 * 0.1 * 0.9 ** 3)

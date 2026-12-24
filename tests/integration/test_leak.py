@@ -268,9 +268,9 @@ def test_reopening_shows_nothing_and_unlocks(scene):
 
 
 def test_the_override_ends_the_check_before_it_shows_anything(scene):
-    """The one call that returns the content: it voids the check and is audited."""
+    """The one call that returns the content: it ends the check as failed and is audited."""
     accepted = ok(scene.call("POST", f"{scene.url}/accept",
                              {"override": True, "reason": "Patient cannot wait"}))
 
     assert "CHECK_REQUIRED" in accepted["override"]["skipped"]
-    assert scene.status() == CheckStatusEnum.VOID.value
+    assert scene.status() == CheckStatusEnum.FAILED.value

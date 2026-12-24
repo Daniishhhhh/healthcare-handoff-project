@@ -219,18 +219,18 @@ def checks_of(sessions, handoff_id):
         return sorted(row.status.value for row in rows)
 
 
-@pytest.mark.parametrize("path, who, body", [
-    ("/return", "sender", {"reason": "Please correct it"}),
-    ("/accept", "receiver", {"override": True, "reason": "Cannot wait any longer"}),
+@pytest.mark.parametrize("path, who, body, ended", [
+    ("/return", "sender", {"reason": "Please correct it"}, "VOID"),
+    ("/accept", "receiver", {"override": True, "reason": "Cannot wait any longer"}, "FAILED"),
 ])
-def test_a_check_started_while_the_handoff_moves_on_is_voided(
-        file_client, file_sessions, monkeypatch, path, who, body):
+def test_a_check_started_while_the_handoff_moves_on_is_ended(
+        file_client, file_sessions, monkeypatch, path, who, body, ended):
     world = World(file_client)
     world.submit()
     between(monkeypatch, CustodyService, "load", start_a_check(file_sessions, world))
     response = file_client.post(f"{world.url}{path}", headers=getattr(world, who), json=body)
     assert response.status_code == 200, response.text
-    assert checks_of(file_sessions, world.handoff_id) == ["VOID"]
+    assert checks_of(file_sessions, world.handoff_id) == [ended]
     assert file_client.get(world.url, headers=world.receiver).status_code == 200
 
 
