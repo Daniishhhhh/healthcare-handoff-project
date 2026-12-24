@@ -231,12 +231,12 @@ def test_pass_rule_exact(asked, follow):
     for first in itertools.product([True, False], repeat=asked):
         outcome = rc.result(run(state, first, follow))
         wrong = first.count(False)
-        assert outcome.passed == (wrong <= (1 if asked == 4 else 0))
+        assert outcome.passed == (wrong == 0)
         assert (outcome.asked, outcome.first_correct) == (asked, asked - wrong)
 
 
 @pytest.mark.parametrize("asked,probability", [
-    (2, Fraction(1, 16)), (3, Fraction(1, 64)), (4, Fraction(13, 256))])
+    (2, Fraction(1, 16)), (3, Fraction(1, 64)), (4, Fraction(1, 256))])
 def test_guess_probability_by_enumeration(asked, probability):
     start = rc.start(VIEWS[asked], random.Random(11))
     passed = total = 0

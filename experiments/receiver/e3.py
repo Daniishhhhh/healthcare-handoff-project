@@ -153,7 +153,7 @@ def exact_pass(b: int, p: float, g: float) -> float:
     """Under the real rule, when each of b asked facts is answered wrong with p(1 - g)."""
     q = p * (1 - g)
     total = (1 - q) ** b
-    if b >= 4:
+    if rc.passes(b, 1):
         total += b * q * (1 - q) ** (b - 1)
     return total
 

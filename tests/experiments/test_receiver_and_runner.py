@@ -47,7 +47,7 @@ def test_simulation_agrees_with_the_formulas():
 def test_exact_pass_rates_for_guessing():
     assert e3.exact_pass(2, 1.0, 0.25) == pytest.approx(1 / 16)
     assert e3.exact_pass(3, 1.0, 0.25) == pytest.approx(1 / 64)
-    assert e3.exact_pass(4, 1.0, 0.25) == pytest.approx(13 / 256)
+    assert e3.exact_pass(4, 1.0, 0.25) == pytest.approx(1 / 256)
 
 
 def test_break_even():

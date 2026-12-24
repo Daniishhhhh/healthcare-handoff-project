@@ -944,8 +944,11 @@ def answer(state: CheckState, question_id: str,
 
 
 def passes(asked: int, wrong: int) -> bool:
-    """None wrong when 2 or 3 facts are asked, at most 1 wrong when 4 are."""
-    return wrong <= (1 if asked >= 4 else 0)
+    """No first answer may be wrong, however many are asked.
+
+    Until 24 December 2026 one of four could be: docs/DECISIONS.md, 33.
+    """
+    return wrong == 0
 
 
 def result(state: CheckState) -> Optional[Result]:

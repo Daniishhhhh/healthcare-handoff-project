@@ -63,7 +63,7 @@ def test_no_response_shows_answers_or_later_questions(api, facts):
 @pytest.mark.parametrize("facts, wrong, status", [
     (2, (), "PASSED"), (2, (0,), "FAILED"),
     (3, (), "PASSED"), (3, (1,), "FAILED"),
-    (4, (2,), "PASSED"), (4, (0, 3), "FAILED"),
+    (4, (), "PASSED"), (4, (2,), "FAILED"), (4, (0, 3), "FAILED"),
 ])
 def test_only_first_answers_decide(api, facts, wrong, status):
     check = api.run(api.start(api.handoff(facts)).json(), wrong)

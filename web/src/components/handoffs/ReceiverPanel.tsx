@@ -58,8 +58,9 @@ export const ReceiverPanel: React.FC<ReceiverPanelProps> = ({
               <>
                 <p id="check-explain">
                   When you start, this handoff is hidden from you while you answer a few questions
-                  about it, one at a time, and you can stop to read it again at any point. Stopping
-                  uses no attempt the first two times, unless you had already missed a question.
+                  about it, one at a time. To pass, your first answer to every question must be
+                  right. You can stop to read the handoff again at any point: this uses no attempt
+                  the first two times, unless you had already missed a question.
                 </p>
                 <p className="text-sm">
                   Attempts left: {check.attempts_left}. Failed so far: {check.failed_count}.
