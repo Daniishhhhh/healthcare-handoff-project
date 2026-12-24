@@ -87,7 +87,9 @@ export interface Patient {
   mrn: string
   name: string
   date_of_birth: string | null
+  created_by: string
   created_at: string
+  updated_at: string
 }
 
 export interface CreatePatientRequest {

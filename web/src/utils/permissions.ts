@@ -22,7 +22,8 @@ export function handoffPermissions(handoff: Handoff, user: User) {
     complete: participant && status === 'ACCEPTED',
     escalate: participant && (status === 'PENDING_REVIEW' || status === 'ACCEPTED'),
     resolve: participant && status === 'ESCALATED',
-    addItem: participant && (status === 'DRAFT' || status === 'ACCEPTED'),
+    // a receiver may not add to a draft: a replaced receiver must not keep access
+    addItem: participant && ((status === 'DRAFT' && !receiver) || status === 'ACCEPTED'),
     reassign: admin && status !== 'COMPLETED',
   }
 }
